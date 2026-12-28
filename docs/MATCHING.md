@@ -14,8 +14,8 @@ Also looked at and not it: Cygnus GCC 2.7-96q3 for the Saturn (a GNU compiler; i
 **A better test than the game alone:** the libraries on the June 1995 disc are SHC's own output, and their source is beside them.
 `SEGA_GFS.LIB` (header date 14 November 1994) has 18126 of its 37635 bytes in the game, in runs of 16 or more; `SEGA_GFS.LIB` of
 February 1996 has 2323 of 39171. So the 1995 one comes from the game's compiler or a near relative. Where the game's GFS is of
-another version than the source, the library can still agree with it. `SEGA_CDC.LIB` and `SEGA_DMA.LIB` are alike in this. To
-do: read these files (Hitachi's SYSROF format) in `tools/shcscore.py`.
+another version than the source, the library can still agree with it. `SEGA_CDC.LIB` and `SEGA_DMA.LIB` are alike in this.
+`tools/sysrof.py` reads these files (Hitachi's SYSROF format).
 
 ## How far 5.x is from it
 SBL's source is on the June 1995 disc and its object code is in the game, so the two can be compared without guessing at C.
@@ -45,31 +45,37 @@ did differently. `tools/shcbuild.py` builds them with MinGW, out of a clone that
 none of it is here). With the settings off its output is Release 26's: 62 of that project's 63 parity cases are the same, and the
 odd one is a hang of `wibo`, in another case each time and also with Hitachi's own programs.
 
-`tools/shcscore.py` compiles GFS and compares the 162 routines that have a name here. Likeness is weighted by length; GFS_MMB, MMF,
-SFB and SFF don't compile. These numbers can't be set against the table above, which is a mean over one file.
+`tools/shcfit.py` compiles every file of SBL's source that has a module in the libraries of the June 1995 disc, 509 routines, with
+the options of Sega's makefiles (`-speed`, `-nospeed`, or neither: `-nospeed` then), and compares each with Sega's. Likeness is
+weighted by length. "Same code": the bytes can still differ, where a literal is as far away as the routines after it are long.
 
-| Settings (`-nospeed`) | Likeness | The same |
-|---|---|---|
-| all off: Release 26 | 0.695 | 16 |
-| `ASM_READY_WAVES` | 0.696 | 16 |
-| and `SWITCH_ARCADE_BRANCH`, `GEN_TST_R0` | 0.715 | 17 |
-| and `GEN_OLD_RANK` (ours, in `shcbuild.py`) | 0.719 | 17 |
+| Settings | Likeness | Same code | Same bytes |
+|---|---|---|---|
+| `ASM_READY_WAVES`, `SWITCH_ARCADE_BRANCH`, `GEN_TST_R0`, `GEN_OLD_RANK` | 0.470 | 45 | 30 |
+| and `ASM_OLD_ISSUE=119` | 0.495 | 62 | 31 |
 
-**So 5.0 can't match the game, with any of its settings tried so far.** Not every setting was tried: a search of all of them was
-stopped, because it compared routines at the wrong addresses.
+**5.0 can't match the game with its own settings alone.** But the difference is made of rules that repeat, so the rebuilt compiler is
+being changed into the older one, a rule at a time. Rules of our own are in `shcbuild.py` and off unless asked for.
 
-But the difference is made of rules that repeat, so the rebuilt compiler could be changed into the older one, with GFS as the test.
-Known so far:
-- The scheduler wants a memory access at an address divisible by 4 and none at the others, so a routine must be compared where
-  the game has it, modulo 4. `shcscore.py` does that.
-- What an instruction sets free waits for the next round (`ASM_READY_WAVES`, found in the sound driver of Street Fighter III
-  New Generation, by an SHC older than Release 26). It gives most of the order in `GFTR_Setup`.
+Done:
+- **The scheduler** (`ASM_READY_WAVES=1`, `ASM_OLD_ISSUE=119`). `shcfit.py order` takes the blocks that have the same instructions as
+  Sega's: 564 of 596 are in the same order, 423 before. The other 32 were not all looked at; several come to the scheduler in another order. The rules:
+  - at an address divisible by 4 anything may come, at the others no access to memory; so a routine must be compared where the
+    library has it, modulo 4. 5.0 wants an access to memory at the first
+  - what an instruction sets free waits for the next round
+  - a loaded register is not waited for
+  - a load from the literal pool is an access to memory and stays behind a store. 5.0 has an exception for it
+  - the comparison before `bt` or `bf` stays last
+  - a block that runs into a label, or ends in `jmp`, is left as it is
 - A tested value goes to r0 (`GEN_TST_R0`), and a scratch register that holds a known value is as good as an empty one (`GEN_OLD_RANK`).
 
 Still to do, each seen in several routines:
 - `a > b` and `a + b`: the game fills the register of the left side first, 5.0 the right one's
 - `*p` of a pointer variable is loaded into the register that held its address (`mov.l @r3,r3`)
-- prologue and epilogue: `add #-n,r15`, `sts.l pr` and `mov r14,r0` come before a literal's load, 5.0 has them after it
+- two calls one after the other: the second one's address goes to r3 again, 5.0 takes r2
+- a call to a routine far away in the same file is `mov.l X,r3 / jsr @r3`, 5.0 has `bsr`
+- a loop computes `table[i]` afresh each time, 5.0 keeps a pointer that it steps
+- a store to a bit field calls `_bfslu`
 - `&table[i]`: each part is scaled by itself (`shll2 r0`, `shll2 r3`, `shll r3`, `add`), 5.0 adds first and scales the sum
 - `if (a & b)` with two variables: `and`, `tst`; `GEN_AND_TEST` is meant for this
 - `bt L / bra D / nop / L:` is also kept at `return`, `break` and the end of a loop

@@ -23,6 +23,54 @@ OLD=[
     return 5;
   }
 """),
+    # ASM_OLD_ISSUE, the scheduler's choice of the next instruction: 1: it does not wait for a loaded register; 2: at an
+    # address divisible by 4 anything may come, not only an access to memory; 4: the comparison before a conditional
+    # branch stays last; 8: after each instruction the search starts again from the first one;
+    # 16: a load from the literal pool is an access to memory like any other, and stays behind a store;
+    # 32: a block that runs into a label keeps its order; 64: so does one that ends in jmp
+    ('shcasm','can_schedule_pipeline_entry_now',"""  uint uVar1;
+  
+""","""  uint uVar1;
+  int old = old_setting("ASM_OLD_ISSUE");
+  
+  if (old & 1) {
+    g_pipeline_load_result_regs[0] = g_pipeline_load_result_regs[1] = 0;
+  }
+"""),
+    ('shcasm','can_schedule_pipeline_entry_now',"uses_memory == 0)))))) {","uses_memory == 0 && !(old & 2))))))) {"),
+    ('shcasm','compute_pipeline_operand_masks',"if ((((cur_entry->rec).ea1)->type & 0x1f) == 10) {",'if ((((cur_entry->rec).ea1)->type & 0x1f) == 10 && !(old_setting("ASM_OLD_ISSUE") & 16)) {'),
+    ('shcasm','build_pipeline_dependency_graph',"""    }
+  }
+  return;
+#undef to_ix""","""    }
+  }
+  {
+    int old = old_setting("ASM_OLD_ISSUE"), last = (short)g_pipeline_window_last_index, k, keep = 0;
+    psd_op op = g_pipeline_window[last].rec.op;
+    if (op == OP_JMP) keep = old & 64;
+    else if (last < 31 && op != OP_BRA && op != OP_BT && op != OP_BF && op != OP_BSR && op != OP_BT_S && op != OP_BF_S && op != OP_BSRF &&
+             op != OP_BRAF && op != OP_JSR && op != OP_RTS && op != OP_RTE && op != OP_TRAPA && op != OP_B_ASM && op != OP_C_JMP) keep = old & 32;
+    if (keep) for (k = 0; k < last; k++) add_pipeline_dependency_edge(k, k + 1);
+  }
+  return;
+#undef to_ix"""),
+    ('shcasm','mark_pipeline_tail_barrier',"""    g_pipeline_window[last_index].flags = g_pipeline_window[last_index].flags | 0x4000;
+""","""    g_pipeline_window[last_index].flags = g_pipeline_window[last_index].flags | 0x4000;
+    if ((old_setting("ASM_OLD_ISSUE") & 4) && (last_op == OP_BT || last_op == OP_BF || last_op == OP_BT_S || last_op == OP_BF_S)) {
+      psd_op cmp = g_pipeline_window[last_index - 1].rec.op;
+      if (cmp == OP_TST || (OP_CMP_EQ <= cmp && cmp <= OP_CMP_STR)) {
+        g_pipeline_window[last_index - 1].setreg[0] = 0xffffffff;
+        g_pipeline_window[last_index - 1].setreg[1] = 0xffffffff;
+        g_pipeline_window[last_index - 1].flags = g_pipeline_window[last_index - 1].flags | 0x4000;
+      }
+    }
+"""),
+    ('shcasm','schedule_pipeline_window',"""          commit_scheduled_pipeline_entry(i);
+        }
+""","""          commit_scheduled_pipeline_entry(i);
+          if (old_setting("ASM_OLD_ISSUE") & 8) position = -1;
+        }
+"""),
 ]
 OLDC="""#include <stdlib.h>
 static int old_setting(const char *n) { const char *v = getenv(n); return v ? atoi(v) : 0; }
