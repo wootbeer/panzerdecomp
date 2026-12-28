@@ -102,6 +102,20 @@ static void old_templates(void) {
     ('shcgen','choose_call_registers',"    reg = choose_general_register(1,0,'\\0');\n    arg_list->desc->regs_2c[0] = (char)reg;","    if (old_setting(\"GEN_OLD_PICK\") & 2) g_last_chosen_reg = -1;\n    reg = choose_general_register(1,0,'\\0');\n    arg_list->desc->regs_2c[0] = (char)reg;"),
     # 4: a variable is loaded through the register it is loaded to
     ('shcgen','choose_move_entry_register',"      uVar2 = ea_register_mask(dst);\n      reg = choose_general_register(avoid_mask | (ushort)uVar2,reg,(char)reg);","      uVar2 = ea_register_mask(dst);\n      if (old_setting(\"GEN_OLD_PICK\") & 4 && (dst->type & 0x1f) == 1 && dst->base >= 0 && dst->base < 15 && !(excluded & 1 << dst->base)) reg = dst->base;\n      else reg = choose_general_register(avoid_mask | (ushort)uVar2,reg,(char)reg);"),
+    # PEP_OLD_JUMP, what is not done to jumps: 1: sent on where their target only jumps; 2: that for bt and bf only; 4: bt over a bra
+    # turned into one bf; 8: a jump to what follows dropped; 16: a block moved to behind the jump to it
+    ('shcpep','rewrite_branch_target_chains','  prev_block = (code_node *)0x0;\n  if (((byte)g_stage','  if (old_setting("PEP_OLD_JUMP") & 1 || old_setting("PEP_OLD_JUMP") & 2 && rec && (rec->op == OP_JUMPT || rec->op == OP_JUMPF)) return 0;\n  prev_block = (code_node *)0x0;\n  if (((byte)g_stage'),
+    ('shcpep','invert_cond_branch_over_jump','  if (((byte)g_stage_flags & 2) != 0) {\n    _printf(s_d_condbr_start','  if (old_setting("PEP_OLD_JUMP") & 4) return 0;\n  if (((byte)g_stage_flags & 2) != 0) {\n    _printf(s_d_condbr_start'),
+    ('shcpep','delete_branch_to_next_label','  release_mode = 2;\n  rec = ','  if (old_setting("PEP_OLD_JUMP") & 8) return 0;\n  release_mode = 2;\n  rec = '),
+    ('shcpep','move_target_block_after_jump',"  if ((op == OP_JUMP) || (op == OP_RETURN)) {\n    ok = rec","  if (old_setting(\"PEP_OLD_JUMP\") & 16) return 0;\n  if ((op == OP_JUMP) || (op == OP_RETURN)) {\n    ok = rec"),
+    # SHC_ALIGN_FILE: 32 + n: the routine starts at an address that is n modulo 4
+    ('shcasm','run_layout_passes',"b <= 0 || b > 30 ||","b <= 0 || b > 34 ||"),
+    ('shcasm','run_layout_passes',"int __cdecl run_layout_passes","int gap_before(symbol *y,int shrink) { int n=ALIGN_PAD(y); return n < 32 ? 0 : (n - (y->value - shrink)) & 3; }\nint __cdecl run_layout_passes"),
+    ('shcasm','run_layout_passes',"g_layout_shrink_pass0 - ALIGN_PAD(g_layout_symbol_pass0)","g_layout_shrink_pass0 - (ALIGN_PAD(g_layout_symbol_pass0) & 31 & -(ALIGN_PAD(g_layout_symbol_pass0) < 32))"),
+    ('shcasm','resolve_next_pending_layout_record',"int __cdecl resolve_next","int gap_before(symbol *y,int shrink);\nint __cdecl resolve_next"),
+    ('shcasm','resolve_next_pending_layout_record',"             (g_layout_symbol_pass1 <= g_layout_symbol_pass0))) {\n","             (g_layout_symbol_pass1 <= g_layout_symbol_pass0))) {\n        g_layout_shrink_pass1 = g_layout_shrink_pass1 - gap_before(g_layout_symbol_pass1,g_layout_shrink_pass1);\n"),
+    ('shcasm','resolve_next_pending_layout_record',"      else {\n        g_layout_symbol_pass1->value =","      else {\n        g_layout_shrink_pass1 = g_layout_shrink_pass1 - gap_before(g_layout_symbol_pass1,g_layout_shrink_pass1);\n        g_layout_symbol_pass1->value ="),
+    ('shcpep','delete_branch_to_next_label',"      if (*(short *)&label_rec->ea1 == dest_labno) {","      if (*(short *)&label_rec->ea1 == dest_labno && !(op == OP_JUMP && old_setting(\"PEP_OLD_JUMP\") & 32) && !(op == OP_RETURN && old_setting(\"PEP_OLD_JUMP\") & 64)) {"),
 ]
 OLDC="""#include <stdlib.h>
 static int old_setting(const char *n) { const char *v = getenv(n); return v ? atoi(v) : 0; }

@@ -27,7 +27,7 @@ MDL_CAST_MUL MDL_MUL_CONST GEN_MEM_INDEX GEN_R0VAR PEP_RET_R0 PEP_RETURN_EXIT MD
 GEN_JUMP_TEMP MDL_TEST_REPLACE MDL_MUL_ONE MDL_TEMP_EXPR GEN_CHAIN_SCRATCH_R0 GEN_NARROW_CONST GEN_OR_INDEX_EARLY PEP_CASE_WORD
 PEP_RET_MAC GEN_NARROW_NORMALIZE GEN_RIGHT_FIRST_DROP GEN_STORE_INDEX GEN_COND_PREF""".split()
 FIT={r:'0' for r in RULES}
-FIT.update(ASM_READY_WAVES='1',SWITCH_ARCADE_BRANCH='1',GEN_TST_R0='1',GEN_OLD_RANK='9',GEN_OLD_LEFT='31',GEN_OLD_PICK='7',ASM_OLD_ISSUE='119',GEN_AND_TEST='1',XJUMP_OFF='1')
+FIT.update(ASM_READY_WAVES='1',SWITCH_ARCADE_BRANCH='1',GEN_TST_R0='1',GEN_OLD_RANK='9',GEN_OLD_LEFT='31',GEN_OLD_PICK='7',ASM_OLD_ISSUE='119',GEN_AND_TEST='1',XJUMP_OFF='1',PEP_OLD_JUMP='37',SWITCH_ARCADE_JUMP='2')
 SHOW=''
 
 
@@ -35,9 +35,14 @@ class Code:
     """A module's code: words, where relocations are (address: name, or section and offset), and its routines."""
     def __init__(s,b,rel,names):
         s.b=bytes(b); s.rel=rel; s.w=struct.unpack('>%dH'%(len(b)//2),s.b[:len(b)//2*2]); s.names=names
+        s.pool=set()                    # where literals are: a routine's can lie in the middle of a later one
+        for k in range(0,len(s.w)*2,2):
+            i=None if k in s.pool else sh2.decode(s.w[k//2],k)
+            if i and i.kind in('pcl','pcw'): s.pool.update(range(i.target,i.target+(4 if i.kind=='pcl' else 2),2))
+        s.pool.update(k for k in range(2,len(s.w)*2,4) if s.w[k//2]==0 and k+2 in s.pool and k not in s.pool)     # what aligns them
     def routine(s,a,z):
         """instructions as text, literals in the place of their labels; and the bytes, without what the linker fills in"""
-        pool=set(); out=[]; k=a
+        pool=s.pool; out=[]; k=a
         def lit(t,n):
             if t in s.rel: return str(s.rel[t])
             return '#'+s.b[t:t+n].hex() if t+n<=len(s.b) else '?'
@@ -46,7 +51,7 @@ class Code:
             if k in pool: k+=2; continue
             i=sh2.decode(s.w[k//2],k)
             if i is None: out.append((k,'.word %04x'%s.w[k//2])); k+=2; continue
-            if i.kind in('pcl','pcw'): n=4 if i.kind=='pcl' else 2; pool.update(range(i.target,i.target+n,2)); t=i.text.format(lit(i.target,n))
+            if i.kind in('pcl','pcw'): n=4 if i.kind=='pcl' else 2; t=i.text.format(lit(i.target,n))
             elif i.target is not None: t=i.text.format('' if i.kind!='bsr' else s.names.get(i.target,'?'))
             else: t=i.text
             out.append((k,t)); k+=2
@@ -72,7 +77,7 @@ def target(m):
 
 
 def togas(x,pads):          # the gap before a routine that SHC_ALIGN_FILE moved is listed as .ALIGN
-    x=re.sub(r'\.ALIGN +\d+[^\n]*(\n(?:\s*;[^\n]*\n|\s*\n)*_(\w+):)',lambda m:('.RES.W 1' if pads.get(m[2]) else '.ALIGN 4')+m[1],x)
+    x=re.sub(r'\.ALIGN +\d+[^\n]*(\n(?:\s*;[^\n]*\n|\s*\n)*_(\w+):)',lambda m:('.RES.W 1' if m[2] in pads else '.ALIGN 4')+m[1],x)
     return T.togas(x)
 
 
@@ -174,22 +179,27 @@ def pair(o,g):
     return out
 
 
-PADS={}            # where the search for a file's gaps ended last time: a good place to begin the next one
+AT={}              # where the library has a file's routines, modulo 4: the scheduler looks at that, so ours are put there too
 def one(job):
-    folder,name,m,env,opts=job
-    g=target(m); pads=dict(PADS.get((folder,name),{})); best=None
-    for turn in range(6):           # until every routine is where the library has it, modulo 4: the scheduler looks at that
-        o=ours(compile_(folder,name,env,opts,pads),pads)
+    folder,name,m,env,opts=job; key=folder,name; f=W+'/at/%s_%s'%key; g=target(m)
+    if key not in AT: AT[key]=json.load(open(f)) if os.path.exists(f) else {}
+    best=None; at=dict(AT[key])
+    for turn in range(8):
+        o=ours(compile_(folder,name,env,opts,at),at)
         if o is None: return best or (job,None)
         P=pair(o,g); R={}; off=0
         for n,a,z,s,e in P:
             A,x=o.routine(a,z); B,y=g.routine(s,e); same=x==y or x.rstrip(b'\0\t')==y.rstrip(b'\0\t')
             R[n]=(1.0 if A==B else difflib.SequenceMatcher(None,A,B,False).ratio(),len(B),A==B,same,A,B,s); off+=(a-s)%4!=0
         if best is None or off<best[2]: best=(job,R,off,(o,g,P))
-        cum=0; ch=0; pos={n:(a,s) for n,a,z,s,e in P}
-        for n,(a,s) in pos.items():
-            if (a+cum-s)%4: k=2-pads.get(n,0); cum+=k-pads.get(n,0); pads[n]=k; ch=1
-        if not ch: PADS[folder,name]=pads; break
+        # what the compiler takes for the address isn't always what comes out: then it is told the other one
+        new={n:at[n]^2 if n in at and (a-s)%4 else at.get(n,32+s%4) for n,a,z,s,e in P}
+        if new==at: break
+        at=new
+        if turn: continue
+        new={n:32+s%4 for n,a,z,s,e in P}
+        if new==AT[key]: continue
+        AT[key]=new; os.makedirs(W+'/at',exist_ok=True); q='%s.%d'%(f,os.getpid()); json.dump(new,open(q,'w')); os.replace(q,f)
     return best
 
 
