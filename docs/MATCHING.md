@@ -8,6 +8,15 @@ The disc is dated 2 March 1995, so the version is 1.x to 2.x. **None before 5.0 
 archive, archive.org, and Sega's developer discs of May, June and November 1994, March, June and November 1995 and March
 and June 1996 (the last incomplete). They have SHC's manuals, listings and libraries (Ver. 1.0, 1.02), but not the compiler.
 
+Also looked at and not it: Cygnus GCC 2.7-96q3 for the Saturn (a GNU compiler; its `.A` libraries are GCC's too), and an SHC
+5.0 Release 31 of November 1998, file for file the one measured below.
+
+**A better test than the game alone:** the libraries on the June 1995 disc are SHC's own output, and their source is beside them.
+`SEGA_GFS.LIB` (header date 14 November 1994) has 18126 of its 37635 bytes in the game, in runs of 16 or more; `SEGA_GFS.LIB` of
+February 1996 has 2323 of 39171. So the 1995 one comes from the game's compiler or a near relative. Where the game's GFS is of
+another version than the source, the library can still agree with it. `SEGA_CDC.LIB` and `SEGA_DMA.LIB` are alike in this. To
+do: read these files (Hitachi's SYSROF format) in `tools/shcscore.py`.
+
 ## How far 5.x is from it
 SBL's source is on the June 1995 disc and its object code is in the game, so the two can be compared without guessing at C.
 Sega's makefiles give the options: `/CP=76 /OP=1 /SP` (SH-2, optimised, for speed).
