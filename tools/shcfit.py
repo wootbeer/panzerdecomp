@@ -11,7 +11,7 @@ June 1995 developer disc.
   order       only blocks that have the same instructions as Sega's: how many have them in the same order (order+: shows the others)
   try NAME=VALUE...   after the rest: tries each alone on top of it, and lists what each gains and loses
 
-SBL_DIR: SBL's SEGALIB folder. SHC_DIR: the folder with SHC.EXE. STD_DIR: the C library's headers. SHC_RUN: what runs a Windows
+SBL_DIR: SBL's SEGALIB folder. SHC_DIR: the folder with SHC.EXE. STD_DIR: the C library's headers, tools/stdinc if not named. SHC_RUN: what runs a Windows
 program here, such as wibo. See docs/MATCHING.md.
 """
 import sys,os,re,subprocess,glob,struct,shutil,hashlib,difflib,json,itertools
@@ -27,7 +27,7 @@ MDL_CAST_MUL MDL_MUL_CONST GEN_MEM_INDEX GEN_R0VAR PEP_RET_R0 PEP_RETURN_EXIT MD
 GEN_JUMP_TEMP MDL_TEST_REPLACE MDL_MUL_ONE MDL_TEMP_EXPR GEN_CHAIN_SCRATCH_R0 GEN_NARROW_CONST GEN_OR_INDEX_EARLY PEP_CASE_WORD
 PEP_RET_MAC GEN_NARROW_NORMALIZE GEN_RIGHT_FIRST_DROP GEN_STORE_INDEX GEN_COND_PREF""".split()
 FIT={r:'0' for r in RULES}
-FIT.update(ASM_READY_WAVES='1',SWITCH_ARCADE_BRANCH='1',GEN_TST_R0='1',GEN_OLD_RANK='1',ASM_OLD_ISSUE='119')
+FIT.update(ASM_READY_WAVES='1',SWITCH_ARCADE_BRANCH='1',GEN_TST_R0='1',GEN_OLD_RANK='9',GEN_OLD_LEFT='31',GEN_OLD_PICK='7',ASM_OLD_ISSUE='119',GEN_AND_TEST='1',XJUMP_OFF='1')
 SHOW=''
 
 
@@ -89,7 +89,7 @@ def headers(folder):
 _id=None
 def compiler():
     global _id
-    if _id is None: _id=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob(T.SHC+'/shc*.exe')))).hexdigest()
+    if _id is None: _id=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob(T.SHC+'/shc*.exe')+glob.glob(T.STD+'/*.h')))).hexdigest()
     return _id
 
 
@@ -174,9 +174,10 @@ def pair(o,g):
     return out
 
 
+PADS={}            # where the search for a file's gaps ended last time: a good place to begin the next one
 def one(job):
     folder,name,m,env,opts=job
-    g=target(m); pads={}; best=None
+    g=target(m); pads=dict(PADS.get((folder,name),{})); best=None
     for turn in range(6):           # until every routine is where the library has it, modulo 4: the scheduler looks at that
         o=ours(compile_(folder,name,env,opts,pads),pads)
         if o is None: return best or (job,None)
@@ -188,7 +189,7 @@ def one(job):
         cum=0; ch=0; pos={n:(a,s) for n,a,z,s,e in P}
         for n,(a,s) in pos.items():
             if (a+cum-s)%4: k=2-pads.get(n,0); cum+=k-pads.get(n,0); pads[n]=k; ch=1
-        if not ch: break
+        if not ch: PADS[folder,name]=pads; break
     return best
 
 

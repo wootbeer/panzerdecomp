@@ -8,7 +8,7 @@ the C library's headers. SHC_RUN: what runs a Windows program here, such as wibo
 import sys,os,re,subprocess,glob,struct,shutil,hashlib
 from concurrent.futures import ThreadPoolExecutor
 import disc
-LIB=os.environ.get('SBL_DIR','sbl/SEGALIB'); SHC=os.path.abspath(os.environ.get('SHC_DIR','compiler')); STD=os.environ.get('STD_DIR','')
+LIB=os.environ.get('SBL_DIR','sbl/SEGALIB'); SHC=os.path.abspath(os.environ.get('SHC_DIR','compiler')); STD=os.environ.get('STD_DIR',os.path.join(os.path.dirname(os.path.abspath(__file__)),'stdinc'))
 RUN=os.environ.get('SHC_RUN','').split()
 def togas(t):
     out=[]; lastd='.byte'

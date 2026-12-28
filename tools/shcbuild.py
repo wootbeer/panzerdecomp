@@ -12,7 +12,8 @@ CC='i686-w64-mingw32-gcc'
 FL=['-c','-w','-O0','-std=gnu89','-fcommon','-fno-strict-aliasing','-fwrapv','-fno-builtin','-mno-ms-bitfields','-DSHC_REBUILD_UPDATED=1','-DSHC_REBUILD_DIAG=1','-fno-stack-protector','-mno-sse','-fno-omit-frame-pointer']
 # Settings of our own for an SHC older than 5.0; each is off unless set. (stage, file, text, instead of it)
 OLD=[
-    # GEN_OLD_RANK=1: a scratch register that still holds a known value is as good as an empty one; 2: r1 comes after r2 and r3
+    # GEN_OLD_RANK=1: a scratch register that still holds a known value is as good as an empty one; 2: r1 comes after r2 and r3;
+    # 4: the register chosen last is as good as any; 8: so are those of the last operator
     ('shcgen','rank_register_choice',"""  if (((contents[reg_id].flags & 0x40) != 0) || (contents[reg_id].value != 0)) {
     rank = 4;
   }
@@ -28,6 +29,8 @@ OLD=[
     # branch stays last; 8: after each instruction the search starts again from the first one;
     # 16: a load from the literal pool is an access to memory like any other, and stays behind a store;
     # 32: a block that runs into a label keeps its order; 64: so does one that ends in jmp
+    ('shcgen','rank_register_choice',"if (g_last_chosen_reg == reg_id) {","if (g_last_chosen_reg == reg_id && !(old_setting(\"GEN_OLD_RANK\") & 4)) {"),
+    ('shcgen','rank_register_choice',"((bit & (int)g_avoid_reg_mask) != 0)) {","((bit & (int)g_avoid_reg_mask) != 0) && !(old_setting(\"GEN_OLD_RANK\") & 8)) {"),
     ('shcasm','can_schedule_pipeline_entry_now',"""  uint uVar1;
   
 ""","""  uint uVar1;
@@ -71,6 +74,34 @@ OLD=[
           if (old_setting("ASM_OLD_ISSUE") & 8) position = -1;
         }
 """),
+    # GEN_OLD_LEFT, operators with both sides in memory: the left side is loaded first and gets the first register.
+    # 1: == != < <= > >=; 2: + (not -); 4: *; 8: & | ^; 16: << by a variable; 32: both copies are noted as known, not only the first
+    ('shcgen','generate_operator_by_template','// entry: 00422180',"""static void left_first(unsigned a, int both) {
+  tmpl_header *t = (tmpl_header *)SD(a); tmpl_entry *e = t->entries; unsigned short k; int i;
+  k = e[0].opnd[0]; e[0].opnd[0] = e[1].opnd[0]; e[1].opnd[0] = k;
+  for (e += 2; e->op != 0xff00; e++)
+    for (i = 0; i < 2; i++) e->opnd[i] = e->opnd[i] == 0x5e ? 0x5f : e->opnd[i] == 0x5f ? 0x5e : e->opnd[i];
+  t->reg_spec[0] = t->reg_spec[0] & ~0x80 | 0x40; t->reg_spec2[0] = t->reg_spec2[0] & ~0x80 | 0x40;
+  if (t->result == 4) { t->result = 3; t->opnd_spec_left = 0; t->opnd_spec_right = 4; }
+  else { t->opnd_spec_left = 3; t->opnd_spec_right = both ? 4 : 0; }
+}
+static void old_templates(void) {
+  static int done; int v = old_setting("GEN_OLD_LEFT"), b = v & 32;
+  if (done++) return;
+  if (v & 1) { left_first(0x457bb0, b); left_first(0x4580f0, b); }
+  if (v & 2) left_first(0x44d220, b);
+  if (v & 4) left_first(0x44dde8, b);
+  if (v & 8) left_first(0x450058, b);
+  if (v & 16) left_first(0x44f5a8, b);
+}
+// entry: 00422180"""),
+    ('shcgen','generate_operator_by_template',"  left_target_reg = -1;\n  right_target_reg = -1;","  old_templates();\n  left_target_reg = -1;\n  right_target_reg = -1;"),
+    # GEN_OLD_PICK, choices of a register: 1: a value to be tested goes to r0, even if r0 was chosen last; 2: the address of a
+    # routine to call goes to r3, even if r3 was chosen last
+    ('shcgen','assign_condition_value_registers',"      uVar4 = reg_bits;\n      excluded_mask = result_reg_exclusion_mask(node);\n      regtrace","      uVar4 = reg_bits | old_setting(\"GEN_OLD_PICK\") & 1;\n      excluded_mask = result_reg_exclusion_mask(node);\n      regtrace"),
+    ('shcgen','choose_call_registers',"    reg = choose_general_register(1,0,'\\0');\n    arg_list->desc->regs_2c[0] = (char)reg;","    if (old_setting(\"GEN_OLD_PICK\") & 2) g_last_chosen_reg = -1;\n    reg = choose_general_register(1,0,'\\0');\n    arg_list->desc->regs_2c[0] = (char)reg;"),
+    # 4: a variable is loaded through the register it is loaded to
+    ('shcgen','choose_move_entry_register',"      uVar2 = ea_register_mask(dst);\n      reg = choose_general_register(avoid_mask | (ushort)uVar2,reg,(char)reg);","      uVar2 = ea_register_mask(dst);\n      if (old_setting(\"GEN_OLD_PICK\") & 4 && (dst->type & 0x1f) == 1 && dst->base >= 0 && dst->base < 15 && !(excluded & 1 << dst->base)) reg = dst->base;\n      else reg = choose_general_register(avoid_mask | (ushort)uVar2,reg,(char)reg);"),
 ]
 OLDC="""#include <stdlib.h>
 static int old_setting(const char *n) { const char *v = getenv(n); return v ? atoi(v) : 0; }
@@ -97,7 +128,7 @@ def build(st):
         if stage!=st: continue
         f,=D.glob('src/*_%s.c'%name); t=f.read_text(encoding='latin1'); assert t.count(a)==1,(name,a)
         t=t.replace(a,b)
-        if 'old_setting(const' not in t: i=t.index('\n// entry:'); t=t[:i]+'\n'+OLDC+t[i:]
+        if 'old_setting(const' not in t: i=t.index('\n',t.rindex('\n#include')+1); t=t[:i]+'\n'+OLDC+t[i:]
         f.write_text(t,encoding='latin1')
     def cc(f):
         renamed=[]
