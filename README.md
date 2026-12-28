@@ -1,2 +1,29 @@
-# panzerdecomp
-Panzer Dragoon (1) Decomp and Port
+# Panzer Dragoon (1995 Saturn) Decomp and Port
+
+A decomp of Panzer Dragoon (Team Andromeda / Sega, Sega Saturn), with a native port to follow.
+
+Unofficial, and not affiliated with the rights holders. **No game data is included.**
+You need your own copy of the game.
+
+## Status
+| Step | |
+|---|---|
+| All 14 programs build back to the original, byte for byte, from assembly | done |
+| Names | 212 of 2962 routines: Sega's libraries, by their real names |
+| Matching C | not started: needs the compiler, see [docs/MATCHING.md](docs/MATCHING.md) |
+| Port | after the matching C |
+
+## Game Files
+A disc image as `.chd`, `.bin` or `.iso`, in `gamefiles/`.
+
+| Version | `1ST_READ.PRG` SHA-1 |
+|---|---|
+| USA (MK-81009, V1.001) | `977330b00f15af13e65f905f5cd8260ad62640bb` |
+
+## More
+- [BUILDING.md](BUILDING.md): how to build the decomp
+- [docs/NOTES.md](docs/NOTES.md): how the game is put together
+- [docs/MATCHING.md](docs/MATCHING.md): the compiler
+
+## License
+The project's own code is GPL-3.0; see [COPYING](COPYING). The game itself remains the property of its rights holders.

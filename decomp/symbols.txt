@@ -1,2 +1,227 @@
 # Names, by program. ADDRESS NAME ; what it is
+# The disc has no names. Those here are Sega's own, from the source of its library SBL (the 1995 and 1996 developer
+# discs): each file of it was compiled and laid beside the game's code, in order. A ? is a weak likeness: to be checked.
 [main]
+06004000 start                  ; the first instruction
+# GFS.C
+0603333C GFS_Init
+06033428 GFS_LoadDir
+060334C6 GFS_SetDir
+06033518 GFS_NameToId
+06033566 GFS_IdToName
+060335C8 GFS_Open
+06033658 GFS_Close
+06033674 GFS_Seek
+0603371C GFS_Tell
+0603375A GFS_IsEof
+060337A2 GFS_ByteToSct
+060337EC GFS_GetFileSize
+06033850 GFS_GetFileInfo
+060338BA GFS_Load
+06033964 GFS_Fread
+06033A94 GFS_NwFread
+06033B86 GFS_NwCdRead
+06033C04 GFS_NwIsComplete
+06033C32 GFS_NwStop
+06033C70 GFS_NwGetStat
+06033CD8 gfs_recovRdErr
+06033D02 GFS_NwExecOne
+06033D7A GFS_NwExecServer
+06033DEC GFS_SetGmode
+06033E44 GFS_SetTmode
+06033EA2 GFS_SetReadPara
+06033EFE GFS_SetTransPara
+06033F52 GFS_CdMovePickup
+06033FC4 GFS_GetErrStat
+06033FDC GFS_GetDirInfo
+06034054 gfs_mngSetupFuncTbl
+0603406C gfs_mngInitWork
+06034110 gfs_mngGetNumFile
+06034172 GFS_mngAllocGrp   ; ?
+060341BA gfs_mngFreeGrp
+060341C2 gfs_mngTermAccess
+0603423E gfs_mngSetErrCode
+0603427C gfs_svrSearchHndl
+060342B0 gfs_svrAddHndl
+060342E8 gfs_svrRemoveHndl
+0603433C GFS_OpenSub
+06034390 gfs_loadVol
+06034474 gfs_getRootDir
+06034514 gfs_loadRootDir
+06034576 gfs_flowIn
+0603461C gfs_transData
+060346B8 GFS_GetFad
+06034728 gfs_SetSct
+06034760 gfs_GetFinfo
+060347B8 gfs_closeSub
+060347F2 gfs_getGmode
+# PCM_LIB.C
+06034B28 PCM_Init
+06034B42 PCM_CreateMemHandle   ; ?
+06034C34 PCM_DestroyMemHandle   ; ?
+06034C64 PCM_Task
+06034CB8 PCM_VblIn
+06034CD8 PCM_Start
+06034D86 PCM_SetPcmCmdBlockNo
+06034DD4 PCM_SetPcmStreamNo   ; ?
+06034E0C PCM_SetPan
+06034E24 PCM_SetVolume
+06034F46 PCM_SetLoadNum
+06034FC2 PCM_GetPlayStatus
+060350D4 PCM_GetWriteBuf
+06035260 PCM_NotifyWriteSize
+06035288 PCM_SetTrModeCd
+# PCM_GFS.C
+060352B0 PCM_CreateGfsHandle
+06035434 PCM_GfsCreate   ; ?
+0603548C PCM_GfsSetLoadNum   ; ?
+060354B0 PCM_GfsStart   ; ?
+060354EA PCM_GfsTask   ; ?
+06035518 pcmgfs_loadBuf
+06035678 PCM_GfsPreloadFile
+# GFS_DIR.C
+06035BC4 GFDR_SetupDirTbl
+06035C34 GFDR_NameToId
+06035C90 GFDR_GetInfoDirId
+06035CA4 GFDR_GetInfoDirName   ; ?
+06035CB6 GFDR_GetAtrDirId
+06035CCA GFDR_GetAtrDirName
+06035CE0 GFDR_ChgRoot
+06035CEC GFDR_ChgDir
+06035D68 gfdr_setupDirIdTbl
+06035DD6 gfdr_setupDirNameTbl
+06035E7C gfdr_open
+06035EA4 gfdr_read   ; ?
+06035F78 gfdr_readByte
+06035F94 gfdr_readWord
+06035FB4 gfdr_readWordNB   ; ?
+06035FF8 gfdr_readLongNB
+0603603C gfdr_readLongNM
+06036058 gfdr_setNextRec
+060360D0 gfdr_readDirEnt
+060363F6 gfdr_setDirrecCd
+# GFS_TRN.C
+060364BC GFTR_Setup
+060364F2 GFTR_SetMode
+060364FE GFTR_SetUnit
+0603654A GFTR_GetNumTrans
+06036554 GFTR_SetTransMax
+0603655A GFTR_Start
+06036560 GFTR_Pause
+06036566 GFTR_Stop
+060365FC GFTR_Exec   ; ?
+0603667E GFTR_Idle
+060366F2 gftr_execSub
+060367F0 gftr_getSrcPack
+06036868 gftr_getDstPack
+060368B0 gftr_reqScu   ; ?
+060368B2 gftr_execScu
+0603692C gftr_remScu
+0603696E gfdma_canUse   ; ?
+06036970 gfdma_exec
+06036A50 gfdma_getBytecnt
+06036A98 gftr_reqDma0
+06036A9C gftr_execSdma0
+06036ACA gftr_execSdma1
+06036AF2 gftr_reqCpu
+06036AF8 gftr_execCpu   ; ?
+06036B40 gftr_remCpu
+06036B44 gftr_reqTrn   ; ?
+06036B96 gftr_execTrn
+06036C78 gftr_remTrn   ; ?
+06036CF0 gftr_copyFrac
+06036D4A GFTR_GetDstPack
+06036D78 GFTR_RtnDstPk
+06036D86 GFTR_GetData
+06036D94 GFTR_SetData
+06036DA0 GFTR_SetTransFunc
+# GFS_CDF.C
+06036DAC GFCF_Init
+06036E50 GFCF_Setup
+06036F1E GFCF_SetSct
+06036F54 GFCF_GetFileInfo
+06036FCA GFCF_FlowInBuf
+060370FC GFCF_StopInBuf
+06037184 GFCF_Recover
+060371D6 GFCF_Tell
+060371F8 GFCF_Seek   ; ?
+060371FC GFCF_MovePickup
+06037298 GFCF_cnvIntlvOfs
+060373B4 gfcf_getSctSize
+060373F2 gfcf_isCdOk   ; ?
+06037478 gfcf_getPlayRange
+# GFS_CDB.C
+060375C0 GFCB_Setup
+060376AC GFCB_Close
+060376C4 GFCB_GetLenData
+06037780 GFCB_SetFilt
+060377BC GFCB_DeleteAllData
+060377D4 GFCB_Tell
+060377F0 GFCB_Seek
+060378F0 GFCB_GetSrcPack
+060379C6 GFCB_GetSctData
+06037A16 GFCB_RtnPk
+06037A54 GFCB_MovePickup
+06037A66 GFCB_SetCon
+06037AA2 GFCB_GetPickup
+06037ADA GFCB_IsPuOwner
+# GFS_CDC.C
+06037AFC GFCD_Init
+06037D4A GFCD_AllocFilt
+06037D84 GFCD_FreeFilt
+06037DB2 GFCD_AllocBuf
+06037DE0 GFCD_FreeBuf
+06037E68 GFCD_GetBaseFad
+06037E8E GFCD_GetPickup
+06037ECC GFCD_UngetPickup
+06037EF2 GFCD_IsPuOwner
+06037F18 GFCD_SetFilt
+06037FB4 GFCD_GetFilt
+06037FF6 GFCD_SetCon
+06038056 GFCD_Play
+060380B8 GFCD_GetLenData   ; ?
+06038124 GFCD_ReqData
+06038178 GFCD_EndData
+060381BE GFCD_DelSctData
+06038218 GFCD_CheckDelSctData
+06038240 GFCD_GetStat
+0603829C GFCD_MovePickup
+0603830A GFCD_MoveSctData
+06038380 GFCD_CheckMove
+06038396 GFCD_GetSctInfo
+060383E0 GFCD_ChgDir
+06038464 GFCD_SetFiltCon
+0603855C GFCD_GetFileInfo
+0603862A GFCD_GetBufSiz
+0603865C GFCD_ExecServer
+0603874E gfcd_isIdleTask   ; ?
+060387C6 gfcd_doTask   ; ?
+06038822 GFCD_SetTimer
+0603882A GFCD_WaitServer
+0603885C gfcd_doSetFiltTsk   ; ?
+060389F4 gfcd_doSetConTsk
+06038A60 gfcd_doGetLenDataTsk
+06038BB0 gfcd_doReqDataTsk
+06038C40 gfcd_doDelSctDataTsk
+06038D68 gfcd_doMoveSctTsk
+06038E98 gfcd_doChgDirTsk
+06039076 gfcd_doSetFiltConTsk
+06039210 gfcd_checkEflag
+06039240 gfcd_initCdbMng
+060392BA gfcd_setStat
+060392E4 GFCD_SetCsctFunc
+060392F4 GFCD_WaitScdqFlag
+# DMA_CPUM.C
+0603C9FC DMA_CpuMemCopy16
+0603CA84 DMA_CpuResult
+# PCM_AUDI.C
+0603DE4E pcm_RotatePcmbuf
+0603DEE4 pcm_GetPcmWrite   ; ?
+# PCM_ETC.C
+0603DFD4 pcm_MemsetWord
+0603DFEA pcm_MemsetDword
+0603E000 pcm_MemcpyDword
+0603E01A pcm_MemmoveByte
+0603E04E pcm_MemmoveDword
+0603E086 pcm_RotateByte
+0603E0BC pcm_RotateDword
