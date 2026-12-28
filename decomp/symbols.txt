@@ -8,43 +8,43 @@
 0601E1A0 queue_file            ; (name, to): kind 2 in the list: ? put in a queue of 8
 0602BD18 init_game_settings    ; every hidden setting off, 3 frames a picture; loads COMMON.*
 0602E9D8 load_program_files    ; (number): the files of program_files[number]
-0602EB06 code_episode_select   
-0602EB6C code_invincible       
+0602EB06 code_episode_select
+0602EB6C code_invincible
 0602EB9C code_show_hidden_text ; prints the text at 06084C10
 0602EC04 code_normal_ending    ; ENDING.CPK
 0602EC70 code_hard_ending      ; SPECIAL.CPK
-0602ECC0 code_wizard_mode      
-0602ED04 code_episode_0        
-0602ED48 code_rolling_mode     
-0602ED8C code_unlock_extras    
+0602ECC0 code_wizard_mode
+0602ED04 code_episode_0
+0602ED48 code_rolling_mode
+0602ED8C code_unlock_extras
 0602EDCC code_dragon_only      ; only after code_unlock_extras or the feat that opens it
 0602EE28 code_rider_only_german ; "Space Harrier Mode": each looks at the console's language
-0602EE66 code_rider_only_french 
-0602EEB4 code_rider_only_spanish 
-0602EEF2 code_rider_only_italian 
-0602EF40 check_hidden_codes    
-0602EFF8 episode_select        
-060151B0 play_ending           
-06015312 play_hard_ending      
+0602EE66 code_rider_only_french
+0602EEB4 code_rider_only_spanish
+0602EEF2 code_rider_only_italian
+0602EF40 check_hidden_codes
+0602EFF8 episode_select
+060151B0 play_ending
+06015312 play_hard_ending
 06011A90 pick_held_extra_xyz   ; which of X, Y, Z is held: 1, 2, 3 or 0
 06011AFA pick_held_extra_abc   ; the same of A, B, C
-0604804C rank_names            
+0604804C rank_names
 060484C4 program_files         ; round 0-5, 8, 10, title, demo 1, Sega logo, 0, 0, demo 5, demo 8
 06048654 hidden_codes          ; 14 of {length, buttons, routine}
-06048754 episode_menu          
-0607FBBE dragon_only           
+06048754 episode_menu
+0607FBBE dragon_only
 060823B7 language              ; low 4 bits, the console's: 0 English, 1 German, 2 French, 3 Spanish, 4 Italian
 06084BAC difficulty            ; 0 easy, 1 normal, 2 hard
 06084BB0 round                 ; index in program_files
 06084BB8 frames_per_picture    ; 3, or 2 in Wizard Mode
-06084BE8 invincible            
-06084BF4 dragon_only_open      
+06084BE8 invincible
+06084BF4 dragon_only_open
 06084BF8 extra_weapons_xyz     ; opened by ending the game on normal
 06084BFC extra_weapons_abc     ; opened by ending the game on hard
 06084C00 logo_a                ; another Sega logo
 06084C04 logo_b                ; and another
-06084C08 rolling_mode          
-06084C0C rider_only            
+06084C08 rolling_mode
+06084C0C rider_only
 # GFS.C
 0603333C GFS_Init
 06033428 GFS_LoadDir
