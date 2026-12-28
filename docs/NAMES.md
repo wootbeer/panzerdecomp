@@ -1,0 +1,86 @@
+# The game's own words
+
+For naming routines, so that they are called what Sega called things. Sources, all on archive.org:
+- US manual, 1995: `Panzer_Dragoon_1995_Sega_US`. Story, buttons, options, levels; no enemies.
+- Sega's Japanese guidebook (公式ガイドブック): `panzerdragooncompleteguide`. Places and enemies; read from the pictures of its pages.
+  The scan has no pages for the bosses, for episode 5's place or for the last episode. English is ours.
+  In code they are written small, as in Bulk Slash: `fly_stinger`.
+- The text in the programs.
+
+## Episodes
+| Program | Episode | Place |
+|---|---|---|
+| round0 | Episode 0 (hidden) | |
+| round1 | 1 | 水没都市, sunken city |
+| round2 | 2 | 砂漠, desert |
+| round3 | 3 | 帝国軍発掘所, Imperial excavation site |
+| round4 | 4 | 旧世紀遺跡, ruins of the Ancient Age |
+| round5 | 5 | (not in the scan) |
+| round8 | 6 | 帝国首都, Imperial capital |
+| round10 | Last Episode | |
+
+## Enemies
+| Episode | Guide | Name to use |
+|---|---|---|
+| 1 | フライスティンガー | FlyStinger |
+| 1 | 電気バチ | ElectricBee |
+| 1, 2 | カンヘルドラゴン | KanheruDragon (spelling not known) |
+| 1 | エクトディスカス, アメーバ | EctoDiscus, and the Amoeba it spits |
+| 1 | 幼生ドラゴン | LarvaDragon |
+| 1 | 食虫花, オスムシ | InsectFlower, and its decoy Osumushi |
+| 2 | シームルグ | Simurgh |
+| 2 | 寄生虫 | Parasite |
+| 2 | ハチもどき | FalseBee |
+| 2 | 砂虫 | SandBug |
+| 2 | ワーム, 子ワーム | Worm, WormChild |
+| 1 (its boss), 3, 5 | 大型戦艦 | LargeBattleship |
+| 3, 4 | 夜間戦闘機ヤシャ | Yasha, night fighter |
+| 3 | 砲台 | GunTurret |
+| 3 | ハンタータイプ01, 02, 04, 05 | HunterType01, 02, 04, 05 |
+| 4 | ガードロボット Aタイプ, Bタイプ | GuardRobotA, GuardRobotB |
+| 4 | 攻性生物残骸 | BioWeaponRemains |
+| 4 | 攻性生物遠距離戦闘タイプ (拡散レーザー) | LongRangeBioWeapon (spread laser) |
+| 5 | 戦闘機ディーヴァ | Deva, fighter |
+| 5 | 中型戦艦 | MediumBattleship |
+| 5 | 戦闘機ガンダルヴァ | Gandharva, light fighter |
+| 5 | 戦闘機ガルーダ | Garuda, fighter |
+| 5 | 攻城要塞 | SiegeFortress |
+| 1, 5 | 護衛機 | EscortFighter |
+| 5 | 空母 | Carrier |
+| 6 | ハンタータイプ03 | HunterType03 |
+| 6 | アスラ | Asura, attack craft |
+| 6 | 民間船 | CivilianShip (not counted in the shot down ratio) |
+| 6 | 対地制圧用生物兵器 (クモ) | Spider |
+| 6 | 量産型ドラゴン | MassProducedDragon |
+| 6 | ポッド, ポッドスティンガー | Pod, PodStinger |
+| 6 | 強襲艦 | AssaultShip |
+| 6 | プロトタイプドラゴン | PrototypeDragon (the manual's Dark Dragon; can't be hurt here) |
+
+The hero is カイル・フリューゲ, Kyle. `ROUND5.PRG` also names the parts of its boss, at `060B59B8`: BossAll, Boss0, Boss1, Pod_L,
+Pod_R, Joint, Mech, Pod_b0, Pod_b1, Canon, TowAll, Tow_l, Tow_m, Tow_t.
+
+## Buttons and options (manual)
+X, Y, Z: flight view STANDARD, DYNAMIC, LONG RANGE. A, B, C: fire, hold to lock on (up to eight). L, R: look around.
+Options: UP/DOWN (NORMAL/REVERSE), CONTROLLER SETTING, VIEW CHANGE, SOUND MODE, SOUND BALANCE, MUSIC.
+Levels: EASY (ends after Episode 4, endless continues), NORMAL (3 credits), HARD (0 credits).
+
+## Hidden codes
+All 14 of `hidden_codes`, entered on the title's menu. The buttons are from the game's table; their bits: 10 up, 20 down, 40 left,
+80 right, 800 L, 8000 R, 4000 X, 2000 Y, 1000 Z. What they do is from the code and players' lists; none was tried in a running game.
+
+| | Buttons | |
+|---|---|---|
+| 0 | up up down down left right left right X Y Z | Episode Select |
+| 1 | L L R R up down left right | Invincible Mode |
+| 2 | L R L R up down up down left right | Wizard Mode |
+| 3 | up right down left, three times, then up | Rolling Mode |
+| 4 | up up up down down down left right left right left right L R | Episode 0 |
+| 5 | up up down up right right left right down down up down left left right left | the ending |
+| 6 | up up down up left left right left down down up down right right left right | the hard level's ending |
+| 7 | R L R L up left down right up | prints the text at `06084C10` (what it says: not looked at yet) |
+| 8 | up X right Y down Z left Y up X | opens the extra weapons and Sega logos, and code 9 |
+| 9 | left left right right up down up down L R | the dragon alone |
+| 10 | up X right X down X left X up Y Z | the rider alone, console set to German |
+| 11 | up Y right Y down Y left Y up Z X | the same, French |
+| 12 | up Z right Z down Z left Z up X Y | the same, Spanish |
+| 13 | up right down left up Z X Y up left down right up | the same, Italian |

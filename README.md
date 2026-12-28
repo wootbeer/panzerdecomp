@@ -22,6 +22,7 @@ A disc image as `.chd`, `.bin` or `.iso`, in `gamefiles/`.
 
 ## More
 - [BUILDING.md](BUILDING.md): how to build the decomp
+- [docs/NAMES.md](docs/NAMES.md): what Sega called the episodes, enemies and options, and the hidden codes
 - [docs/NOTES.md](docs/NOTES.md): how the game is put together
 - [docs/MATCHING.md](docs/MATCHING.md): the compiler
 
