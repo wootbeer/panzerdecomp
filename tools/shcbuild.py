@@ -1,0 +1,101 @@
+"""Builds the four stages of Hitachi's SHC 5.0 Release 26 that gibletto/shc-5r26-decomp-sf3 has in C, with MinGW.
+
+  python tools/shcbuild.py CLONE OUT [STAGE...]        CLONE: that repository, after its own tools/setup.py
+
+That project builds with Visual C++ and is only read here: the work is done in OUT/work, and OUT/bin gets a whole
+SHC with the four rebuilt stages. Its settings (SF3.md there) come from the environment. See docs/MATCHING.md.
+"""
+import re,shutil,subprocess,sys
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+CC='i686-w64-mingw32-gcc'
+FL=['-c','-w','-O0','-std=gnu89','-fcommon','-fno-strict-aliasing','-fwrapv','-fno-builtin','-mno-ms-bitfields','-DSHC_REBUILD_UPDATED=1','-DSHC_REBUILD_DIAG=1','-fno-stack-protector','-mno-sse','-fno-omit-frame-pointer']
+# Settings of our own for an SHC older than 5.0; each is off unless set. (stage, file, text, instead of it)
+OLD=[
+    # GEN_OLD_RANK=1: a scratch register that still holds a known value is as good as an empty one; 2: r1 comes after r2 and r3
+    ('shcgen','rank_register_choice',"""  if (((contents[reg_id].flags & 0x40) != 0) || (contents[reg_id].value != 0)) {
+    rank = 4;
+  }
+""","""  if ((((contents[reg_id].flags & 0x40) != 0) || (contents[reg_id].value != 0)) && !(old_setting("GEN_OLD_RANK") & 1)) {
+    rank = 4;
+  }
+  if ((reg == 1) && (old_setting("GEN_OLD_RANK") & 2)) {
+    return 5;
+  }
+"""),
+]
+OLDC="""#include <stdlib.h>
+static int old_setting(const char *n) { const char *v = getenv(n); return v ? atoi(v) : 0; }
+"""
+
+
+def build(st):
+    D=W/st; shutil.rmtree(D,ignore_errors=True); (D/'o').mkdir(parents=True)
+    shutil.copytree(R/st/'src',D/'src'); shutil.copytree(R/st/'include',D/'include')
+    f=D/'include/ghidra_stubs.h'; t=f.read_text(encoding='latin1'); a='#if _MSC_VER < 1300'; assert t.count(a)==1
+    f.write_text(t.replace(a,'#if defined(_MSC_VER) && _MSC_VER < 1300'),encoding='latin1')
+    for f in D.glob('src/*.c'):
+        t=f.read_text(encoding='latin1')
+        n=t.replace('__asm { mov eax,[ebp+4] } __asm { mov ra_,eax }','ra_ = (unsigned)__builtin_return_address(0);').replace('__asm { mov fp,ebp }','fp = (unsigned *)__builtin_frame_address(0);')
+        if n!=t: f.write_text(n,encoding='latin1')
+    if st=='shcmdl':     # wibo's setjmp is of no use to a MinGW program: ours keeps ebx esi edi ebp esp and the return address
+        for f in D.glob('src/*.c'):
+            t=f.read_text(encoding='latin1')
+            if '#include <setjmp.h>' in t:
+                f.write_text(t.replace('#include <setjmp.h>','#include <setjmp.h>\n#undef setjmp\n#undef longjmp\nint our_setjmp(void *) __attribute__((returns_twice)); void our_longjmp(void *,int) __attribute__((noreturn));\n#define setjmp(b) our_setjmp(b)\n#define longjmp(b,v) our_longjmp(b,v)'),encoding='latin1')
+        (D/'src/_setjmp.c').write_text('''__asm__(".text\\n.globl _our_setjmp\\n_our_setjmp:\\n movl 4(%esp),%eax\\n movl %ebx,(%eax)\\n movl %esi,4(%eax)\\n movl %edi,8(%eax)\\n movl %ebp,12(%eax)\\n leal 4(%esp),%ecx\\n movl %ecx,16(%eax)\\n movl (%esp),%ecx\\n movl %ecx,20(%eax)\\n xorl %eax,%eax\\n ret\\n"
+".globl _our_longjmp\\n_our_longjmp:\\n movl 4(%esp),%edx\\n movl 8(%esp),%eax\\n testl %eax,%eax\\n jne 1f\\n incl %eax\\n1: movl (%edx),%ebx\\n movl 4(%edx),%esi\\n movl 8(%edx),%edi\\n movl 12(%edx),%ebp\\n movl 16(%edx),%esp\\n jmp *20(%edx)\\n");\n''')
+    for stage,name,a,b in OLD:
+        if stage!=st: continue
+        f,=D.glob('src/*_%s.c'%name); t=f.read_text(encoding='latin1'); assert t.count(a)==1,(name,a)
+        t=t.replace(a,b)
+        if 'old_setting(const' not in t: i=t.index('\n// entry:'); t=t[:i]+'\n'+OLDC+t[i:]
+        f.write_text(t,encoding='latin1')
+    def cc(f):
+        renamed=[]
+        while 1:
+            p=subprocess.run([CC,*FL,'-I',str(D/'include'),'-I',str(D/'src'),'-o',str(D/'o'/(f.stem+'.o')),str(f)],capture_output=True,text=True)
+            c=[x for x in set(re.findall(r"error: conflicting types for .(\w+)",p.stderr)) if x not in renamed]
+            if p.returncode==0 or not c: return f.name,p.returncode,p.stderr,renamed
+            # declared f(), defined with char or short parameters: hide the declaration from the file that defines it
+            L=f.read_text(encoding='latin1').split('\n'); inc=[i for i,l in enumerate(L) if l.startswith('#include')]
+            L[inc[-1]+1:inc[-1]+1]=['#undef '+x for x in c]; L[inc[0]:inc[0]]=['#define %s %s__declared'%(x,x) for x in c]
+            f.write_text('\n'.join(L),encoding='latin1'); renamed+=c
+    src=sorted(D.glob('src/*.c'))
+    with ThreadPoolExecutor(4) as ex: r=list(ex.map(cc,src))
+    bad=[x for x in r if x[1]]; print(st,len(src),'files',sum(bool(x[3]) for x in r),'had declarations hidden',len(bad),'failed')
+    for b in bad: print(b[0],'\n'.join(l for l in b[2].splitlines() if 'error' in l)[:600])
+    if bad: return False
+    def ld():
+        return subprocess.run([CC,'-static','-o',str(D/(st+'.exe')),*sorted(str(D/'o'/(s.stem+'.o')) for s in src),'-Wl,--image-base=0x10000000','-Wl,--disable-dynamicbase','-Wl,-Map='+str(D/'m.map'),'-ladvapi32','-lshell32','-luser32'],capture_output=True,text=True)
+    def reloc():
+        addr={}
+        for l in re.sub(r'\n +(0x)',r' \1',(D/'m.map').read_text(errors='ignore')).splitlines():
+            m=re.match(r'\s*\.text\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S+)',l)
+            if m and int(m[2],16):
+                k=re.search(r'004[0-9A-Fa-f]{5}',Path(m[3]).name)
+                if k: addr.setdefault(int(k[0],16),int(m[1],16))
+            m=re.match(r'\s+0x([0-9a-f]+)\s+_(\S+)$',l)
+            if m:
+                for k in re.finditer(r'004[0-9A-Fa-f]{5}',m[2]): addr[int(k[0],16)]=int(m[1],16)
+        n=[0,0,0]; miss=[]
+        def rp(m):
+            a=addr.get(int(m[1],16))
+            if a is None: miss.append(m[1]); return m[0]
+            n[a!=int(m[2],16)]+=1; return '{ 0x%su, 0x%08Xu }'%(m[1],a)
+        f=D/'src/_relocs.c'; f.write_text(re.sub(r'\{\s*0x(004[0-9A-Fa-f]{5})u,\s*0x([0-9A-Fa-f]{8})u\s*\}',rp,f.read_text())); return n[1],n[0],miss
+    for i in range(4):
+        p=ld()
+        if p.returncode: print(p.stderr[-3500:]); return False
+        moved,same,miss=reloc(); print(st,'linked; addresses moved',moved,'same',same,'not found',len(miss),miss[:8])
+        if not moved: break
+        print(cc(D/'src/_relocs.c')[1])
+    shutil.copy(D/(st+'.exe'),OUT/'bin')
+    return True
+
+
+if __name__=='__main__':
+    if len(sys.argv)<3: sys.exit(__doc__)
+    CLONE,OUT=Path(sys.argv[1]).resolve(),Path(sys.argv[2]).resolve(); R=CLONE/'rebuild'; W=OUT/'work'
+    shutil.copytree(CLONE/'extracted/bin',OUT/'bin',dirs_exist_ok=True)
+    sys.exit(not all([build(s) for s in (sys.argv[3:] or ('shcmdl','shcgen','shcpep','shcasm'))]))

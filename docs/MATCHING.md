@@ -29,3 +29,40 @@ Only the smallest routines come out the same. The rest differ in ways the C can'
 
 So a routine can't be proved right with 5.x. SBL's source is the test for any other compiler: the right one gives the GFS
 part of `1ST_READ.PRG`, `0603333C` to about `06039340`, byte for byte: `tools/shctest.py`.
+
+## The rebuilt compiler
+`gibletto/shc-5r26-decomp-sf3` has four stages of 5.0 Release 26 in C, with settings for what an arcade game's own compiler
+did differently. `tools/shcbuild.py` builds them with MinGW, out of a clone that is only read (no licence was seen in it, so
+none of it is here). With the settings off its output is Release 26's: 62 of that project's 63 parity cases are the same, and the
+odd one is a hang of `wibo`, in another case each time and also with Hitachi's own programs.
+
+`tools/shcscore.py` compiles GFS and compares the 162 routines that have a name here. Likeness is weighted by length; GFS_MMB, MMF,
+SFB and SFF don't compile. These numbers can't be set against the table above, which is a mean over one file.
+
+| Settings (`-nospeed`) | Likeness | The same |
+|---|---|---|
+| all off: Release 26 | 0.695 | 16 |
+| `ASM_READY_WAVES` | 0.696 | 16 |
+| and `SWITCH_ARCADE_BRANCH`, `GEN_TST_R0` | 0.715 | 17 |
+| and `GEN_OLD_RANK` (ours, in `shcbuild.py`) | 0.719 | 17 |
+
+**So 5.0 can't match the game, with any of its settings tried so far.** Not every setting was tried: a search of all of them was
+stopped, because it compared routines at the wrong addresses.
+
+But the difference is made of rules that repeat, so the rebuilt compiler could be changed into the older one, with GFS as the test.
+Known so far:
+- The scheduler wants a memory access at an address divisible by 4 and none at the others, so a routine must be compared where
+  the game has it, modulo 4. `shcscore.py` does that.
+- What an instruction sets free waits for the next round (`ASM_READY_WAVES`, found in the sound driver of Street Fighter III
+  New Generation, by an SHC older than Release 26). It gives most of the order in `GFTR_Setup`.
+- A tested value goes to r0 (`GEN_TST_R0`), and a scratch register that holds a known value is as good as an empty one (`GEN_OLD_RANK`).
+
+Still to do, each seen in several routines:
+- `a > b` and `a + b`: the game fills the register of the left side first, 5.0 the right one's
+- `*p` of a pointer variable is loaded into the register that held its address (`mov.l @r3,r3`)
+- prologue and epilogue: `add #-n,r15`, `sts.l pr` and `mov r14,r0` come before a literal's load, 5.0 has them after it
+- `&table[i]`: each part is scaled by itself (`shll2 r0`, `shll2 r3`, `shll r3`, `add`), 5.0 adds first and scales the sum
+- `if (a & b)` with two variables: `and`, `tst`; `GEN_AND_TEST` is meant for this
+- `bt L / bra D / nop / L:` is also kept at `return`, `break` and the end of a loop
+- `switch`: the comparisons stand behind the cases, 5.0 has them in front
+- returns that share an exit jump to it, 5.0 copies the exit
