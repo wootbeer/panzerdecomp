@@ -141,6 +141,11 @@ Still to do, each seen in several routines:
 
 Not found by anyone so far. What is known, partly from atolm's `docs/FINDING_THE_COMPILER.md` and `docs/FINDINGS/shc_acquisition_hunt.md`:
 - Ver. 2.0 is of March 1994, 4.1B of 1 February 1998, 5.0 of December 1998. Nothing dates the ones between. Any before 5.0 is worth having.
+- There was a **Ver. 3.0B**, and Saturn developers used it: in Sega's developer FAQ (`ssddv25/segahtml/faq/prog/p07_10.htm` in
+  luckyseoul/saturn-docs) somebody changed to it and their IP no longer booted. The FAQ's own line for the Saturn is
+  `shc -CPU=7600 -def=_SH /i=segalib\include /optimize=1 /speed sample.c` (`faq/devl/p04_10.htm`).
+- Hitachi's headers say nothing about the version: `stdio.h` has "SH SERIES C Compiler Ver. 1.0, Copyright (c) 1992" in the Dreamcast's
+  SDK too, so 5.x still came with it. Look at what the compiler itself or a listing says.
 - It came on floppy disks, DAT or cassette until July 1998. An object it makes is SYSROF; one that makes ELF is too new.
 - A disc of Hitachi's own workshop (HEW) is no use, the first came with 5.1.
 - The oldest in archive.org's `NaomiSDK` is 5.0 Release 10. Hitachi's old download pages have 5.1 only.
