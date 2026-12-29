@@ -490,12 +490,12 @@ LAB_0040dfd7:
      """  local_4 = (uint)sVar1;
   if (old_setting("PEP_OLD_POOL")) {
     if (op == OP_ENTER) local_4 = pool_size("PEP_POOL_ENTER", 58);
-    if (op == OP_EXIT) local_4 = pool_size("PEP_POOL_EXIT", 55);
+    if (op == OP_EXIT) local_4 = pool_size("PEP_POOL_EXIT", 50);
     if (op == OP_RETURN) local_4 = pool_size("PEP_POOL_RETURN", 23) - (count_saved_registers((short)g_current_aux_index) < 2 ? 0 : 4);
     if (op == OP_MOV_LOC) local_4 += pool_size("PEP_POOL_LOCAL", 6);
-    if (op == OP_MOVA_LC) local_4 += pool_size("PEP_POOL_LOCADR", 3);
-    if (op == OP_MOVI) local_4 += local_4 ? pool_size("PEP_POOL_MOVI", 0) + (rec->ea1->labels || (short)rec->ea1->disp != rec->ea1->disp ? pool_size("PEP_POOL_LONG", 2) :
-        (signed char)rec->ea1->disp != rec->ea1->disp ? pool_size("PEP_POOL_WORD", 2) : pool_size("PEP_POOL_BYTE", 1)) : pool_size("PEP_POOL_FOLDED", 5);
+    if (op == OP_MOVA_LC) local_4 += pool_size("PEP_POOL_LOCADR", 1);
+    if (op == OP_MOVI) local_4 += local_4 ? pool_size("PEP_POOL_MOVI", 0) + (rec->ea1->labels || (short)rec->ea1->disp != rec->ea1->disp ? pool_size("PEP_POOL_LONG", 0) :
+        (signed char)rec->ea1->disp != rec->ea1->disp ? pool_size("PEP_POOL_WORD", 3) : pool_size("PEP_POOL_BYTE", 3)) : pool_size("PEP_POOL_FOLDED", 6);
   }"""),
     ("shcpep", "decide_literal_pool_placement",
      """(iVar2 = PEPK(LIM_L, 0x3fc), g_pool_segment""",
