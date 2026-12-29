@@ -460,3 +460,31 @@
 06076E1C last_transfer
 06076E2C which
 06076E2D changed
+
+# the second processor and the sound driver (src/main/sound.c)
+0602F1D0 find_target
+0602F270 add_target
+0602F2B4 start_second_processor
+0602F390 purge_cache
+0602F4B4 start_song
+0602F50A ask_06086D1B
+0602F542 set_sound_mode
+0602F590 read_sound_status
+0602FA5C init_sound_lists
+0602FA88 add_command
+0602FD7A find_playing
+0602FD9A clear_commands
+0602FDD0 unsilence_song
+0602FDF0 silence_song
+0602FE1C places_free
+0602FE3C read_driver_versions
+0602FEC0 put_0602FEC0
+0602FECE step_06086D1D
+06084C18 targets
+06086818 last_target
+060267C0 see_point
+06086850 command_last
+06086852 command_first
+06086854 commands
+06086C60 playing
+06086D14 song
