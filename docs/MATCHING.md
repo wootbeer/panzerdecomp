@@ -16,6 +16,15 @@ no `cpu`, `speed`, `nospeed` or `macsave`. Sega's makefiles use `-cpu=sh2`, `-sp
 
 SSSDK 12.2 is GCC 12.2 and nothing else.
 
+**A lead: the first release of Duck's TrueMotion S Developer Disk for the Saturn, from about January 1995.** Release 1c (April 1995) has no
+compiler, but its notes say that release 1b (1 March 1995) removed the folders `\GCC` and `\HITACHI`, and its older text still lists
+"HITACHI - Hitachi Toolset for Hitachi SH2". Not found on archive.org or Hidden Palace, which has a page for a disc of 8 December 1995.
+What 1c does have:
+- Sega's libraries of August to November 1994, stamped by SHC. All 106 modules are those of the June 1995 disc, so no new test.
+- `SMP_PAD.OBJ`, by SHC of 31 January 1995, and a source a little newer than it: good for habits, not for a score. Two `and #15,r0` in
+  a row stay in it (`set_imask(get_imask())`), ours merges them.
+- how an outside developer called SHC then: `shc /op=1 /cpu=7600`, with no `speed` or `nospeed`.
+
 **A better test than the game alone:** the libraries on the June 1995 disc are SHC's own output, and their source is beside them.
 `SEGA_GFS.LIB` (header date 14 November 1994) has 18126 of its 37635 bytes in the game, in runs of 16 or more; `SEGA_GFS.LIB` of
 February 1996 has 2323 of 39171. So the 1995 one comes from the game's compiler or a near relative. Where the game's GFS is of
