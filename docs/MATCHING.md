@@ -85,7 +85,10 @@ weighted by length. "Same code": the bytes can still differ, where a literal is 
 | and `stc`/`ldc` blocks as they are, copies out of r0 | 0.646 | 181 | 41 |
 | and masks in registers, slots not filled from behind the `if`, constants before r0 | 0.653 | 186 | 44 |
 | the same with likeness measured as the longest common subsequence (see below) | 0.672 | 186 | 44 |
-| + extensions kept, values read and stored through r0, bit fields by the library, their constants in registers, `a - b` left first (all of `FIT` in `shcfit.py`) | 0.746 | 206 | 49 |
+| + extensions kept, values read and stored through r0, bit fields by the library, their constants in registers, `a - b` left first | 0.746 | 206 | 49 |
+| + passes left out, `switch` with its comparisons behind the cases | 0.831 | 231 | - |
+| + `bra` blocks in the scheduler, equal tails, endless loops, multiplication, registers taking turns, values read again | 0.869 | 312 | 57 |
+| + where the constants are written (all of `FIT` in `shcfit.py`) | 0.870 | 323 | 223 |
 
 Part of the third step is better measuring, not a better compiler: literals are now recognised over a whole module.
 
@@ -93,20 +96,24 @@ Part of the third step is better measuring, not a better compiler: literals are 
 being changed into the older one, a rule at a time. Rules of our own are in `shcbuild.py` and off unless asked for.
 
 Done:
-- **The scheduler** (`ASM_READY_WAVES=1`, `ASM_OLD_ISSUE=247`). `shcfit.py order` takes the blocks that have the same instructions as
+- **The scheduler** (`ASM_READY_WAVES=1`, `ASM_OLD_ISSUE=2550`, `ASM_OLD_WINDOW=31`). `shcfit.py order` takes the blocks that have the same instructions as
   Sega's: 1274 of 1367 are in the same order. Those looked at come to the scheduler in another order. The rules:
   - at an address divisible by 4 anything may come, at the others no access to memory; so a routine must be compared where the
     library has it, modulo 4. 5.0 wants an access to memory at the first
   - what an instruction sets free waits for the next round
-  - a loaded register is not waited for
   - a load from the literal pool is an access to memory and stays behind a store. 5.0 has an exception for it
   - the comparison before `bt` or `bf` stays last
-  - a block that runs into a label, or ends in `jmp`, is left as it is
+  - a block that runs into a label, or ends in `jmp` or `bra`, is left as it is
+  - it sees 31 instructions at once, 5.0 sees 32
+  - its addresses are the real ones, with the constants in between: 289 of 294 blocks agree. So a block's order also depends on where the
+    constants before it went
   - so is a block with `stc` or `ldc` in it, as `set_imask` makes (10 more routines, none worse)
-- **The choice of registers** (`GEN_TST_R0`, `GEN_OLD_RANK=9`, `GEN_OLD_LEFT=95`, `GEN_OLD_PICK=31`): a tested value goes to r0; a scratch
+- **The choice of registers** (`GEN_TST_R0`, `GEN_OLD_RANK=89`, `GEN_OLD_LEFT=95`, `GEN_OLD_PICK=31`): a tested value goes to r0; a scratch
   register that holds a known value is as good as an empty one; the left side of `a > b`, `a + b` and `a - b` gets its register first; `*p` of
-  a pointer variable is loaded into the register that held the address; the address of a call goes to r3 each time.
-- **Jumps** (`XJUMP_OFF`, `PEP_OLD_JUMP=37`): a jump to a jump stays, and so does `bt L / bra D / nop / L:`. No tails are merged.
+  a pointer variable is loaded into the register that held the address; the address of a call goes to r3 each time. The registers wanted for a value take turns as the others do, whatever they still hold
+  (`GEN_OLD_RANK` 16 and 64). The spare register of a jump is picked as if none had been chosen before it (`GEN_OLD_JUMPREG=24320`).
+- **Jumps** (`XJUMP_OFF`, `PEP_OLD_JUMP=165`): a jump to a jump stays, and so does `bt L / bra D / nop / L:`. Equal tails are merged, except those
+  that return. A branch that leaves a loop through its `break` isn't shortened (`PEP_OLD_THREAD=3`), and there is no jump to an empty `default`.
 - **Bytes and words at `@(d,rN)`** can be loaded to r0 only. They are copied to another register at once, 5.0 goes on in r0
   (`GEN_OLD_R0=103`), and a value isn't made in r0 because it will be stored there: `or r3,r2 / extu.w r2,r2 / mov r2,r0 / mov.w r0,@(2,r14)`.
 - **Extensions** (`GEN_OLD_EXT=7`): chars and shorts are extended before they are compared or tested, and so is an int put into one, before
@@ -114,8 +121,8 @@ Done:
 - **Bit fields** (`GEN_OLD_BITS=1`): one in 32 bits is written by calling `_bfslu`, never by `or #4,r0`. Sega's libraries do that 239
   times. A constant put into one counts as a use and is kept in a register (`MDL_OLD_IMM=4`): `mov #1,r13 / ... / mov r13,r0`.
 - **The slot of `rts`** is filled over `add #4,r15` too (`PEP_OLD_LEAVE=1`). To 5.0 freeing the frame touches all memory.
-- **Constants kept in a register** (`MDL_OLD_ENTRY=34`) are loaded at the routine's entry, unless all uses are in one block, or the
-  routine's first block has them. 5.0 looks for the best place, such as the front of a loop.
+- **Constants kept in a register** (`MDL_OLD_ENTRY=4`) are loaded at the routine's entry, unless one block outside loops has all the uses, or each use
+  is reached from their common block with no other way into it. 5.0 looks for the best place, such as the front of a loop.
 - **Conversions** (`MDL_OLD_CAST=64`): an operation on chars and shorts is done in 32 bits with its `extu` and `exts`; 5.0 makes it
   narrower. `x op= y` is made narrower by both.
 - `x &= ~0x26` with a 16-bit x is `mov #-39`, 5.0 loads H'0000FFD9 (`MDL_OLD_MASK=3`).
@@ -125,6 +132,22 @@ Done:
 - **Slots** (`PEP_OLD_SLOT=1`): nothing from behind the `if` is put into the slot of its `bt.s` or `bf.s`.
 - `x &= c` and `x |= c` on a field out of reach load the constant first and then the r0 of `@(r0,rN)` (`PEP_OLD_CONST=3`): 27 of 28 in
   Sega's libraries.
+- **Whole passes are missing**: nothing computed in one block is used in another (`MDL_OLD_GCSE=15`), and a loop that runs once stays a loop
+  (`MDL_NO=64`).
+- **Loops**: `table[i]` is computed afresh each time, `i << 2` is stepped, `i * 4` isn't (`MDL_OLD_IV=7`). `for(;;)` and `while(1)` have no jump to a
+  test (`MDL_OLD_ENDLESS=1`).
+- **`switch`** (`GEN_OLD_SWITCH=1`): the comparisons stand behind the cases, with a jump to them in front.
+- `x * 10` is `(x << 1) + (x << 3)`, 5.0 has `(x + (x << 2)) << 1` (`GEN_OLD_MUL=1`).
+- **Variables in memory** are read again more often: at the last use, into another register (`GEN_OLD_RELOAD=1`), and as the value of an
+  assignment to them (`GEN_OLD_VALUE=3`). A shared value that is stored is computed in a scratch register and copied (`GEN_OLD_CHAIN=1`).
+- An unsigned value from memory is extended before it is tested (`GEN_OLD_TEST=1`), and what r0 holds is forgotten at a conditional branch
+  (`PEP_R0_FORGET=3`).
+- `x |= 32` on a field out of reach doesn't use r0 as the index when `or` needs it (`GEN_OLD_MEMBER=1`).
+- **Where the constants are written** (`PEP_OLD_POOL=3`): this alone took the routines with the same bytes from 57 to 223. The compiler adds up what the
+  code since the last constants may come to, and at a jump that passes 462 bytes it writes them behind the jump before. That rule and that
+  limit are 5.0's. The old one has the limit for longs too, estimates more, and counts a constant each time it is used. Its sizes were
+  fitted, not read anywhere: a start is 58, an exit 50, a return 23 or 19, a local 6 more than 5.0's, an address on the stack 1 more, a constant about 6 in all.
+  One wrong decision moves all that follow in the file. **The sizes are the least sure thing here**: 1 or 2 more or less gives 180 to 220.
 - Two passes of the peephole stage didn't exist yet: the one that puts a copy into the operation after it, and the one that loads what
   is compared into r0 (`PEP_SKIP=12`; the second makes little difference, so it is less sure).
 - `ASM_SPECREG=1` isn't a difference of the old compiler but the way around a bug in 5.0 Release 26, Hitachi's own program included: it
@@ -132,17 +155,14 @@ Done:
 - Of the arcade's rules: `MDL_LOOP_INV=3`, `GEN_MEM_INDEX=1`, `MDL_ARG_CONST=3`, `PEP_AUTOINC=1`, `GEN_R0VAR=1`, `MDL_TEST_REPLACE=1`, `MDL_MASK_AND=1`.
   Together they give 0.010; the last four little each, so they are less sure.
 
-Still to do, each seen in several routines:
-- `x |= 32` on a field out of reach: `mov.w @(r0,r14),r0 / or #32,r0 / mov #56,r1 / add r14,r1 / mov.w r0,@r1`; 5.0 takes r2 and r3
-- a complicated argument is computed before the simple ones
-- a slot is filled from fewer places still (`rts / nop`)
-- a call to a routine far away in the same file is `mov.l X,r3 / jsr @r3`, 5.0 has `bsr`
-- a loop computes `table[i]` afresh each time, 5.0 keeps a pointer that it steps
-- which register comes next after an `else`: r2 in Sega's code where the part before it ends in a call, ours has r3. That calls don't
-  count, or that the register kept for the jump doesn't, are both wrong (173 and 205 routines instead of 206)
-- `&table[i]`: each part is scaled by itself (`shll2 r0`, `shll2 r3`, `shll r3`, `add`), 5.0 adds first and scales the sum
-- `switch`: the comparisons stand behind the cases, 5.0 has them in front
-- returns that share an exit jump to it, 5.0 copies the exit
+Still to do, each seen in one or more routines:
+- 100 routines have the same code and other bytes: a constant elsewhere, or a `bsr` over a routine that isn't right yet (18 in `SND_MAIN` alone)
+- the order of the sides of `+` (`GFS_GetFad`, `STL_FlowIn`, `SPR_2DistSpr`)
+- copying a struct: when it calls `_quick_mvn`, and when `_quick_odd_mvn` or `_quick_evn_mvn` (`gfcd_doSetFiltTsk`, `GFCD_ExecServer`)
+- the branch to a `default` (`SCL_SetPriority`, `SCL_SetShadowBit`, `SCL_SetColOffset`), and what fills the slot of a `bra` (`GFS_Seek`)
+- `cmp/eq #-1` comes earlier, with `bf.s` behind it (`GFS_NwFread`, `GFCF_FlowInBuf`, `gfdma_exec`)
+- a constant in a register that also serves a comparison with 0 (`SCL_AllocColRam`)
+- the order in `SND_ChgPcm` and `SND_CtrlDirMidi`
 
 **Likeness** is 2 x the longest common subsequence of instructions / the length of both. Until December 2026 it was `difflib`'s `ratio()`, which takes
 the longest run first and can halve the score of a routine for one block that moved. It judged two of the rules above wrongly.

@@ -483,7 +483,7 @@ LAB_0040dfd7:
     if (old & 65536 && from && (from->type & 0x1f) == 1) return 0;
   }
   return uses_memory;"""),
-    # PEP_OLD_POOL=1: the 1994 compiler writes its constants much sooner. The limits are the known ones, but the one for words
+    # PEP_OLD_POOL 1: the 1994 compiler writes its constants much sooner. The limits are the known ones, but the one for words
     # holds for longs too, and what a routine's start and end, a return, a call and an access to the stack come to is put higher.
     ("shcpep", "decide_literal_pool_placement",
      """  local_4 = (uint)sVar1;""",
