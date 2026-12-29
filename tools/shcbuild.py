@@ -162,9 +162,6 @@ static void old_templates(void) {
     # PEP_OLD_CONST: in x &= c and x |= c the constant is loaded before the r0 of the variable's @(r0,rN): 1: &=; 2: |=
     ('shcpep','fill_branch_delay_slots','// entry: 00415860\n','static int old_imm(psd *r) {     /* the register a record loads a constant into, or -1 */\n  if (r == (psd *)0x0 || r->op != OP_MOV && r->op != OP_MOVI || r->ea1 == (ea *)0x0 || r->ea2 == (ea *)0x0 || (r->ea1->type & 0x1f) != 7 || (r->ea2->type & 0x1f) != 1) return -1;\n  return r->ea2->base;\n}\nstatic void old_const_first(code_node *n) {\n  int bits = old_setting("PEP_OLD_CONST"); psd *a, *b, *c, *d, t; ea *e;\n  if (bits == 0) return;\n  for (; n != (code_node *)0x0; n = n->next_block) {\n    for (a = n->psd; a != (psd *)0x0; a = find_next_psd_record(n,a)) {\n      if (old_imm(a) != 0 || (b = find_next_psd_record(n,a)) == (psd *)0x0 || old_imm(b) < 1 || (c = find_next_psd_record(n,b)) == (psd *)0x0) continue;\n      if (c->op != OP_MOV || c->ea1 == (ea *)0x0 || c->ea2 == (ea *)0x0 || (c->ea1->type & 0x1f) != 9 || (c->ea2->type & 0x1f) != 1) continue;\n      if ((d = find_next_psd_record(n,c)) == (psd *)0x0 || d->op != OP_AND && d->op != OP_OR || d->ea1 == (ea *)0x0 || d->ea2 == (ea *)0x0) continue;\n      if (!(d->op == OP_AND && bits & 1 || d->op == OP_OR && bits & 2) || (e = d->ea1, (e->type & 0x1f) != 1) || e->base != old_imm(b) || (d->ea2->type & 0x1f) != 1 || d->ea2->base != c->ea2->base) continue;\n      t = *a; *a = *b; *b = t;\n    }\n  }\n}\n// entry: 00415860\n'),
     ('shcpep','fill_branch_delay_slots',"  filled = '\\0';\n  do {\n","  filled = '\\0';\n  old_const_first(list);\n  do {\n"),
-    # PEP_OLD_EXT, what isn't deleted: 1: extensions of what is extended already; 2: extensions before chars and shorts are stored
-    ('shcpep','delete_redundant_extensions','  blocked = false;\n  while( true ) {\n    if (node == (code_node *)0x0) {','  if (old_setting("PEP_OLD_EXT") & 1) return 0;\n  blocked = false;\n  while( true ) {\n    if (node == (code_node *)0x0) {'),
-    ('shcpep','delete_extensions_before_narrow_stores','  call_mode = 0;\n  while( true ) {','  if (old_setting("PEP_OLD_EXT") & 2) return 0;\n  call_mode = 0;\n  while( true ) {'),
     # MDL_DEBUG: Hitachi's own flags for printing its trees, for a look inside
     ('shcmdl','initialize_optimizer','  g_debug_flags = *(uint *)(g_options->unknown_125 + 7);\n','  g_debug_flags = *(uint *)(g_options->unknown_125 + 7);\n  if (old_setting("MDL_DEBUG")) g_debug_flags = old_setting("MDL_DEBUG");\n'),
     # GEN_OLD_EXT, what is extended all the same: 1: chars and shorts compared with each other; 2: those only tested; 4: an int cast
@@ -180,6 +177,20 @@ static void old_templates(void) {
     ('shcgen','generate_operator_by_template','        iVar5 = operand_access_needs_r0(opnd_ea,left_opnd->type);\n        if (iVar5 != 0) {\n','        iVar5 = operand_access_needs_r0(opnd_ea,left_opnd->type);\n        if (iVar5 != 0 && !(old_setting("GEN_OLD_R0") & 64)) {\n'),
     # GEN_OLD_BITS: a bit field is written by calling the library (_bfslu): 1: one in 32 bits; 2: any
     ('shcgen','select_bit_field_assign_template','LAB_00430d66:\n  if (!found) {\n','LAB_00430d66:\n  if (old_setting("GEN_OLD_BITS") & 2 || old_setting("GEN_OLD_BITS") & 1 && ((node->type & 0xf8) == 0x10 || (node->type & 0xf8) == 0x18)) found = false;\n  if (!found) {\n'),
+    # PEP_OLD_EXT, done once more when all of a block is there (5.0 does it before the block's last 15 records are joined to it):
+    # 8: extensions before chars and shorts are stored; 16: extensions of what is extended already
+    ('shcpep','load_next_code_node_list','  labno = head->labno;\n','  if (old_setting("PEP_OLD_EXT") & 16) delete_redundant_extensions(head);\n  if (old_setting("PEP_OLD_EXT") & 8) delete_extensions_before_narrow_stores(head);\n  labno = head->labno;\n'),
+    # 32: a constant loaded into the register ends the use of what was in it, whatever its size (to 5.0 one of another size is a use); 64: r0
+    # only; 128: extensions within a register other than r0 stay; 256: and those from one register to another
+    ('shcpep','delete_extensions_before_narrow_stores','  if (overwrite != (psd *)0x0) {\n    if (!blocked) goto LAB_00404405;\n','  if (overwrite != (psd *)0x0) {\n    if (overwrite->op == OP_MOVI && (old_setting("PEP_OLD_EXT") & 32 || old_setting("PEP_OLD_EXT") & 64 && used_reg == 0)) blocked = false;\n    if (!blocked) goto LAB_00404405;\n'),
+    ('shcpep','delete_extensions_before_narrow_stores','      rec = find_next_psd_record(node,ext);\n','      rec = find_next_psd_record(node,ext);\n      if (used_reg != 0 && old_setting("PEP_OLD_EXT") & (used_reg == clobbered_reg ? 128 : 256)) rec = (psd *)0x0;\n'),
+    # 4: a constant put into a bit field is a use like any other: |: 8, &: 16: so are those of chars and shorts
+    ('shcmdl','is_immediate_operand','    if (op->child->op == IL_B_QUALIFY) {\n','    if (op->child->op == IL_B_QUALIFY && !(old_setting("MDL_OLD_IMM") & 4)) {\n'),
+    ('shcmdl','is_immediate_operand','  case IL_A_OR:\n    kind = op->type & 0xf8;\n','  case IL_A_OR:\n    if (old_setting("MDL_OLD_IMM") & 8) break;\n    kind = op->type & 0xf8;\n'),
+    ('shcmdl','is_immediate_operand','  case IL_A_AND:\n    kind = op->type & 0xf8;\n','  case IL_A_AND:\n    if (old_setting("MDL_OLD_IMM") & 16) break;\n    kind = op->type & 0xf8;\n'),
+    ('shcmdl','weigh_common_expression_candidates','->parent->child->op != IL_B_QUALIFY)','->parent->child->op != IL_B_QUALIFY || old_setting("MDL_OLD_IMM") & 4)'),
+    ('shcmdl','materialize_constant_lreg','->parent->child->op != IL_B_QUALIFY)','->parent->child->op != IL_B_QUALIFY || old_setting("MDL_OLD_IMM") & 4)'),
+    ('shcmdl','write_lreg_numbers','->parent->child->op != IL_B_QUALIFY)','->parent->child->op != IL_B_QUALIFY || old_setting("MDL_OLD_IMM") & 4)'),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
