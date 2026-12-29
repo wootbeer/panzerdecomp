@@ -93,14 +93,11 @@ void ram_06015E10(Task *t);
 void ram_0601AB6A(Task *t);
 void ram_0601AF9C(Task *t);
 void draw_0601B13C(Task *t);
-void step_0601B7A0(Task *t);
-typedef struct { long a[4]; } Four;
-extern Four ram_06045AD4[4];
 typedef struct {
     char unknown_00[20];
     long at[3];                         /* 14 */
     long unknown_20[11];
-    Four *what;                         /* 4C */
+    void *what;                         /* 4C */
 } Part;
 typedef struct {
     char unknown_00[20];
@@ -313,25 +310,6 @@ void step_06015DE6(Task *t)
     ram_0601AB6A(t);
     ram_0601AF9C(t);
     draw_0601B13C(t);
-}
-
-/* 0601B748: four parts where it was, and it is gone */
-void break_0601B748(Task *t)
-{
-    Part *p;
-    short i;
-    At *at = (At *)t->data;
-
-    i = 0;
-    do {
-        p = (Part *)add_task(t, step_0601B7A0);
-        p->at[0] = at->x;
-        p->at[1] = at->y;
-        p->at[2] = at->z;
-        p->what = &ram_06045AD4[i];
-        i++;
-    } while (i < 4);
-    t->routine = 0;
 }
 
 /* why it can't be aimed at any more */

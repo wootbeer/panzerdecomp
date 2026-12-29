@@ -9,8 +9,9 @@ typedef struct {
     unsigned short mode;                /* 08 */
     short unknown_0a;
     unsigned short colour;              /* 0C */
-    char unknown_0e[12];
-    short at[4];                        /* 1A: a line has two ends */
+    unsigned short how;                 /* 0E: a sprite is scaled */
+    char unknown_10[10];
+    short at[8];                        /* 1A: up to four corners */
 } Sprite;
 
 typedef struct {
@@ -34,11 +35,23 @@ int see_point(long *p, short *to);
 int project(long *p, short *to);
 void transform_0601F2BC(long *from, long *to, long *m);
 
+#pragma inline(add_entry)
+static void add_entry(Drawn *d, long depth)
+{
+    Entry *n = d->next;
+
+    n->depth = depth;
+    n->first = d->last;
+    n->last = d->last;
+    d->next++;
+    d->count++;
+}
+
 void draw_sprite(Sprite *s)
 {
-    Command *c = drawn.command++;
+    Drawn *d = &drawn;
+    Command *c = d->command++;
     Picture *p;
-    Entry *n;
 
     c->control = 0x1000;
     c->mode = s->mode;
@@ -48,14 +61,108 @@ void draw_sprite(Sprite *s)
     c->size = p->size;
     c->xa = s->at[0];
     c->ya = -s->at[1];
-    drawn.last = ((long)c - COMMANDS) >> 3;
-    drawn.commands++;
-    n = drawn.next;
-    n->depth = 0;
-    n->first = drawn.last;
-    n->last = drawn.last;
-    drawn.next++;
-    drawn.count++;
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    add_entry(d, 0);
+}
+
+/* the same between two corners, or, if how is given, from a place, so wide and so high */
+void draw_sprite_scaled(Sprite *s)
+{
+    Drawn *d = &drawn;
+    Command *c = d->command++;
+    Picture *p;
+
+    c->mode = s->mode;
+    c->colour = s->colour;
+    p = &pictures[s->picture];
+    c->address = p->address;
+    c->size = p->size;
+    if (s->how == 0) {
+        c->control = 0x1001;
+        c->xa = s->at[0];
+        c->ya = -s->at[1];
+        c->xc = s->at[4];
+        c->yc = -s->at[5];
+    } else {
+        c->control = s->how | 0x1001;
+        c->xa = s->at[0];
+        c->ya = -s->at[1];
+        c->xb = s->at[2];
+        c->yb = s->at[3];
+    }
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    add_entry(&drawn, 0);
+}
+
+/* by its four corners */
+void draw_sprite_corners(Sprite *s)
+{
+    Drawn *d = &drawn;
+    Command *c = d->command++;
+    Picture *p;
+
+    c->control = 0x1002;
+    c->mode = s->mode;
+    c->colour = s->colour;
+    p = &pictures[s->picture];
+    c->address = p->address;
+    c->size = p->size;
+    c->xa = s->at[0];
+    c->ya = -s->at[1];
+    c->xb = s->at[2];
+    c->yb = -s->at[3];
+    c->xc = s->at[4];
+    c->yc = -s->at[5];
+    c->xd = s->at[6];
+    c->yd = -s->at[7];
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    add_entry(d, 0);
+}
+
+/* a surface of one colour, its edge alone, and a line */
+void draw_surface_of(Sprite *s)
+{
+    Drawn *d = &drawn;
+    Command *c = d->command++;
+
+    c->control = 0x1004;
+    c->mode = 192;
+    c->colour = s->colour;
+    c->xa = s->at[0];
+    c->ya = -s->at[1];
+    c->xb = s->at[2];
+    c->yb = -s->at[3];
+    c->xc = s->at[4];
+    c->yc = -s->at[5];
+    c->xd = s->at[6];
+    c->yd = -s->at[7];
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    add_entry(d, 0);
+}
+
+void draw_edge_of(Sprite *s)
+{
+    Drawn *d = &drawn;
+    Command *c = d->command++;
+
+    c->control = 0x1005;
+    c->mode = 192;
+    c->colour = s->colour;
+    c->xa = s->at[0];
+    c->ya = -s->at[1];
+    c->xb = s->at[2];
+    c->yb = -s->at[3];
+    c->xc = s->at[4];
+    c->yc = -s->at[5];
+    c->xd = s->at[6];
+    c->yd = -s->at[7];
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    add_entry(d, 0);
 }
 
 /* between two corners */
@@ -104,8 +211,8 @@ void draw_scaled(Look *l, int picture, short *at)
 
 void draw_line_of(Sprite *s)
 {
-    Command *c = drawn.command++;
-    Entry *n;
+    Drawn *d = &drawn;
+    Command *c = d->command++;
 
     c->control = 0x1006;
     c->mode = 192;
@@ -114,14 +221,9 @@ void draw_line_of(Sprite *s)
     c->ya = -s->at[1];
     c->xb = s->at[2];
     c->yb = -s->at[3];
-    drawn.last = ((long)c - COMMANDS) >> 3;
-    drawn.commands++;
-    n = drawn.next;
-    n->depth = 0;
-    n->first = drawn.last;
-    n->last = drawn.last;
-    drawn.next++;
-    drawn.count++;
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    add_entry(d, 0);
 }
 
 int next_picture(Moving *m)

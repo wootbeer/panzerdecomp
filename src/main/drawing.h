@@ -13,12 +13,15 @@ typedef struct Entry {
     short unknown_0a;
 } Entry;
 
+typedef struct { unsigned short corner[4]; } Shades;
+
 typedef struct {
     Command *command;                   /* 00: the next */
     long unknown_04[2];
     short commands;                     /* 0C: how many */
     unsigned short last;                /* 0E: the number of the last */
-    char unknown_10[12];
+    Shades *shades;                     /* 10: the last taken; they go downwards */
+    long unknown_14[2];
     short count;                        /* 1C: of entries */
     short unknown_1e;
     Entry *next;                        /* 20 */

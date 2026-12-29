@@ -1,5 +1,7 @@
 /* 0602A396: where the four scroll planes stand and how large they are drawn; planes in files; the matrix for turning a plane */
 
+#include "machine.h"
+
 typedef struct {
     short unknown_00[16];
     short shown;                /* 20: a bit for each plane */
@@ -14,11 +16,17 @@ typedef struct {
 extern View *registers;
 extern char changed;
 extern char plane;              /* the one that is meant */
-extern long plane_matrix[12];
+typedef struct { long xx, xy, xz, yx, yy, yz, zx, zy, zz, x, y, z; } PlaneMatrix;
+extern PlaneMatrix plane_matrix;
 typedef struct { char which, turns_x, turns_z; } Turning;
 extern Turning turning;
-#define SINES ((long *)0x200000)    /* 4096 to a turn, and a quarter more for the cosines */
-typedef struct { char unknown_00[28]; long matrix[21]; } Rotation;       /* the table that the display turns a plane by */
+typedef struct { long sines[1024], cosines[4096]; } Sines;
+#define SINES ((Sines *)0x200000)       /* 4096 to a turn, and a quarter more for the cosines */
+typedef struct {
+    char unknown_00[28];
+    long xx, xy, xz, yx, yy, yz;        /* 1C */
+    long unknown_34[4], x, y, unknown_4c[9];
+} Rotation;       /* the table that the display turns a plane by */
 extern Rotation ram_060829A4[4];
 extern char which;
 extern long ram_06076E20, ram_06076E24, ram_06076E28;
@@ -61,7 +69,7 @@ void set_plane_map(int number, long at)
 {
     short high = (at - 0x25e00000) >> 17 & 7;
 
-    if (number == 0) registers->map_high = registers->map_high & 0xfff0 | high;
+    if (!number) registers->map_high = registers->map_high & 0xfff0 | high;
     else if (number == 1) registers->map_high = registers->map_high & 0xff0f | high << 4;
 }
 
@@ -115,129 +123,128 @@ void show_turning_plane(void)
 
 void init_plane_matrix(void)
 {
-    long *m = plane_matrix;
+    PlaneMatrix *m = &plane_matrix;
 
-    m[0] = 65536;
-    m[1] = 0;
-    m[2] = 0;
-    m[3] = 0;
-    m[4] = 65536;
-    m[5] = 0;
-    m[6] = 0;
-    m[7] = 0;
-    m[8] = 65536;
-    m[9] = 0;
-    m[10] = 0;
-    m[11] = 0;
+    m->xx = 65536;
+    m->xy = 0;
+    m->xz = 0;
+    m->yx = 0;
+    m->yy = 65536;
+    m->yz = 0;
+    m->zx = 0;
+    m->zy = 0;
+    m->zz = 65536;
+    m->x = 0;
+    m->y = 0;
+    m->z = 0;
 }
 
 void turn_plane_x(short a)
 {
     Turning *t = &turning;
-    long *m = plane_matrix;
-    long *table = SINES;
-    long c = (table + 1024)[a & 4095], s = table[a & 4095];
+    PlaneMatrix *m = &plane_matrix;
+    Sines *table = SINES;
+    long s = table->sines[a & 4095], c = table->cosines[a & 4095];
 
-    m[0] = 65536;
-    m[1] = 0;
-    m[2] = 0;
-    m[3] = 0;
-    m[4] = c;
-    m[5] = -s;
-    m[6] = 0;
-    m[7] = s;
-    m[8] = c;
+    m->xx = 65536;
+    m->xy = 0;
+    m->xz = 0;
+    m->yx = 0;
+    m->yy = c;
+    m->yz = -s;
+    m->zx = 0;
+    m->zy = s;
+    m->zz = c;
     t->turns_z = 1;
 }
 
 void turn_plane_y(short a)
 {
     Turning *t = &turning;
-    long *m = plane_matrix;
-    long *table = SINES;
-    long c = (table + 1024)[a & 4095], s = table[a & 4095];
+    PlaneMatrix *m = &plane_matrix;
+    Sines *table = SINES;
+    long s = table->sines[a & 4095], c = table->cosines[a & 4095];
 
-    m[0] = c;
-    m[1] = 0;
-    m[2] = s;
-    m[3] = 0;
-    m[4] = 65536;
-    m[5] = 0;
-    m[6] = -s;
-    m[7] = 0;
-    m[8] = c;
-    t->turns_x = 1;
-    t->turns_z = 1;
+    m->xx = c;
+    m->xy = 0;
+    m->xz = s;
+    m->yx = 0;
+    m->yy = 65536;
+    m->yz = 0;
+    m->zx = -s;
+    m->zy = 0;
+    m->zz = c;
+    t->turns_z = t->turns_x = 1;
 }
 
 void turn_plane_z(short a)
 {
     Turning *t = &turning;
-    long *m = plane_matrix;
-    long *table = SINES;
-    long c = (table + 1024)[a & 4095], s = table[a & 4095];
+    PlaneMatrix *m = &plane_matrix;
+    Sines *table = SINES;
+    long s = table->sines[a & 4095], c = table->cosines[a & 4095];
 
-    m[0] = c;
-    m[1] = -s;
-    m[2] = 0;
-    m[3] = s;
-    m[4] = c;
-    m[5] = 0;
-    m[6] = 0;
-    m[7] = 0;
-    m[8] = 65536;
+    m->xx = c;
+    m->xy = -s;
+    m->xz = 0;
+    m->yx = s;
+    m->yy = c;
+    m->yz = 0;
+    m->zx = 0;
+    m->zy = 0;
+    m->zz = 65536;
     t->turns_z = 0;
 }
 
 void move_plane(long x, long y)
 {
-    long *m = plane_matrix;
+    PlaneMatrix *m = &plane_matrix;
 
-    m[9] = x;
-    m[10] = y;
+    m->x = x;
+    m->y = y;
 }
 
 void move_turning_plane(long x, long y, long z)
 {
     Turning *t = &turning;
-    long *m = plane_matrix;
+    PlaneMatrix *m = &plane_matrix;
 
-    m[9] = x;
-    m[10] = y;
-    m[11] = z;
+    m->x = x;
+    m->y = y;
+    m->z = z;
     t->turns_z = 1;
 }
 
 void scale_plane(long x, long y)
 {
-    long *m = plane_matrix;
+    PlaneMatrix *m = &plane_matrix;
 
-    m[0] = fixed_mul(m[0], x);
-    m[1] = fixed_mul(m[1], x);
-    m[2] = fixed_mul(m[2], x);
-    m[3] = fixed_mul(m[3], y);
-    m[4] = fixed_mul(m[4], y);
-    m[5] = fixed_mul(m[5], y);
+    m->xx = fixed_mul(m->xx, x);
+    m->xy = fixed_mul(m->xy, x);
+    m->xz = fixed_mul(m->xz, x);
+    m->yx = fixed_mul(m->yx, y);
+    m->yy = fixed_mul(m->yy, y);
+    m->yz = fixed_mul(m->yz, y);
 }
 
 void scale_turning_plane(long x, long y, long z)
 {
     Turning *t = &turning;
-    long *m = plane_matrix;
+    PlaneMatrix *m = &plane_matrix;
 
-    m[0] = fixed_mul(m[0], x);
-    m[1] = fixed_mul(m[1], x);
-    m[2] = fixed_mul(m[2], x);
-    m[3] = fixed_mul(m[3], y);
-    m[4] = fixed_mul(m[4], y);
-    m[5] = fixed_mul(m[5], y);
-    m[6] = fixed_mul(m[6], z);
-    m[7] = fixed_mul(m[7], z);
-    m[8] = fixed_mul(m[8], z);
+    m->xx = fixed_mul(m->xx, x);
+    m->xy = fixed_mul(m->xy, x);
+    m->xz = fixed_mul(m->xz, x);
+    m->yx = fixed_mul(m->yx, y);
+    m->yy = fixed_mul(m->yy, y);
+    m->yz = fixed_mul(m->yz, y);
+    m->zx = fixed_mul(m->zx, z);
+    m->zy = fixed_mul(m->zy, z);
+    m->zz = fixed_mul(m->zz, z);
     t->turns_z = 1;
 }
 
-void start_turning(char how)
+void start_turning(int how)
 {
     turning.which = how;
     turning.turns_x = 0;
@@ -251,34 +258,73 @@ void set_rotation(void)
 {
     short i = turning.which * 2 + which;
     Rotation *r = &ram_060829A4[i];
-    long *m = plane_matrix;
+    PlaneMatrix *m = &plane_matrix;
 
-    r->matrix[0] = m[0];
-    r->matrix[1] = m[1];
-    r->matrix[2] = m[2];
-    r->matrix[3] = m[3];
-    r->matrix[4] = m[4];
-    r->matrix[5] = m[5];
-    r->matrix[10] = m[9];
-    r->matrix[11] = m[10];
+    r->xx = m->xx;
+    r->xy = m->xy;
+    r->xz = m->xz;
+    r->yx = m->yx;
+    r->yy = m->yy;
+    r->yz = m->yz;
+    r->x = m->x;
+    r->y = m->y;
 }
 
 void init_rotation(Rotation *r);
 
 void init_rotations(int n, char *to)
 {
+    Rotation *r;
+
     switch (n) {
     case 5:
-        init_rotation(&ram_060829A4[2]);
-        init_rotation(&ram_060829A4[3]);
+        r = &ram_060829A4[2];
+        init_rotation(r);
+        r++;
+        init_rotation(r);
         set_double_frame_copy(5, &ram_060829A4[2], &ram_060829A4[3], to + 128, 6);
-        break;
+        /* and on into the next: as it was, or forgotten */
     case 4:
-        init_rotation(&ram_060829A4[0]);
-        init_rotation(&ram_060829A4[1]);
-        set_double_frame_copy(4, &ram_060829A4[0], &ram_060829A4[1], to, 6);
+        r = ram_060829A4;
+        init_rotation(r);
+        r++;
+        init_rotation(r);
+        set_double_frame_copy(4, ram_060829A4, &ram_060829A4[1], to, 6);
         break;
     }
+}
+
+void init_rotation(Rotation *r)
+{
+    set_gbr(r);
+    gbr_write_long(0, 0);
+    gbr_write_long(4, 0);
+    gbr_write_long(8, 0);
+    gbr_write_long(12, 0);
+    gbr_write_long(16, 65536);
+    gbr_write_long(20, 65536);
+    gbr_write_long(24, 0);
+    gbr_write_long(28, 65536);
+    gbr_write_long(32, 0);
+    gbr_write_long(36, 0);
+    gbr_write_long(40, 0);
+    gbr_write_long(44, 65536);
+    gbr_write_long(48, 0);
+    gbr_write_long(52, 0xb00070);
+    gbr_write_long(56, 0xaf0000);
+    gbr_write_long(60, 0xb00070);
+    gbr_write_long(64, 0);
+    gbr_write_long(68, 0);
+    gbr_write_long(72, 0);
+    gbr_write_long(76, 65536);
+    gbr_write_long(80, 65536);
+    gbr_write_long(84, 0);
+    gbr_write_long(88, 0);
+    gbr_write_long(92, 0);
+    gbr_write_long(96, 0);
+    gbr_write_long(100, 0);
+    gbr_write_long(104, 0);
+    gbr_write_long(108, 65536);
 }
 
 void init_factors(long *a, long *b, int n);

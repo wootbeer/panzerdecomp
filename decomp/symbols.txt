@@ -345,6 +345,9 @@
 0603E086 pcm_RotateByte
 0603E0BC pcm_RotateDword
 
+# the compiler's own: copying a structure
+060295CC _slow_mvn
+060295F6 _quick_mvn
 # copying memory (src/main/copy.c), directions (src/main/angle.c)
 060076F4 copy_bytes
 0600770C copy_words
@@ -370,6 +373,39 @@
 06024DD2 dot3
 06024E8E mul_matrix
 06024F14 copy_matrix
+# the dragon and its rider (src/main/rider.c)
+060129EA draw_060129EA
+06012B24 draw_06012B24
+06012C48 draw_06012C48
+06012D68 draw_06012D68
+06012EE8 draw_06012EE8
+0601307C draw_0601307C
+06013210 draw_06013210
+060133A4 draw_060133A4
+060134C4 draw_060134C4
+060135E4 draw_060135E4
+06013704 draw_06013704
+06013824 draw_06013824
+0601397C draw_0601397C
+06013A84 draw_06013A84
+06013B8C draw_06013B8C
+06013C0C draw_06013C0C
+0602374C draw_0602374C
+06040EC8 ram_06040EC8
+06041288 ram_06041288
+060416E8 ram_060416E8
+06041BFC ram_06041BFC
+06041E38 ram_06041E38
+06042638 ram_06042638
+06042890 ram_06042890
+06042B24 ram_06042B24
+06042DB8 ram_06042DB8
+06042EF8 ram_06042EF8
+06044DF0 ram_06044DF0
+06044E3C ram_06044E3C
+06044FC4 ram_06044FC4
+06044DC8 ram_06044DC8
+
 # matrices (src/main/matrix.c)
 0601F34E transform_x
 0601F394 transform_y
@@ -691,8 +727,19 @@
 06086C54 tracks
 
 # Lines (src/main/line.c, sprite.c)
+060303A4 draw_sprite_scaled
+06030476 draw_sprite_corners
+06030530 draw_surface_of
+060305D0 draw_edge_of
 06030670 draw_line_of
+06031A26 draw_surface
+06031AC4 draw_edge
 06031B60 draw_line
+06031BE0 draw_shaded_surface
+06031CA8 draw_shaded_edge
+06031D70 draw_shaded_line
+06031E1C draw_clear_surface
+06031EB8 draw_clear_edge
 06031F54 draw_clear_line
 
 # Small tasks (src/main/puff.c)
@@ -814,6 +861,18 @@
 06015E10 ram_06015E10
 0601AB6A ram_0601AB6A
 0601AF9C ram_0601AF9C
+0601B3F0 step_0601B3F0
+0601B4C8 step_0601B4C8
+0601B5A0 step_0601B5A0
+0601B678 step_0601B678
+0601BCC8 step_0601BCC8
+0601D788 draw_0601D788
+0604562C ram_0604562C
+060456A4 ram_060456A4
+060456BC ram_060456BC
+06045734 ram_06045734
+0604574C ram_0604574C
+060457C4 ram_060457C4
 0601B748 break_0601B748
 0601B7A0 step_0601B7A0
 0601BC86 is_over_0601BC86
