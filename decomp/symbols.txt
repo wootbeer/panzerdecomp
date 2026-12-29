@@ -666,3 +666,68 @@
 0608261C text_y
 06082628 text_base
 0608292C text_off
+
+# States (src/main/state.c)
+06011DBC change_state
+06011DE0 raise_state
+06011E04 change_state_when_done
+06011E1E raise_state_or_when_done
+06011E56 next_state_when_done
+06011E6E end_state_when_done
+
+# Files (src/main/files.c)
+0601E04C init_files_too
+0601E056 init_files
+06081D18 files
+060813AC directory
+060813B8 directory_entries
+06080164 file_work
+06086D88 ram_06086D88
+
+# Songs from the disc (src/main/song.c)
+0602F5E0 set_volume
+0602FF46 play_track
+0602FF6E stop_track
+06086C54 tracks
+
+# Lines (src/main/line.c, sprite.c)
+06030670 draw_line_of
+06031B60 draw_line
+06031F54 draw_clear_line
+
+# Small tasks (src/main/puff.c)
+060119F8 add_060119F8
+06011A12 ram_06011A12
+06011B4C add_06011B4C
+06011CD0 step_06011CD0
+06011D48 draw_06011D48
+06015AC8 step_06015AC8
+06015B26 step_06015B26
+06015C7C add_06015C7C
+0601B13C draw_0601B13C
+0601CF54 step_0601CF54
+0601CFB4 count_0601CFB4
+0601CFEE step_0601CFEE
+0601D070 step_0601D070
+0601D0BA step_0601D0BA
+0601D114 draw_0601D114
+0601D4E8 draw_0601D4E8
+0601F03E end_0601F03E
+0601F05C init_0601F05C
+0601F09A move_0601F09A
+0601F118 add_0601F118
+0601F14E draw_0601F14E
+0601F1A8 draw_0601F1A8
+06030D2C draw_06030D2C
+06030F18 draw_06030F18
+060274F4 print_060274F4
+060401F8 ram_060401F8
+060403D8 ram_060403D8
+06045D34 ram_06045D34
+0604AF20 ram_0604AF20
+06045B14 ram_06045B14
+06045B24 ram_06045B24
+06045B56 ram_06045B56
+06045B92 ram_06045B92
+06045E34 ram_06045E34
+0607FBF0 ram_0607FBF0

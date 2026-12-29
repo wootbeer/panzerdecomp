@@ -10,7 +10,7 @@ typedef struct {
     short unknown_0a;
     unsigned short colour;              /* 0C */
     char unknown_0e[12];
-    short x, y;                         /* 1A */
+    short at[4];                        /* 1A: a line has two ends */
 } Sprite;
 
 typedef struct {
@@ -46,8 +46,8 @@ void draw_sprite(Sprite *s)
     p = &pictures[s->picture];
     c->address = p->address;
     c->size = p->size;
-    c->xa = s->x;
-    c->ya = -s->y;
+    c->xa = s->at[0];
+    c->ya = -s->at[1];
     drawn.last = ((long)c - COMMANDS) >> 3;
     drawn.commands++;
     n = drawn.next;
@@ -100,6 +100,28 @@ void draw_scaled(Look *l, int picture, short *at)
     c->yb = q[3];
     drawn.last = ((long)c - COMMANDS) >> 3;
     drawn.commands++;
+}
+
+void draw_line_of(Sprite *s)
+{
+    Command *c = drawn.command++;
+    Entry *n;
+
+    c->control = 0x1006;
+    c->mode = 192;
+    c->colour = s->colour;
+    c->xa = s->at[0];
+    c->ya = -s->at[1];
+    c->xb = s->at[2];
+    c->yb = -s->at[3];
+    drawn.last = ((long)c - COMMANDS) >> 3;
+    drawn.commands++;
+    n = drawn.next;
+    n->depth = 0;
+    n->first = drawn.last;
+    n->last = drawn.last;
+    drawn.next++;
+    drawn.count++;
 }
 
 int next_picture(Moving *m)

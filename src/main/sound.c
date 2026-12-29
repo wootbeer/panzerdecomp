@@ -10,6 +10,8 @@ typedef struct { short what, how; } Entry;
 typedef struct { short x, y; } Point;
 typedef struct { short left, top, right, bottom; } Frame;
 
+typedef struct { char track, last, unknown[2]; } Track;
+
 extern Target targets[256], *last_target;
 int see_point(long *at, short *on_screen);
 extern short command_last, command_first;
@@ -179,6 +181,44 @@ void add_command(Command *c)
     commands[next].a = c->a;
     commands[next].b = c->b;
     command_last = next;
+}
+
+/* of all eight */
+void set_volume(int volume)
+{
+    struct { short what, how, f4, f6; long rest[2]; } c, *q;
+
+    c.what = volume << 8;
+    q = &c;
+    q->f4 = q->f6 = 0;
+    c.how = 0;
+    add_command((Command *)&c);
+    c.how = 0x100;
+    add_command((Command *)&c);
+    c.how = 0x200;
+    add_command((Command *)&c);
+    c.how = 0x300;
+    add_command((Command *)&c);
+    c.how = 0x400;
+    add_command((Command *)&c);
+    c.how = 0x500;
+    add_command((Command *)&c);
+    c.how = 0x600;
+    add_command((Command *)&c);
+    c.how = 0x700;
+    add_command((Command *)&c);
+}
+
+void play_track(short n)
+{
+    ram_06086D1D = 2;
+    *(long *)0x25a00774 = ((Track *)ram_06086C54)[n].last << 24;
+    *(long *)0x25a00770 = ((Track *)ram_06086C54)[n].track | 0x1000700;
+}
+
+void stop_track(void)
+{
+    ram_06086D1D = 1;
 }
 
 char find_playing(short what)
