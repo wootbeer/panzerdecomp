@@ -200,8 +200,9 @@ static void old_templates(void) {
     # PEP_OLD_LEAVE: freeing the stack frame uses r15 only, not all memory, so a store may go behind the rts after it
     ('shcpep','add_epilogue_register_masks','      g_branch_defs_hi = g_branch_defs_hi | g_reg_mask_table[0x7f];\n      g_branch_uses_hi = g_branch_uses_hi | g_reg_mask_table[0x7f];\n','      if (old_setting("PEP_OLD_LEAVE") == 0) {\n      g_branch_defs_hi = g_branch_defs_hi | g_reg_mask_table[0x7f];\n      g_branch_uses_hi = g_branch_uses_hi | g_reg_mask_table[0x7f]; }\n'),
     # GEN_OLD_JUMPREG: the register kept for a jump that may turn out too far for bra doesn't count as the one chosen last. 1: the jump over
-    # an else; 2: into a for; 4: back in one without a test; 8: into a while; 16: continue, goto and break
-    ('shcgen','choose_general_register','// entry: 0041fa30\n','extern short __cdecl choose_general_register(ushort excluded,ushort preferred,char ascending);\nint jump_register(int bit) {\n  char last = g_last_chosen_reg; int reg = choose_general_register(0,0,0);\n  if (old_setting("GEN_OLD_JUMPREG") & bit) g_last_chosen_reg = last;\n  return reg;\n}\n'),
+    # an else; 2: into a for; 4: back in one without a test; 8: into a while; 16: continue, goto and break;
+    # 256 times these: it counts, but is chosen as if none had been before
+    ('shcgen','choose_general_register','// entry: 0041fa30\n','extern short __cdecl choose_general_register(ushort excluded,ushort preferred,char ascending);\nint jump_register(int bit) {\n  char last = g_last_chosen_reg; int reg;\n  if (old_setting("GEN_OLD_JUMPREG") & bit << 8) g_last_chosen_reg = -1;\n  reg = choose_general_register(0,0,0);\n  if (old_setting("GEN_OLD_JUMPREG") & bit) g_last_chosen_reg = last;\n  return reg;\n}\n'),
     ('shcgen','generate_if_statement',"reg = choose_general_register(0,0,'\\0');",'reg = jump_register(1);'),
     ('shcgen','generate_for_statement',"  sVar1 = make_new_label_number();\n  sVar2 = choose_general_register(0,0,'\\0');",'  sVar1 = make_new_label_number();\n  sVar2 = jump_register(2);'),
     ('shcgen','generate_for_statement',"    sVar1 = choose_general_register(0,0,'\\0');",'    sVar1 = jump_register(4);'),
@@ -425,6 +426,14 @@ choose_move_entry_register
     ("shcgen", "rank_register_choice",
      """    if ((reg < 4) && (((contents""",
      """    if ((reg < 4) && !(old_setting("GEN_OLD_RANK") & 64) && (((contents"""),
+    # GEN_OLD_JUMPREG 32: nor does the one of a conditional branch
+    ("shcgen", "prepare_comparison_node",
+     """    reg = choose_general_register((ushort)excluded,mask,cVar2);
+""",
+     """    { char old_last = g_last_chosen_reg;
+    reg = choose_general_register((ushort)excluded,mask,cVar2);
+    if (old_setting("GEN_OLD_JUMPREG") & 32) g_last_chosen_reg = old_last; }
+"""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
