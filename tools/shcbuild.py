@@ -434,6 +434,13 @@ choose_move_entry_register
     reg = choose_general_register((ushort)excluded,mask,cVar2);
     if (old_setting("GEN_OLD_JUMPREG") & 32) g_last_chosen_reg = old_last; }
 """),
+    # GEN_OLD_TEST: a char or short in memory that is tested is extended first if unsigned, as one in a register is
+    ("shcgen", "emit_branch_on_node_value",
+     """        entries = (tmpl_entry *)&g_test_short_mem_entries;
+""",
+     """        static const ushort old_entries[4][6] = {{0xc00,0,0xa8,0x67,0x68,0},{0x1700,0,0x67,0x67,0xfa,0},{0x85,0,0x67,0x67,0xfa,0},{0xff00,0,0xfa,0xfa,0xfa,0}};
+        entries = old_setting("GEN_OLD_TEST") ? (tmpl_entry *)old_entries : (tmpl_entry *)&g_test_short_mem_entries;
+"""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
