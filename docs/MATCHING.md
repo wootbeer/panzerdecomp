@@ -173,13 +173,13 @@ the longest run first and can halve the score of a routine for one block that mo
 constants and addresses. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
 First trial, 48 routines of `main` (1352 instructions): **41 have the game's code**, 25 of them also the constants in the same places.
-The other places depend on the routines around them, so on whole files.
+The other places depend on the routines around them, so they can only be checked once whole files are written.
 
 | File | What | Same code |
 |---|---|---|
 | `collide.c` | bodies, layers and cells, what hits what | 19 of 24 |
 | `copy.c` | copying, copies put off | 8 of 8 |
-| `angle.c` | the nearest of four directions | 3 of 5 |
+| `angle.c` | the nearest of four directions | 2 of 4 |
 | `step.c` | counters, by kind | 9 of 9 |
 | `ring.c` | pairs waiting in a ring | 3 of 3 |
 
