@@ -441,6 +441,17 @@ choose_move_entry_register
      """        static const ushort old_entries[4][6] = {{0xc00,0,0xa8,0x67,0x68,0},{0x1700,0,0x67,0x67,0xfa,0},{0x85,0,0x67,0x67,0xfa,0},{0xff00,0,0xfa,0xfa,0xfa,0}};
         entries = old_setting("GEN_OLD_TEST") ? (tmpl_entry *)old_entries : (tmpl_entry *)&g_test_short_mem_entries;
 """),
+    # GEN_OLD_RELOAD: with GEN_RELOAD, the last reference to a variable in memory that a register still holds reads it again, 1: into another register
+    ("shcgen", "find_register_holding_variable",
+     """  if (RELOAD_LAST_USE(node)) {
+    return -1;""",
+     """  if (RELOAD_LAST_USE(node)) {
+    if (old_setting("GEN_OLD_RELOAD") & 1 && !is_fpr)
+      for (reg = 0; reg < 4; reg++) {
+        slot = contents + reg;
+        if (slot->u.lreg == -(short)lreg && (slot->flags & 0x40) == 0 && (int)node->symx == slot->value && slot->type == type) { g_last_chosen_reg = (char)reg; break; }
+      }
+    return -1;"""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
