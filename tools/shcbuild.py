@@ -279,6 +279,16 @@ static void old_templates(void) {
       if (f) { fprintf(f, "%s %d value %x counted %x\\n", (label_sym->kind & 0x1f) == 1 ? label_sym->name : "-", label_sym->number, (int)label_sym->value, g_pipeline_code_offset & 0xff); fclose(f); }
     }
     g_pipeline_code_offset = (char)label_sym->value;"""),
+    # ASM_OLD_WINDOW=n: the scheduler sees at most n instructions at once, for 32
+    ("shcasm", "load_pipeline_window", """  n_entries = 0;
+  last_entry = (pipeline_entry *)0x0;""", """  int window = old_setting("ASM_OLD_WINDOW");
+  if (window <= 0 || window > 0x20) window = 0x20;
+  n_entries = 0;
+  last_entry = (pipeline_entry *)0x0;"""),
+    ("shcasm", "load_pipeline_window", """         (n_entries < 0x20))) {""", """         (n_entries < window))) {"""),
+    ("shcasm", "load_pipeline_window", """(OP_FLABEL < cur_rec.op)) && (n_entries < 0x20)""", """(OP_FLABEL < cur_rec.op)) && (n_entries < window)"""),
+    ("shcasm", "load_pipeline_window", """(0x1f < n_entries)""", """(window - 1 < n_entries)"""),
+    ("shcasm", "load_pipeline_window", """if ((n_entries < 0x20) && (cur_rec.op == OP_C_JMP))""", """if ((n_entries < window) && (cur_rec.op == OP_C_JMP))"""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
