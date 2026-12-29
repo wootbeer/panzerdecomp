@@ -73,7 +73,7 @@ void clear_layers(void)
     }
 }
 
-void add_child(Body *parent, Body *b)
+int add_child(Body *parent, Body *b)
 {
     if (parent == bodies) parent = 0;
     if (b != bodies) {

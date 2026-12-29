@@ -44,7 +44,7 @@ extern long (*shape_tests[5][5])();
 
 void init_bodies(void);
 void clear_layers(void);
-void add_child(Body *parent, Body *b);
+int add_child(Body *parent, Body *b);
 Body *new_body(void);
 void new_bodies(int n, Body **out);
 void free_body(Body *b);

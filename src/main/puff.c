@@ -1,4 +1,4 @@
-/* 06011CD0, 06015AC8, 0601CF54, 0601F03E: small tasks: moving pictures that go by themselves. */
+/* 06011CD0, 06015AC8, 0601CF54: small tasks: moving pictures that go by themselves. */
 #include "task.h"
 
 typedef struct {
@@ -27,15 +27,12 @@ typedef struct {
 } Puff;
 
 typedef struct { short a[8]; } Corners;
-extern Moment ram_060401F8[], ram_060403D8[][8], ram_06045D34[];
+extern Moment ram_060401F8[], ram_060403D8[][8];
 extern unsigned long ram_0604AF20;
 extern char ram_06045B14[];
 typedef struct { char c[10]; } Ten;
 extern Ten ram_06045B24[], ram_06045B56[], ram_06045B92[];
 extern long text_x, text_y;
-typedef struct { long unknown[5]; } Twenty;
-extern Twenty ram_06045E34[40];
-extern long ram_0607FBF0[];
 
 #define BYTES(t) ((char *)(t))
 #define SHORT(t, n) (*(short *)(BYTES(t) + (n)))
@@ -56,8 +53,6 @@ void translate_top(long *v);
 void draw_0601D4E8(Ten *a, long b, long c, long d, long e);
 void draw_0601D114(long *at, Ten *a, long b, long c, long d, long e);
 void print_060274F4(char *s, ...);
-void add_06015C7C(Task *t, void *a);
-void draw_0601B13C(Task *t);
 
 void add_060119F8(Task *parent, short n)
 {
@@ -197,84 +192,4 @@ void step_0601D0BA(Puff *t)
 {
     draw_0601D114(t->to, &ram_06045B92[(char)t->now], 4096, 128, 1632, 0);
     if (++t->now >= 3U) t->task[0] = 0;
-}
-
-void end_0601F03E(Task *t)
-{
-    t->routine = 0;
-}
-
-typedef struct { long *x, *y, *z; } Paths;
-
-typedef struct {
-    Task *task;
-    char unknown_04[22];
-    short unknown_1a;                   /* 1A */
-    char unknown_1c[212];
-    long at[3];                         /* F0 */
-    char unknown_fc[48];
-    Paths *paths;                       /* 12C */
-    char unknown_130[22];
-    short length, now;                  /* 146 */
-    char unknown_14a[6];
-    Moving moving;                      /* 150 */
-} Creature;
-
-void init_0601F05C(Creature *t)
-{
-    Moment *p = ram_06045D34;
-
-    t->moving.moments = p;
-    t->moving.count = 8;
-    t->moving.left = p->time;
-    t->moving.now = 0;
-    t->moving.mode = 136;
-    t->moving.colour = 0xf17c;
-    t->moving.unknown_01 = 0;
-    t->paths = (Paths *)0x236868;
-    t->length = 40 - t->unknown_1a;
-}
-
-void move_0601F09A(Creature *t)
-{
-    t->at[0] = t->paths->x[t->now];
-    t->at[1] = t->paths->y[t->now];
-    t->at[2] = t->paths->z[t->now];
-    if (++t->now >= t->length) t->now = t->length;
-}
-
-void add_0601F118(Task *t)
-{
-    Twenty *all = ram_06045E34, *e = all;
-
-    do {
-        add_06015C7C(t, e);
-        e++;
-        add_06015C7C(t, e);
-        e++;
-    } while (e < all + 40);
-}
-
-void draw_0601F14E(Creature *t)
-{
-    push_matrix();
-    translate_top(t->at);
-    draw_06030D2C(&t->moving, 0);
-    next_picture(&t->moving);
-    pop_matrix();
-    draw_0601B13C((Task *)t);
-}
-
-void draw_0601F1A8(Creature *t)
-{
-    long m[12];
-
-    copy_matrix(ram_0607FBF0, m);
-    translate(t->at, m);
-    push_matrix();
-    mul_top(m);
-    draw_06030D2C(&t->moving, 0);
-    next_picture(&t->moving);
-    pop_matrix();
-    draw_0601B13C((Task *)t);
 }
