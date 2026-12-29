@@ -27,8 +27,8 @@ MDL_CAST_MUL MDL_MUL_CONST GEN_MEM_INDEX GEN_R0VAR PEP_RET_R0 PEP_RETURN_EXIT MD
 GEN_JUMP_TEMP MDL_TEST_REPLACE MDL_MUL_ONE MDL_TEMP_EXPR GEN_CHAIN_SCRATCH_R0 GEN_NARROW_CONST GEN_OR_INDEX_EARLY PEP_CASE_WORD
 PEP_RET_MAC GEN_NARROW_NORMALIZE GEN_RIGHT_FIRST_DROP GEN_STORE_INDEX GEN_COND_PREF""".split()
 FIT={r:'0' for r in RULES}
-FIT.update(ASM_READY_WAVES='1',SWITCH_ARCADE_BRANCH='1',GEN_TST_R0='1',GEN_OLD_RANK='9',GEN_OLD_LEFT='31',GEN_OLD_PICK='7',ASM_OLD_ISSUE='247',GEN_AND_TEST='1',XJUMP_OFF='1',PEP_OLD_JUMP='37',SWITCH_ARCADE_JUMP='2',MDL_OLD_ENTRY='34',PEP_SKIP='12',MDL_OLD_CAST='64',MDL_OLD_MASK='3',
-    MDL_LOOP_INV='3',GEN_MEM_INDEX='1',MDL_ARG_CONST='3',PEP_AUTOINC='1',GEN_R0VAR='1',MDL_TEST_REPLACE='1',MDL_MASK_AND='1',GEN_OLD_R0='3',ASM_SPECREG='1',MDL_OLD_IMM='2',PEP_OLD_SLOT='1',PEP_OLD_CONST='3')
+FIT.update(ASM_READY_WAVES='1',SWITCH_ARCADE_BRANCH='1',GEN_TST_R0='1',GEN_OLD_RANK='9',GEN_OLD_LEFT='31',GEN_OLD_PICK='31',GEN_OLD_EXT='7',ASM_OLD_ISSUE='247',GEN_AND_TEST='1',XJUMP_OFF='1',PEP_OLD_JUMP='37',SWITCH_ARCADE_JUMP='2',MDL_OLD_ENTRY='34',PEP_SKIP='12',MDL_OLD_CAST='64',MDL_OLD_MASK='3',
+    MDL_LOOP_INV='3',GEN_MEM_INDEX='1',MDL_ARG_CONST='3',PEP_AUTOINC='1',GEN_R0VAR='1',MDL_TEST_REPLACE='1',MDL_MASK_AND='1',GEN_OLD_R0='103',GEN_OLD_BITS='1',ASM_SPECREG='1',MDL_OLD_IMM='2',PEP_OLD_SLOT='1',PEP_OLD_CONST='3')
 SHOW=''
 
 
@@ -181,6 +181,16 @@ def pair(o,g):
 
 
 AT={}              # where the library has a file's routines, modulo 4: the scheduler looks at that, so ours are put there too
+def like(a,b):
+    """2 * the longest common subsequence / the length of both. difflib's ratio() isn't that: it takes the longest run first, and a block
+    elsewhere can halve it"""
+    at={}
+    for i,x in enumerate(a): at[x]=at.get(x,0)|1<<i
+    full=(1<<len(a))-1; v=full
+    for x in b: u=v&at.get(x,0); v=(v+u|v-u)&full
+    return 2*(len(a)-bin(v).count('1'))/((len(a)+len(b)) or 1)
+
+
 def one(job):
     folder,name,m,env,opts=job; key=folder,name; f=W+'/at/%s_%s'%key; g=target(m)
     if key not in AT: AT[key]=json.load(open(f)) if os.path.exists(f) else {}
@@ -191,7 +201,7 @@ def one(job):
         P=pair(o,g); R={}; off=0
         for n,a,z,s,e in P:
             A,x=o.routine(a,z); B,y=g.routine(s,e); same=x==y or x.rstrip(b'\0\t')==y.rstrip(b'\0\t')
-            R[n]=(1.0 if A==B else difflib.SequenceMatcher(None,A,B,False).ratio(),len(B),A==B,same,A,B,s); off+=(a-s)%4!=0
+            R[n]=(1.0 if A==B else like(A,B),len(B),A==B,same,A,B,s); off+=(a-s)%4!=0
         if best is None or off<best[2]: best=(job,R,off,(o,g,P))
         # what the compiler takes for the address isn't always what comes out: then it is told the other one
         new={n:at[n]^2 if n in at and (a-s)%4 else at.get(n,32+s%4) for n,a,z,s,e in P}
