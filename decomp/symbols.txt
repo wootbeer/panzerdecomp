@@ -418,3 +418,41 @@
 0601FF2C scale
 06046184 identity
 0607CFB0 top_matrix
+
+# the list of tasks (src/main/task.c)
+06031FD4 init_tasks
+06031FFC add_task
+06032058 add_task_before
+060320A8 add_tasks
+060320EE add_task_list
+0603212C end_tasks_below
+0603214A run_tasks
+060321AC add_first_tasks
+06020774 free_all_memory
+06020798 free_memory
+0604CF48 tasks
+0604CF54 tasks_root
+
+# VDP2's registers, and what's copied each frame (src/main/screen.c)
+06032208 init_screen
+06032214 init_registers
+0603223C clear_screen_memory
+06032270 clear_colours
+0603228C init_copies
+060322AC init_copy
+0603249A reset_transfers
+0603251C add_transfer
+0603254C clear_transfers
+06032570 empty_transfers
+0603258C update_screen
+060325DA send_registers
+0603262C update_copy
+0603267E do_transfers
+060326F0 wait_for_interrupt
+06076ABC copies
+06076CFC copy
+06076D00 transfers
+06076E18 first_transfer
+06076E1C last_transfer
+06076E2C which
+06076E2D changed

@@ -1,7 +1,7 @@
 /* Matrices: four rows of three, the last one the place; and the stack of them. All in 16.16 fixed point. */
 typedef long Matrix[12];
 
-#define SINES ((long *)0x200000)        /* a turn is 1000h; a quarter more of it, for the cosines */
+typedef struct { long sine[0x400], cosine[0x1000]; } SineTable;     /* a turn is 1000h */
 
 extern Matrix identity;
 extern Matrix *top_matrix;
@@ -287,24 +287,24 @@ void translate_short(short *v, Matrix *m)
 void rotate_x(short a, Matrix *m)
 {
     Matrix r, old;
-    Matrix *p;
-    long *table = SINES;
-    int k = a & 0xfff;
-    long s = table[k], c = (table + 0x400)[k];
+    long *p;
+    SineTable *table = (SineTable *)0x200000;
+    long s = table->sine[a & 0xfff];
+    long c = table->cosine[a & 0xfff];
 
-    p = &r;
-    (*p)[0] = 0x10000;
-    (*p)[1] = 0;
-    (*p)[2] = 0;
-    (*p)[3] = 0;
-    (*p)[4] = c;
-    (*p)[5] = s;
-    (*p)[6] = 0;
-    (*p)[7] = -s;
-    (*p)[8] = c;
-    (*p)[9] = 0;
-    (*p)[10] = 0;
-    (*p)[11] = 0;
+    p = r;
+    p[0] = 0x10000;
+    p[1] = 0;
+    p[2] = 0;
+    p[3] = 0;
+    p[4] = c;
+    p[5] = s;
+    p[6] = 0;
+    p[7] = -s;
+    p[8] = c;
+    p[9] = 0;
+    p[10] = 0;
+    p[11] = 0;
     copy_matrix(m, &old);
     mul_matrix(&r, &old, m);
 }
@@ -312,24 +312,24 @@ void rotate_x(short a, Matrix *m)
 void rotate_y(short a, Matrix *m)
 {
     Matrix r, old;
-    Matrix *p;
-    long *table = SINES;
-    int k = a & 0xfff;
-    long s = table[k], c = (table + 0x400)[k];
+    long *p;
+    SineTable *table = (SineTable *)0x200000;
+    long s = table->sine[a & 0xfff];
+    long c = table->cosine[a & 0xfff];
 
-    p = &r;
-    (*p)[0] = c;
-    (*p)[1] = 0;
-    (*p)[2] = -s;
-    (*p)[3] = 0;
-    (*p)[4] = 0x10000;
-    (*p)[5] = 0;
-    (*p)[6] = s;
-    (*p)[7] = 0;
-    (*p)[8] = c;
-    (*p)[9] = 0;
-    (*p)[10] = 0;
-    (*p)[11] = 0;
+    p = r;
+    p[0] = c;
+    p[1] = 0;
+    p[2] = -s;
+    p[3] = 0;
+    p[4] = 0x10000;
+    p[5] = 0;
+    p[6] = s;
+    p[7] = 0;
+    p[8] = c;
+    p[9] = 0;
+    p[10] = 0;
+    p[11] = 0;
     copy_matrix(m, &old);
     mul_matrix(&r, &old, m);
 }
@@ -337,24 +337,24 @@ void rotate_y(short a, Matrix *m)
 void rotate_z(short a, Matrix *m)
 {
     Matrix r, old;
-    Matrix *p;
-    long *table = SINES;
-    int k = a & 0xfff;
-    long s = table[k], c = (table + 0x400)[k];
+    long *p;
+    SineTable *table = (SineTable *)0x200000;
+    long s = table->sine[a & 0xfff];
+    long c = table->cosine[a & 0xfff];
 
-    p = &r;
-    (*p)[0] = c;
-    (*p)[1] = s;
-    (*p)[2] = 0;
-    (*p)[3] = -s;
-    (*p)[4] = c;
-    (*p)[5] = 0;
-    (*p)[6] = 0;
-    (*p)[7] = 0;
-    (*p)[8] = 0x10000;
-    (*p)[9] = 0;
-    (*p)[10] = 0;
-    (*p)[11] = 0;
+    p = r;
+    p[0] = c;
+    p[1] = s;
+    p[2] = 0;
+    p[3] = -s;
+    p[4] = c;
+    p[5] = 0;
+    p[6] = 0;
+    p[7] = 0;
+    p[8] = 0x10000;
+    p[9] = 0;
+    p[10] = 0;
+    p[11] = 0;
     copy_matrix(m, &old);
     mul_matrix(&r, &old, m);
 }

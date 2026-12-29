@@ -84,6 +84,9 @@ def prepare(program):
         if not os.path.exists(p) or open(p,'rb').read()!=b: open(p,'wb').write(b)
 
 
+OFF=set()
+
+
 def match(path,env,opts=None):
     """{name: (likeness, instructions, same code, same bytes, ours, the game's, address)}, or what the compiler says"""
     program=os.path.basename(os.path.dirname(os.path.abspath(path))); name=os.path.splitext(os.path.basename(path))[0].lower()
@@ -102,6 +105,13 @@ def match(path,env,opts=None):
             new[n]=at[n]^2 if n in at and (a-g)%4 else at.get(n,32+g%4)
         if new==at: break
         at=new
+    # behind constants the compiler can be two bytes off about where a routine starts, and it schedules by that
+    s=F.compile_('game_'+program,name,dict(env,ASM_OLD_ISSUE=str(int(env['ASM_OLD_ISSUE'])^1024)),opts,at); o=F.ours(s,at)
+    for a,z in zip(A,A[1:]+[len(o.b)]) if o and sorted(o.names)==A else ():
+        n=o.names[a]; g=where(n)
+        if g is None or R[n][2]: continue
+        x,b=ours(o,n,a,z,where,0); y=theirs(program,g); r=1.0 if x==y else F.like(x,y)
+        if r>R[n][0]: R[n]=(r,len(y),x==y,x==y and b.rstrip(b'\0\t')==m.data[g-m.base:g-m.base+len(b)].rstrip(b'\0\t'),x,y,g); OFF.add(n)
     return R
 
 

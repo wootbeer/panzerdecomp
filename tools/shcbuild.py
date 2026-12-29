@@ -197,6 +197,31 @@ static void old_templates(void) {
     ('shcmdl','weigh_common_expression_candidates','->parent->child->op != IL_B_QUALIFY)','->parent->child->op != IL_B_QUALIFY || old_setting("MDL_OLD_IMM") & 4)'),
     ('shcmdl','materialize_constant_lreg','->parent->child->op != IL_B_QUALIFY)','->parent->child->op != IL_B_QUALIFY || old_setting("MDL_OLD_IMM") & 4)'),
     ('shcmdl','write_lreg_numbers','->parent->child->op != IL_B_QUALIFY)','->parent->child->op != IL_B_QUALIFY || old_setting("MDL_OLD_IMM") & 4)'),
+    # PEP_OLD_COPY: what *p++ gives and is stored by the next instruction, and not used after that, goes through r1
+    ('shcpep','form_predecrement_postincrement_addressing','// entry: 004120d0\n','''static void old_copy(code_node *node, psd *load, psd *add) {
+  psd *store = find_next_psd_record(node, load), *r; uint x, seen = 0;
+  if (store == add && store) store = find_next_psd_record(node, store);
+  x = load->ea2->base;
+  if (!store || x > 3 || x == 1 || store->op != OP_MOV || (store->ea1->type & 0x1f) != 1 || store->ea1->base != x) return;
+  if ((store->ea2->type & 0x1f) != 2 && ((store->ea2->type & 0x1f) != 8 || store->ea2->disp != 0) || store->ea2->base == x || store->ea2->base == 1) return;
+  for (r = find_next_psd_record(node, store); r && seen != 3; r = find_next_psd_record(node, r)) {
+    int k;
+    if (r == add) continue;
+    if (r->op == OP_CALL || r->op == OP_JSR || r->op == OP_BSR || r->op == OP_BSRF) break;
+    compute_record_register_masks(r);
+    for (k = 0; k < 2; k++) {
+      uint m = g_reg_mask_table[k ? 1 : x];
+      if (seen & 1 << k) continue;
+      if ((r->op == OP_MOV || r->op == OP_MOVI) && (r->ea2->type & 0x1f) == 1 && r->ea2->base == (k ? 1 : x) && r->ea1->base != (k ? 1 : x)) { seen |= 1 << k; continue; }
+      if (g_rec_use_mask_lo & m) return;
+      if (g_rec_def_mask_lo & m) seen |= 1 << k;
+    }
+  }
+  load->ea2->base = 1; store->ea1->base = 1;
+}
+// entry: 004120d0
+'''),
+    ('shcpep','form_predecrement_postincrement_addressing','  cur_rec = node->psd;\n','  if (old_setting("PEP_OLD_COPY")) for (cur_rec = node->psd; cur_rec; cur_rec = find_next_psd_record(node, cur_rec))\n    if (cur_rec->op == OP_MOV && (cur_rec->ea1->type & 0x1f) == 4 && (cur_rec->ea2->type & 0x1f) == 1 && cur_rec->ea1->base != 15) old_copy(node, cur_rec, (psd *)0x0);\n  cur_rec = node->psd;\n'),
     # PEP_OLD_LEAVE: freeing the stack frame uses r15 only, not all memory, so a store may go behind the rts after it
     ('shcpep','add_epilogue_register_masks','      g_branch_defs_hi = g_branch_defs_hi | g_reg_mask_table[0x7f];\n      g_branch_uses_hi = g_branch_uses_hi | g_reg_mask_table[0x7f];\n','      if (old_setting("PEP_OLD_LEAVE") == 0) {\n      g_branch_defs_hi = g_branch_defs_hi | g_reg_mask_table[0x7f];\n      g_branch_uses_hi = g_branch_uses_hi | g_reg_mask_table[0x7f]; }\n'),
     # GEN_OLD_JUMPREG: the register kept for a jump that may turn out too far for bra doesn't count as the one chosen last. 1: the jump over
