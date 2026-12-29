@@ -599,8 +599,8 @@
 0607D2B4 second_matrix
 0608683C job
 0607D2E4 light
-06076F00 sorting
-06079F24 second_sorting
+06076F00 drawn
+06079F24 second_drawn
 06023110 share_points
 060236BE share_060236BE
 06021E1C second_06021E1C
@@ -608,3 +608,61 @@
 06022F4E second_06022F4E
 0607D304 seen
 0607E704 second_seen
+
+# Sorting what is drawn (src/main/sort.c)
+060301FC empty_buckets
+06030210 fill_buckets
+06030266 fill_again
+06030296 join_buckets
+060302E6 link_commands
+06030334 draw_sprite
+06076EF8 first_link
+06076EFC last_link
+0607FB04 pictures
+
+# Sprites and points on the screen (src/main/sprite.c)
+060310E4 draw_stretched
+06031154 draw_scaled
+060311AE next_picture
+0603120C is_seen
+06031226 is_seen_by
+06031260 is_point_seen
+060312A2 is_box_seen
+060312F2 is_box_seen_by
+06031354 is_box_at_seen
+060313CC are_two_seen
+06031410 are_four_seen
+06026816 project
+0601F2BC transform_0601F2BC
+
+# The controllers (src/main/input.c)
+06025DA8 init_input
+06025DBC ask_smpc_memory
+0602636A repeat_buttons
+060263AC repeat_buttons_fast
+060263F2 tap_buttons
+060264C2 press_long
+0602671C usual_buttons
+06026780 keep_buttons
+0602679C take_back_buttons
+06081DAC input
+060823B4 smpc_memory
+
+# Text (src/main/text.c)
+0602728C init_text
+06027324 clear_text
+06027346 print_line
+06027378 print_high_line
+0602739C print
+0602741A print_high
+06027C24 clear_format
+06027E44 put_formatted
+06027EB0 stop_text
+06027EBC allow_text
+06029D8A show_06029D8A
+0602A072 show_0602A072
+0602A438 set_maps_0602A438
+06082618 text_x
+0608261C text_y
+06082628 text_base
+0608292C text_off

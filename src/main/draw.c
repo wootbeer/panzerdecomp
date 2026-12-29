@@ -2,6 +2,8 @@
    and this one goes on; if not, this one draws. Then the light, turning points, which way a face looks, and the depth
    that a shape is sorted by. */
 
+#include "drawing.h"
+
 typedef long Matrix[12];
 typedef struct { short x, y, z; } Point;
 typedef struct { unsigned short count, unknown_02; Point *points; } Model;
@@ -20,16 +22,6 @@ typedef struct {
     Point seen_from;                    /* 1E: the same, turned as the model is */
 } Light;
 
-typedef struct { char *shape; short depth, a, b, unknown_0a; } Entry;
-typedef struct {
-    char unknown_00[14];
-    short kind;                         /* 0E */
-    char unknown_10[12];
-    short count;                        /* 1C */
-    short unknown_1e;
-    Entry *next;                        /* 20 */
-} Sorting;                              /* a processor's */
-
 #define TIMER_STATUS (*(volatile unsigned char *)0xfffffe11)    /* 128: the second processor waits */
 /* if it does, it's taken */
 #define TAKE_SECOND() ((TIMER_STATUS & 128) == 128 ? (TIMER_STATUS = 0, 1) : 0)
@@ -41,7 +33,6 @@ extern Matrix second_matrix;
 extern Seen seen[];
 extern Job job;
 extern Light light;
-extern Sorting sorting, second_sorting;
 extern Matrix ram_06046154;
 extern Point ram_060461B4;
 void copy_matrix(long *from, long *to);
@@ -443,12 +434,12 @@ void sort_by_mean(long *z)
     long d = z[0] + z[1] + z[2] + z[3] >> 6;
     Entry *n;
 
-    n = sorting.next;
+    n = drawn.next;
     n->depth = d;
-    n->a = sorting.kind;
-    n->b = sorting.kind;
-    sorting.next++;
-    sorting.count++;
+    n->first = drawn.last;
+    n->last = drawn.last;
+    drawn.next++;
+    drawn.count++;
 }
 
 void second_sort_by_mean(long *z)
@@ -456,12 +447,12 @@ void second_sort_by_mean(long *z)
     long d = z[0] + z[1] + z[2] + z[3] >> 6;
     Entry *n;
 
-    n = second_sorting.next;
+    n = second_drawn.next;
     n->depth = d;
-    n->a = second_sorting.kind;
-    n->b = second_sorting.kind;
-    second_sorting.next++;
-    second_sorting.count++;
+    n->first = second_drawn.last;
+    n->last = second_drawn.last;
+    second_drawn.next++;
+    second_drawn.count++;
 }
 
 void sort_by_far(long *z)
@@ -477,12 +468,12 @@ void sort_by_far(long *z)
     else b = a;
     a = z[3];
     if (b > a) a = b;
-    n = sorting.next;
+    n = drawn.next;
     n->depth = a >> 4;
-    n->a = sorting.kind;
-    n->b = sorting.kind;
-    sorting.next++;
-    sorting.count++;
+    n->first = drawn.last;
+    n->last = drawn.last;
+    drawn.next++;
+    drawn.count++;
 }
 
 void second_sort_by_far(long *z)
@@ -498,12 +489,12 @@ void second_sort_by_far(long *z)
     else b = a;
     a = z[3];
     if (b > a) a = b;
-    n = second_sorting.next;
+    n = second_drawn.next;
     n->depth = a >> 4;
-    n->a = second_sorting.kind;
-    n->b = second_sorting.kind;
-    second_sorting.next++;
-    second_sorting.count++;
+    n->first = second_drawn.last;
+    n->last = second_drawn.last;
+    second_drawn.next++;
+    second_drawn.count++;
 }
 
 void sort_by_near(long *z)
@@ -519,12 +510,12 @@ void sort_by_near(long *z)
     else b = a;
     a = z[3];
     if (b < a) a = b;
-    n = sorting.next;
+    n = drawn.next;
     n->depth = a >> 4;
-    n->a = sorting.kind;
-    n->b = sorting.kind;
-    sorting.next++;
-    sorting.count++;
+    n->first = drawn.last;
+    n->last = drawn.last;
+    drawn.next++;
+    drawn.count++;
 }
 
 void second_sort_by_near(long *z)
@@ -540,12 +531,12 @@ void second_sort_by_near(long *z)
     else b = a;
     a = z[3];
     if (b < a) a = b;
-    n = second_sorting.next;
+    n = second_drawn.next;
     n->depth = a >> 4;
-    n->a = second_sorting.kind;
-    n->b = second_sorting.kind;
-    second_sorting.next++;
-    second_sorting.count++;
+    n->first = second_drawn.last;
+    n->last = second_drawn.last;
+    second_drawn.next++;
+    second_drawn.count++;
 }
 
 /* the same, but if it's to be the second one it is waited for */
