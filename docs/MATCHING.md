@@ -89,6 +89,7 @@ weighted by length. "Same code": the bytes can still differ, where a literal is 
 | + passes left out, `switch` with its comparisons behind the cases | 0.831 | 231 | - |
 | + `bra` blocks in the scheduler, equal tails, endless loops, multiplication, registers taking turns, values read again | 0.869 | 312 | 57 |
 | + where the constants are written (all of `FIT` in `shcfit.py`) | 0.870 | 323 | 223 |
+| + what the game's own C showed (below) | 0.874 | 333 | 235 |
 
 Part of the third step is better measuring, not a better compiler: literals are now recognised over a whole module.
 
@@ -172,19 +173,23 @@ the longest run first and can halve the score of a routine for one block that mo
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants and addresses. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-First trial, 48 routines of `main` (1352 instructions): **41 have the game's code**, 25 of them also the constants in the same places.
-The other places depend on the routines around them, so they can only be checked once whole files are written.
+146 routines of `main` so far: **114 have the game's code**, 52 of them also the constants in the same places. The other places depend on the
+routines around them, so they can only be checked once whole files are written.
 
 | File | What | Same code |
 |---|---|---|
-| `collide.c` | bodies, layers and cells, what hits what | 19 of 24 |
-| `copy.c` | copying, copies put off | 8 of 8 |
-| `angle.c` | the nearest of four directions | 2 of 4 |
+| `collide.c` | bodies, layers and cells, what hits what | 20 of 24 |
+| `matrix.c` | matrices and their stack | 37 of 45 |
+| `screen.c` | the display's registers, transfers in the blanking time | 14 of 19 |
+| `sound.c` | the sound driver's side, starting the second processor, what can be aimed at | 12 of 18 |
 | `step.c` | counters, by kind | 9 of 9 |
+| `copy.c` | copying, copies put off | 8 of 8 |
+| `task.c` | the list of tasks | 6 of 8 |
 | `ring.c` | pairs waiting in a ring | 3 of 3 |
+| `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 8 |
+| `angle.c` | the nearest of four directions | 2 of 4 |
 
-Left: `new_body`, `new_bodies`, `shapes_touch`, `add_to_layer`, `test_layers`, `direction_left`, `direction_behind`. All of these have the right
-instructions and differ in the register or the place of a few.
+Nearly all of the others have the right instructions and differ in the register or the place of a few; `python tools/match.py FILE` lists them.
 
 What the game showed about its compiler:
 - It was called with `-speed` and a limit for inlining of 12 to 16 (`-inline=12` here; 5.0's own is 20).
@@ -193,11 +198,19 @@ What the game showed about its compiler:
 - Two shifts don't wait for each other, though both set the T bit (`ASM_OLD_SHIFTS=1`).
 - Where the scheduler's 32 entries end in the middle of a block, they are scheduled all the same, and the last one stays last (`ASM_OLD_FULL=1`).
 - A scratch register that holds what was just saved on the stack is not as good as an empty one (`GEN_OLD_RANK=217`). The library agrees.
+- What is read by `*p++` and stored at once goes through r1; a load from the stack doesn't keep its register in use (`PEP_OLD_COPY=3`).
+- Signed `/ 2` is done in place, `/ 4` and up call `_divls` (`GEN_OLD_DIV=1`). A jump table's dispatch stands behind the cases (`GEN_OLD_SWITCH=3`).
+- A table's address is never put into r0 to read `@(r0,index)`: it is added to the index. No case in the whole game (`GEN_OLD_INDEX=3`).
+- Blocks are joined again once jumps to jumps are shortened, so the slot of the next jump is filled (`PEP_OLD_MERGE=1`).
+
+These were found in the game. None makes Sega's library worse; the last two take it from 329 to 333 routines.
 
 How its C was written, as far as code shows it:
 - `k++; k &= 15;` in two statements; `(k + 1) & 15` gives other code.
 - `if (x) { } else { ... }`, or a jump to the end: hardly ever `return` in the middle of a void routine.
 - A pointer to a global structure in a local (`Queue *q = &queue;`), and locals for what is read more than once.
+- Constants are set before other statements (`n = 128;` first); an assignment stands inside the condition (`if ((v = p->m) != 0) {`).
+- Small wrappers are inlined, and stand as routines of their own as well.
 - Coordinates are arrays of longs, not structures; two chars that belong together are a structure.
 
 ## The C runtime in the game
