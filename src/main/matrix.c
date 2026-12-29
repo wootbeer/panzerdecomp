@@ -9,6 +9,7 @@ extern Matrix *top_matrix;
 long fixed_mul(long a, long b);
 void copy_matrix(Matrix *from, Matrix *to);
 void mul_matrix(Matrix *a, Matrix *b, Matrix *to);
+Matrix *set_matrix(Matrix *m);
 void translate(long *v, Matrix *m);
 void translate_x(long x, Matrix *m);
 void translate_y(long y, Matrix *m);
@@ -75,7 +76,7 @@ void rotate_short(short *v, short *to, Matrix *m)
 void init_matrices(Matrix *stack)
 {
     top_matrix = stack;
-    copy_matrix(&identity, top_matrix);
+    set_matrix(&identity);
 }
 
 Matrix *push_matrix(void)
@@ -155,36 +156,36 @@ void rotate_top_z(short a)
 
 void rotate_top_zxy(short *a)
 {
-    rotate_z(a[2], top_matrix);
-    rotate_x(a[0], top_matrix);
-    rotate_y(a[1], top_matrix);
+    rotate_top_z(a[2]);
+    rotate_top_x(a[0]);
+    rotate_top_y(a[1]);
 }
 
 void rotate_top_xyz(short *a)
 {
-    rotate_x(a[0], top_matrix);
-    rotate_y(a[1], top_matrix);
-    rotate_z(a[2], top_matrix);
+    rotate_top_x(a[0]);
+    rotate_top_y(a[1]);
+    rotate_top_z(a[2]);
 }
 
 void rotate_top_zyx(short *a)
 {
-    rotate_z(a[2], top_matrix);
-    rotate_y(a[1], top_matrix);
-    rotate_x(a[0], top_matrix);
+    rotate_top_z(a[2]);
+    rotate_top_y(a[1]);
+    rotate_top_x(a[0]);
 }
 
 void rotate_top(short a, int axis)
 {
     switch (axis) {
     case 0:
-        rotate_x(a, top_matrix);
+        rotate_top_x(a);
         break;
     case 1:
-        rotate_y(a, top_matrix);
+        rotate_top_y(a);
         break;
     case 2:
-        rotate_z(a, top_matrix);
+        rotate_top_z(a);
         break;
     }
 }
@@ -233,8 +234,11 @@ void scale_top(long *v)
 
 Matrix *push_this_matrix(Matrix *m)
 {
+    Matrix *to;
+
     top_matrix++;
-    copy_matrix(m, top_matrix);
+    to = top_matrix;
+    copy_matrix(m, to);
     return top_matrix;
 }
 
