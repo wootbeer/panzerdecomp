@@ -83,7 +83,9 @@ weighted by length. "Same code": the bytes can still differ, where a literal is 
 | constants at the entry, one peephole pass less, conversions kept, signed masks | 0.631 | 167 | 39 |
 | and seven of the arcade's rules | 0.641 | 170 | 41 |
 | and `stc`/`ldc` blocks as they are, copies out of r0 | 0.646 | 181 | 41 |
-| and masks in registers, slots not filled from behind the `if`, constants before r0 (all of `FIT` in `shcfit.py`) | 0.653 | 186 | 44 |
+| and masks in registers, slots not filled from behind the `if`, constants before r0 | 0.653 | 186 | 44 |
+| the same with likeness measured as the longest common subsequence (see below) | 0.672 | 186 | 44 |
+| + extensions kept, values read and stored through r0, bit fields by the library, their constants in registers, `a - b` left first (all of `FIT` in `shcfit.py`) | 0.746 | 206 | 49 |
 
 Part of the third step is better measuring, not a better compiler: literals are now recognised over a whole module.
 
@@ -101,18 +103,23 @@ Done:
   - the comparison before `bt` or `bf` stays last
   - a block that runs into a label, or ends in `jmp`, is left as it is
   - so is a block with `stc` or `ldc` in it, as `set_imask` makes (10 more routines, none worse)
-- **The choice of registers** (`GEN_TST_R0`, `GEN_OLD_RANK=9`, `GEN_OLD_LEFT=31`, `GEN_OLD_PICK=7`): a tested value goes to r0; a scratch
-  register that holds a known value is as good as an empty one; the left side of `a > b` and `a + b` gets its register first; `*p` of
+- **The choice of registers** (`GEN_TST_R0`, `GEN_OLD_RANK=9`, `GEN_OLD_LEFT=95`, `GEN_OLD_PICK=31`): a tested value goes to r0; a scratch
+  register that holds a known value is as good as an empty one; the left side of `a > b`, `a + b` and `a - b` gets its register first; `*p` of
   a pointer variable is loaded into the register that held the address; the address of a call goes to r3 each time.
 - **Jumps** (`XJUMP_OFF`, `PEP_OLD_JUMP=37`): a jump to a jump stays, and so does `bt L / bra D / nop / L:`. No tails are merged.
 - **Bytes and words at `@(d,rN)`** can be loaded to r0 only. They are copied to another register at once, 5.0 goes on in r0
-  (`GEN_OLD_R0=3`).
+  (`GEN_OLD_R0=103`), and a value isn't made in r0 because it will be stored there: `or r3,r2 / extu.w r2,r2 / mov r2,r0 / mov.w r0,@(2,r14)`.
+- **Extensions** (`GEN_OLD_EXT=7`): chars and shorts are extended before they are compared or tested, and so is an int put into one, before
+  it is stored. 5.0 leaves out all of these. One is dropped after all: that of r0 when r0 gets a constant next (`PEP_OLD_EXT=64`).
+- **Bit fields** (`GEN_OLD_BITS=1`): one in 32 bits is written by calling `_bfslu`, never by `or #4,r0`. Sega's libraries do that 239
+  times. A constant put into one counts as a use and is kept in a register (`MDL_OLD_IMM=4`): `mov #1,r13 / ... / mov r13,r0`.
+- **The slot of `rts`** is filled over `add #4,r15` too (`PEP_OLD_LEAVE=1`). To 5.0 freeing the frame touches all memory.
 - **Constants kept in a register** (`MDL_OLD_ENTRY=34`) are loaded at the routine's entry, unless all uses are in one block, or the
   routine's first block has them. 5.0 looks for the best place, such as the front of a loop.
 - **Conversions** (`MDL_OLD_CAST=64`): an operation on chars and shorts is done in 32 bits with its `extu` and `exts`; 5.0 makes it
   narrower. `x op= y` is made narrower by both.
 - `x &= ~0x26` with a 16-bit x is `mov #-39`, 5.0 loads H'0000FFD9 (`MDL_OLD_MASK=3`).
-- **Masks** (`MDL_OLD_IMM=2`): in `(x & 4) == 4` the 4 is used twice and gets a register (`mov #4,r7 / and r7,r3 / cmp/eq r7,r3`). 5.0
+- **Masks** (`MDL_OLD_IMM=2`, with the 4 above 6): in `(x & 4) == 4` the 4 is used twice and gets a register (`mov #4,r7 / and r7,r3 / cmp/eq r7,r3`). 5.0
   takes the second one for an immediate that costs nothing (`and #4,r0 / cmp/eq #4,r0`). The game has 30 of the first kind and 3 of
   the second, as the atolm project (Panzer Dragoon Saga) counted before us. DMA: 0.733 to 0.881 with this rule alone.
 - **Slots** (`PEP_OLD_SLOT=1`): nothing from behind the `if` is put into the slot of its `bt.s` or `bf.s`.
@@ -128,14 +135,25 @@ Done:
 Still to do, each seen in several routines:
 - `x |= 32` on a field out of reach: `mov.w @(r0,r14),r0 / or #32,r0 / mov #56,r1 / add r14,r1 / mov.w r0,@r1`; 5.0 takes r2 and r3
 - a complicated argument is computed before the simple ones
-- `if (x == 0)` with a 16-bit x keeps its `extu.w`, and an argument of 16 bits is converted again
 - a slot is filled from fewer places still (`rts / nop`)
 - a call to a routine far away in the same file is `mov.l X,r3 / jsr @r3`, 5.0 has `bsr`
 - a loop computes `table[i]` afresh each time, 5.0 keeps a pointer that it steps
-- a store to a bit field calls `_bfslu`
+- which register comes next after an `else`: r2 in Sega's code where the part before it ends in a call, ours has r3. That calls don't
+  count, or that the register kept for the jump doesn't, are both wrong (173 and 205 routines instead of 206)
 - `&table[i]`: each part is scaled by itself (`shll2 r0`, `shll2 r3`, `shll r3`, `add`), 5.0 adds first and scales the sum
 - `switch`: the comparisons stand behind the cases, 5.0 has them in front
 - returns that share an exit jump to it, 5.0 copies the exit
+
+**Likeness** is 2 x the longest common subsequence of instructions / the length of both. Until December 2026 it was `difflib`'s `ratio()`, which takes
+the longest run first and can halve the score of a routine for one block that moved. It judged two of the rules above wrongly.
+
+## The C runtime in the game
+
+The game has some of the routines of Hitachi's own C library. The edition of 1993 (`SHCLIB.LIB`, tool C_SH 9308051, on Sega's developer CDs of May
+and June 1994) has seven of them byte for byte: `_bfslu` (ROUND1, ROUND4), `_bfswu` (ROUND8), and in the main program `_modls`, `_modlu`,
+`_quick_strcpy`, `_slow_strcmp`, `_slow_strcpy`. `_divls` and `_divlu` are other code, for the SH7604's divider. `abs`, `memcmp`, `memmove`, `memset`,
+`strncmp`, `strncpy` and `_quick_strcmp` were compiled anew by a later compiler, so they are short samples of it from the game itself. The names
+are in `decomp/symbols.txt`. Between 1993 and the game it learned to fill the slots of `bt.s` and `bf.s`.
 
 ## The search for the compiler itself
 
@@ -144,6 +162,13 @@ Not found by anyone so far. What is known, partly from atolm's `docs/FINDING_THE
 - There was a **Ver. 3.0B**, and Saturn developers used it: in Sega's developer FAQ (`ssddv25/segahtml/faq/prog/p07_10.htm` in
   luckyseoul/saturn-docs) somebody changed to it and their IP no longer booted. The FAQ's own line for the Saturn is
   `shc -CPU=7600 -def=_SH /i=segalib\include /optimize=1 /speed sample.c` (`faq/devl/p04_10.htm`).
+- That FAQ entry also dates a change: from 3.0B on a global that a loop waits for is kept in a register unless it is `volatile`.
+- The Ver. 4 manual (1997, bitsavers and archive.org) has options that the one of 2.0 hasn't. Sega's build files of 1994 use some of them already
+  (`/CP=76`, `/SP`, `/NOSP`), so the compiler is newer than the 2.0 manual. Its listings are too short to tell 4 from 5.0: ours makes the same code
+  from its example `multipli`, but for the multiplication, which it does for an SH1.
+- luckyseoul/saturn-docs (Sega's discs and FAQ) has no Hitachi compiler either. Its `files/compiler.rar` has the 2.0 manual.
+- atolm counted 417 function starts of Hitachi's kind in Panzer Dragoon 1 and 14 of the other, and found none of Sega's compiled modules
+  in it. It has documented faults of 4.1B to 5.1C only.
 - Hitachi's headers say nothing about the version: `stdio.h` has "SH SERIES C Compiler Ver. 1.0, Copyright (c) 1992" in the Dreamcast's
   SDK too, so 5.x still came with it. Look at what the compiler itself or a listing says.
 - It came on floppy disks, DAT or cassette until July 1998. An object it makes is SYSROF; one that makes ELF is too new.

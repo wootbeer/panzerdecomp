@@ -45,6 +45,48 @@
 06084C04 logo_b                ; and another
 06084C08 rolling_mode
 06084C0C rider_only
+# Hitachi's C runtime library, called by the code its compiler makes; the names are those of the library's 1993 edition (docs/MATCHING.md)
+0602918C clear_divider          ; ours: 0 into the divider's control and high word
+0602919C _divls                 ; r0 = r1 / r0, signed, on the SH7604's divider
+0602925A _divlu                 ; the same, unsigned
+0602931E _sftra                 ; r0 >>= r1, signed
+060328BC _modls                 ; r0 = r1 % r0, signed
+06032984 _modlu                 ; the same, unsigned
+06032A3C abs
+06032A4C memcmp
+06032A88 memmove
+06032AD0 _slow_strcmp           ; strcmp of what isn't at addresses divisible by 4
+06032B34 _slow_strcpy
+06032B84 memset
+06032BA0 strncmp
+06032BE8 strncpy
+06032C24 _quick_strcmp          ; four characters at a time
+06032C28 quick_strcmp1          ; _quick_strcmp when r3 and r4 are saved already
+06032CA0 quick_strcpy1          ; the same of _quick_strcpy
+# the code for shifts by a constant that take many instructions
+06032D08 _sta_sftl6
+06032D10 _sta_sftl7
+06032D1A _sta_sftl14
+06032D24 _sta_sftl15
+06032D30 _sta_sftl22
+06032D3A _sta_sftl23
+06032D46 _sta_sftl27
+06032D50 _sta_sftl28
+06032D5A _sta_sftl29
+06032D64 _sta_sftl30
+06032D6C _sta_sftl31
+06032D72 _sta_sftrl6
+06032D7A _sta_sftrl7
+06032D84 _sta_sftrl14
+06032D8E _sta_sftrl15
+06032D9A _sta_sftrl22
+06032DA4 _sta_sftrl23
+06032DB0 _sta_sftrl28
+06032DBA _sta_sftrl27
+06032DC4 _sta_sftrl29
+06032DCE _sta_sftrl30
+06032DD6 _sta_sftrl31
+06032DDC _sta_sftra23
 # GFS.C
 0603333C GFS_Init
 06033428 GFS_LoadDir

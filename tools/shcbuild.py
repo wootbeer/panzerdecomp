@@ -76,7 +76,7 @@ OLD=[
         }
 """),
     # GEN_OLD_LEFT, operators with both sides in memory: the left side is loaded first and gets the first register.
-    # 1: == != < <= > >=; 2: + (not -); 4: *; 8: & | ^; 16: << by a variable; 32: both copies are noted as known, not only the first
+    # 1: == != < <= > >=; 2: + (not -); 4: *; 8: & | ^; 16: << by a variable; 32: both copies are noted as known, not only the first; 64: -
     ('shcgen','generate_operator_by_template','// entry: 00422180',"""static void left_first(unsigned a, int both) {
   tmpl_header *t = (tmpl_header *)SD(a); tmpl_entry *e = t->entries; unsigned short k; int i;
   k = e[0].opnd[0]; e[0].opnd[0] = e[1].opnd[0]; e[1].opnd[0] = k;
@@ -94,13 +94,14 @@ static void old_templates(void) {
   if (v & 4) left_first(0x44dde8, b);
   if (v & 8) left_first(0x450058, b);
   if (v & 16) left_first(0x44f5a8, b);
+  if (v & 64) left_first(0x44d8a0, b);
 }
 // entry: 00422180"""),
     ('shcgen','generate_operator_by_template',"  left_target_reg = -1;\n  right_target_reg = -1;","  old_templates();\n  left_target_reg = -1;\n  right_target_reg = -1;"),
     # GEN_OLD_PICK, choices of a register: 1: a value to be tested goes to r0, even if r0 was chosen last; 2: the address of a
     # routine to call goes to r3, even if r3 was chosen last
     ('shcgen','assign_condition_value_registers',"      uVar4 = reg_bits;\n      excluded_mask = result_reg_exclusion_mask(node);\n      regtrace","      uVar4 = reg_bits | old_setting(\"GEN_OLD_PICK\") & 1;\n      excluded_mask = result_reg_exclusion_mask(node);\n      regtrace"),
-    ('shcgen','choose_call_registers',"    reg = choose_general_register(1,0,'\\0');\n    arg_list->desc->regs_2c[0] = (char)reg;","    if (old_setting(\"GEN_OLD_PICK\") & 2) g_last_chosen_reg = -1;\n    reg = choose_general_register(1,0,'\\0');\n    arg_list->desc->regs_2c[0] = (char)reg;"),
+    ('shcgen','choose_call_registers',"    reg = choose_general_register(1,0,'\\0');\n    arg_list->desc->regs_2c[0] = (char)reg;","    { char last = g_last_chosen_reg;\n    if (old_setting(\"GEN_OLD_PICK\") & 2) g_last_chosen_reg = -1;\n    reg = choose_general_register(1,0,'\\0');\n    if (old_setting(\"GEN_OLD_PICK\") & 32) g_last_chosen_reg = last; }\n    arg_list->desc->regs_2c[0] = (char)reg;"),
     # 4: a variable is loaded through the register it is loaded to
     ('shcgen','choose_move_entry_register',"      uVar2 = ea_register_mask(dst);\n      reg = choose_general_register(avoid_mask | (ushort)uVar2,reg,(char)reg);","      uVar2 = ea_register_mask(dst);\n      if (old_setting(\"GEN_OLD_PICK\") & 4 && (dst->type & 0x1f) == 1 && dst->base >= 0 && dst->base < 15 && !(excluded & 1 << dst->base)) reg = dst->base;\n      else reg = choose_general_register(avoid_mask | (ushort)uVar2,reg,(char)reg);"),
     # PEP_OLD_JUMP, what is not done to jumps: 1: sent on where their target only jumps; 2: that for bt and bf only; 4: bt over a bra
@@ -191,6 +192,20 @@ static void old_templates(void) {
     ('shcmdl','weigh_common_expression_candidates','->parent->child->op != IL_B_QUALIFY)','->parent->child->op != IL_B_QUALIFY || old_setting("MDL_OLD_IMM") & 4)'),
     ('shcmdl','materialize_constant_lreg','->parent->child->op != IL_B_QUALIFY)','->parent->child->op != IL_B_QUALIFY || old_setting("MDL_OLD_IMM") & 4)'),
     ('shcmdl','write_lreg_numbers','->parent->child->op != IL_B_QUALIFY)','->parent->child->op != IL_B_QUALIFY || old_setting("MDL_OLD_IMM") & 4)'),
+    # PEP_OLD_LEAVE: freeing the stack frame uses r15 only, not all memory, so a store may go behind the rts after it
+    ('shcpep','add_epilogue_register_masks','      g_branch_defs_hi = g_branch_defs_hi | g_reg_mask_table[0x7f];\n      g_branch_uses_hi = g_branch_uses_hi | g_reg_mask_table[0x7f];\n','      if (old_setting("PEP_OLD_LEAVE") == 0) {\n      g_branch_defs_hi = g_branch_defs_hi | g_reg_mask_table[0x7f];\n      g_branch_uses_hi = g_branch_uses_hi | g_reg_mask_table[0x7f]; }\n'),
+    # GEN_OLD_JUMPREG: the register kept for a jump that may turn out too far for bra doesn't count as the one chosen last. 1: the jump over
+    # an else; 2: into a for; 4: back in one without a test; 8: into a while; 16: continue, goto and break
+    ('shcgen','choose_general_register','// entry: 0041fa30\n','extern short __cdecl choose_general_register(ushort excluded,ushort preferred,char ascending);\nint jump_register(int bit) {\n  char last = g_last_chosen_reg; int reg = choose_general_register(0,0,0);\n  if (old_setting("GEN_OLD_JUMPREG") & bit) g_last_chosen_reg = last;\n  return reg;\n}\n'),
+    ('shcgen','generate_if_statement',"reg = choose_general_register(0,0,'\\0');",'reg = jump_register(1);'),
+    ('shcgen','generate_for_statement',"  sVar1 = make_new_label_number();\n  sVar2 = choose_general_register(0,0,'\\0');",'  sVar1 = make_new_label_number();\n  sVar2 = jump_register(2);'),
+    ('shcgen','generate_for_statement',"    sVar1 = choose_general_register(0,0,'\\0');",'    sVar1 = jump_register(4);'),
+    ('shcgen','generate_while_statement',"sVar1 = choose_general_register(0,0,'\\0');",'sVar1 = jump_register(8);'),
+    ('shcgen','gen_continue_statement',"reg = choose_general_register(0,0,'\\0');",'reg = jump_register(16);'),
+    ('shcgen','gen_goto_statement',"sVar1 = choose_general_register(0,0,'\\0');",'sVar1 = jump_register(16);'),
+    ('shcgen','gen_break_statement',"reg = choose_general_register(0,0,'\\0');",'reg = jump_register(16);'),
+    # 32: nor does that count as the register chosen last; 64: nor does the one kept for a bt or bf that may turn out too far
+    ('shcgen','prepare_comparison_node','    if (OR_LEFT_KEEP(node)) {\n','    if (OR_LEFT_KEEP(node) || old_setting("GEN_OLD_PICK") & 64) {\n'),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
