@@ -452,6 +452,24 @@ choose_move_entry_register
         if (slot->u.lreg == -(short)lreg && (slot->flags & 0x40) == 0 && (int)node->symx == slot->value && slot->type == type) { g_last_chosen_reg = (char)reg; break; }
       }
     return -1;"""),
+    # GEN_OLD_VALUE: the value of (v = m), where m isn't in a register, is v, read again, not the scratch register it went through:
+    # 1: m in memory, 2: m a constant; 4: not in u = v = m
+    ("shcgen", "generate_assign_node",
+     """LAB_0040dfd7:
+  if (left_reg_handed_over) {""",
+     """  if (node->parent && node->desc->usage != 0 && node->desc->tmpl && node->desc->tmpl->result == 3 && ((right->desc->value).type & 0x1f) != 1 &&
+      ((left->desc->value).type & 0x1f) != 1 && old_setting("GEN_OLD_VALUE") & (right->op == IL_CONST ? 2 : 1) &&
+      !(old_setting("GEN_OLD_VALUE") & 4 && node->parent->op == IL_ASSIGN)) {
+    ea *from = left->desc->mem_ea;
+    if (!from || !(from->type & 0x1f)) from = &left->desc->dest;
+    if (!(from->type & 0x1f)) from = left->desc->flags2 & 8 ? &g_ea_pop : &left->desc->value;
+    node->desc->busy_regs = left->desc->busy_regs;
+    node->desc->frame_top = left->desc->frame_top;
+    copy_ea_into(&node->desc->value,from);
+    node->desc->opnd_class = left->desc->opnd_class;
+  }
+LAB_0040dfd7:
+  if (left_reg_handed_over) {"""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
