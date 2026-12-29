@@ -11,6 +11,11 @@ and June 1996 (the last incomplete). They have SHC's manuals, listings and libra
 Also looked at and not it: Cygnus GCC 2.7-96q3 for the Saturn (a GNU compiler; its `.A` libraries are GCC's too), and an SHC
 5.0 Release 31 of November 1998, file for file the one measured below.
 
+SHC's manual for Ver. 2.0 (ADE-702-095, file of January 1995, linked from SaturnSDK's documentation repository) has only `optimize = 0 | 1`:
+no `cpu`, `speed`, `nospeed` or `macsave`. Sega's makefiles use `-cpu=sh2`, `-speed` and `-nospeed`, so the SHC they were written for is newer than that.
+
+SSSDK 12.2 is GCC 12.2 and nothing else.
+
 **A better test than the game alone:** the libraries on the June 1995 disc are SHC's own output, and their source is beside them.
 `SEGA_GFS.LIB` (header date 14 November 1994) has 18126 of its 37635 bytes in the game, in runs of 16 or more; `SEGA_GFS.LIB` of
 February 1996 has 2323 of 39171. So the 1995 one comes from the game's compiler or a near relative. Where the game's GFS is of
@@ -67,7 +72,8 @@ weighted by length. "Same code": the bytes can still differ, where a literal is 
 | and `ASM_OLD_ISSUE=119` | 0.495 | 62 | 31 |
 | the choice of registers, older jumps, each routine compared at its exact address | 0.593 | 160 | 38 |
 | constants at the entry, one peephole pass less, conversions kept, signed masks | 0.631 | 167 | 39 |
-| and seven of the arcade's rules (all of `FIT` in `shcfit.py`) | 0.641 | 170 | 41 |
+| and seven of the arcade's rules | 0.641 | 170 | 41 |
+| and `stc`/`ldc` blocks as they are, copies out of r0 (all of `FIT` in `shcfit.py`) | 0.646 | 181 | 41 |
 
 Part of the third step is better measuring, not a better compiler: literals are now recognised over a whole module.
 
@@ -75,7 +81,7 @@ Part of the third step is better measuring, not a better compiler: literals are 
 being changed into the older one, a rule at a time. Rules of our own are in `shcbuild.py` and off unless asked for.
 
 Done:
-- **The scheduler** (`ASM_READY_WAVES=1`, `ASM_OLD_ISSUE=119`). `shcfit.py order` takes the blocks that have the same instructions as
+- **The scheduler** (`ASM_READY_WAVES=1`, `ASM_OLD_ISSUE=247`). `shcfit.py order` takes the blocks that have the same instructions as
   Sega's: 1274 of 1367 are in the same order. Those looked at come to the scheduler in another order. The rules:
   - at an address divisible by 4 anything may come, at the others no access to memory; so a routine must be compared where the
     library has it, modulo 4. 5.0 wants an access to memory at the first
@@ -84,10 +90,13 @@ Done:
   - a load from the literal pool is an access to memory and stays behind a store. 5.0 has an exception for it
   - the comparison before `bt` or `bf` stays last
   - a block that runs into a label, or ends in `jmp`, is left as it is
+  - so is a block with `stc` or `ldc` in it, as `set_imask` makes (10 more routines, none worse)
 - **The choice of registers** (`GEN_TST_R0`, `GEN_OLD_RANK=9`, `GEN_OLD_LEFT=31`, `GEN_OLD_PICK=7`): a tested value goes to r0; a scratch
   register that holds a known value is as good as an empty one; the left side of `a > b` and `a + b` gets its register first; `*p` of
   a pointer variable is loaded into the register that held the address; the address of a call goes to r3 each time.
 - **Jumps** (`XJUMP_OFF`, `PEP_OLD_JUMP=37`): a jump to a jump stays, and so does `bt L / bra D / nop / L:`. No tails are merged.
+- **Bytes and words at `@(d,rN)`** can be loaded to r0 only. They are copied to another register at once, 5.0 goes on in r0
+  (`GEN_OLD_R0=3`).
 - **Constants kept in a register** (`MDL_OLD_ENTRY=34`) are loaded at the routine's entry, unless all uses are in one block, or the
   routine's first block has them. 5.0 looks for the best place, such as the front of a loop.
 - **Conversions** (`MDL_OLD_CAST=64`): an operation on chars and shorts is done in 32 bits with its `extu` and `exts`; 5.0 makes it

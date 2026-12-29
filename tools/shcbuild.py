@@ -28,7 +28,7 @@ OLD=[
     # address divisible by 4 anything may come, not only an access to memory; 4: the comparison before a conditional
     # branch stays last; 8: after each instruction the search starts again from the first one;
     # 16: a load from the literal pool is an access to memory like any other, and stays behind a store;
-    # 32: a block that runs into a label keeps its order; 64: so does one that ends in jmp
+    # 32: a block that runs into a label keeps its order; 64: so does one that ends in jmp; 128: and one with stc or ldc
     ('shcgen','rank_register_choice',"if (g_last_chosen_reg == reg_id) {","if (g_last_chosen_reg == reg_id && !(old_setting(\"GEN_OLD_RANK\") & 4)) {"),
     ('shcgen','rank_register_choice',"((bit & (int)g_avoid_reg_mask) != 0)) {","((bit & (int)g_avoid_reg_mask) != 0) && !(old_setting(\"GEN_OLD_RANK\") & 8)) {"),
     ('shcasm','can_schedule_pipeline_entry_now',"""  uint uVar1;
@@ -53,6 +53,7 @@ OLD=[
     if (op == OP_JMP) keep = old & 64;
     else if (last < 31 && op != OP_BRA && op != OP_BT && op != OP_BF && op != OP_BSR && op != OP_BT_S && op != OP_BF_S && op != OP_BSRF &&
              op != OP_BRAF && op != OP_JSR && op != OP_RTS && op != OP_RTE && op != OP_TRAPA && op != OP_B_ASM && op != OP_C_JMP) keep = old & 32;
+    if (old & 128) for (k = 0; k <= last; k++) if (g_pipeline_window[k].rec.op == OP_STC || g_pipeline_window[k].rec.op == OP_LDC) keep = 1;
     if (keep) for (k = 0; k < last; k++) add_pipeline_dependency_edge(k, k + 1);
   }
   return;
@@ -145,6 +146,13 @@ static void old_templates(void) {
   }
   flag = node->flag;
 """),
+    # GEN_OLD_R0: a byte or word at @(d,rN) is loaded to r0 only. Where 5.0 then keeps it there, the older one copies it: 1: the right side
+    # of an assignment; 2, 4: right and left side of an operator; 8: a tested value; 16: a conversion
+    ('shcgen','generate_assign_node','          }\n        }\n        node->desc->pref_regs = 1;\n','          }\n        }\n        if (!(old_setting("GEN_OLD_R0") & 1)) node->desc->pref_regs = 1;\n'),
+    ('shcgen','generate_operator_by_template','    iVar5 = operand_access_needs_r0(opnd_ea,right->type);\n','    iVar5 = old_setting("GEN_OLD_R0") & 2 ? 0 : operand_access_needs_r0(opnd_ea,right->type);\n'),
+    ('shcgen','generate_operator_by_template','  bVar8 = iVar5 != 0;\n','  bVar8 = iVar5 != 0 && !(old_setting("GEN_OLD_R0") & 4);\n'),
+    ('shcgen','assign_condition_value_registers','      result = operand_access_needs_r0(value_ea,node->type);\n','      result = old_setting("GEN_OLD_R0") & 8 ? 0 : operand_access_needs_r0(value_ea,node->type);\n'),
+    ('shcgen','prepare_cast_node','(iVar2 = operand_access_needs_r0(operand,child_node->type), iVar2 != 0)','(iVar2 = old_setting("GEN_OLD_R0") & 16 ? 0 : operand_access_needs_r0(operand,child_node->type), iVar2 != 0)'),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
