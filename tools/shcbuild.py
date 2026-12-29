@@ -116,10 +116,39 @@ static void old_templates(void) {
     ('shcasm','resolve_next_pending_layout_record',"             (g_layout_symbol_pass1 <= g_layout_symbol_pass0))) {\n","             (g_layout_symbol_pass1 <= g_layout_symbol_pass0))) {\n        g_layout_shrink_pass1 = g_layout_shrink_pass1 - gap_before(g_layout_symbol_pass1,g_layout_shrink_pass1);\n"),
     ('shcasm','resolve_next_pending_layout_record',"      else {\n        g_layout_symbol_pass1->value =","      else {\n        g_layout_shrink_pass1 = g_layout_shrink_pass1 - gap_before(g_layout_symbol_pass1,g_layout_shrink_pass1);\n        g_layout_symbol_pass1->value ="),
     ('shcpep','delete_branch_to_next_label',"      if (*(short *)&label_rec->ea1 == dest_labno) {","      if (*(short *)&label_rec->ea1 == dest_labno && !(op == OP_JUMP && old_setting(\"PEP_OLD_JUMP\") & 32) && !(op == OP_RETURN && old_setting(\"PEP_OLD_JUMP\") & 64)) {"),
+    # MDL_OLD_ENTRY: a constant kept in a register is loaded at the routine's entry, unless one block outside loops has all its uses
+    ('shcmdl','choose_const_dominator',"  dom = (bblock *)use[1];\n","  if (old_setting(\"MDL_OLD_ENTRY\") & 1) return;\n  dom = (bblock *)use[1];\n"),
+    ('shcmdl','choose_const_dominator',"    if (lp != (loop *)0x0) {\n","    if (lp != (loop *)0x0) {\n      if (old_setting(\"MDL_OLD_ENTRY\") & 2) return;\n"),
+    ('shcmdl','choose_const_dominator',"    *(undefined2 *)((int)reg->chain + 2) = 1;\n","    if (old_setting(\"MDL_OLD_ENTRY\") >> 4 && dom->number > old_setting(\"MDL_OLD_ENTRY\") >> 4) return;\n    *(undefined2 *)((int)reg->chain + 2) = 1;\n"),
+    # PEP_OLD_EXT, what isn't done: 1: a second extension dropped; 2: an extension before a narrow store dropped; 4: post-increments put off
+    ('shcpep','delete_redundant_extensions','\n  \n  blocked = false;\n','\n  \n  if (old_setting("PEP_OLD_EXT") & 1) return 0;\n  blocked = false;\n'),
+    ('shcpep','delete_extensions_before_narrow_stores','\n  \n  call_mode = 0;\n','\n  \n  if (old_setting("PEP_OLD_EXT") & 2) return 0;\n  call_mode = 0;\n'),
+    ('shcpep','defer_post_increments','\n  \n  do {\n','\n  \n  if (old_setting("PEP_OLD_EXT") & 4) return 0;\n  do {\n'),
+    # MDL_OLD_CAST, what isn't done: 1: operations made narrower; 2: the same for x op= y; 4: bit tests on chars; 8: conversions simplified
+    ('shcmdl','narrow_expression_size',"  op = node->op;\n  if (((((((char)op < ' ') || ((op & IL_NON_F0) == IL_CALL)) || ('g' < (char)op)) ||\n",'  if (old_setting("MDL_OLD_CAST") & 1) return node;\n  op = node->op;\n  if (((((((char)op < \' \') || ((op & IL_NON_F0) == IL_CALL)) || (\'g\' < (char)op)) ||\n'),
+    ('shcmdl','narrow_compound_assignment','  node_type = node->type;\n','  if (old_setting("MDL_OLD_CAST") & 2) return node;\n  node_type = node->type;\n'),
+    ('shcmdl','narrow_bit_test_to_char','  parent = left->parent;\n','  if (old_setting("MDL_OLD_CAST") & 4) return left->parent;\n  parent = left->parent;\n'),
+    ('shcmdl','simplify_cast','  parent = node->parent;\n','  if (old_setting("MDL_OLD_CAST") & 8) return node;\n  parent = node->parent;\n'),
+    # 16: x op= y with a converted y; 32: comparisons; 64: the other operations; 128 a conversion to the type it has; 256 int and long; 512 one conversion after another
+    ('shcmdl','narrow_expression_size',"    kind = classify_size_conversion(node->type,operand->type,operand->child->type);\n","    if (old_setting(\"MDL_OLD_CAST\") & 16) return node;\n    kind = classify_size_conversion(node->type,operand->type,operand->child->type);\n"),
+    ('shcmdl','narrow_expression_size',"  else if ((op & IL_NON_F8) == IL_EQ) {\n","  else if ((op & IL_NON_F8) == IL_EQ) {\n    if (old_setting(\"MDL_OLD_CAST\") & 32) return node;\n"),
+    ('shcmdl','narrow_expression_size',"    kind = classify_size_conversion(bVar4,op_type,wide_type);\n","    if (old_setting(\"MDL_OLD_CAST\") & 64) return node;\n    kind = classify_size_conversion(bVar4,op_type,wide_type);\n"),
+    ('shcmdl','simplify_cast',"  if (new_type == inner_type) {\n","  if (new_type == inner_type && !(old_setting(\"MDL_OLD_CAST\") & 128)) {\n"),
+    ('shcmdl','simplify_cast',"    if (iVar1 == inner_unsigned) {\n","    if (iVar1 == inner_unsigned && !(old_setting(\"MDL_OLD_CAST\") & 256)) {\n"),
+    ('shcmdl','simplify_cast',"  if ((iVar1 == 0) && (parent->op == IL_CAST)) {\n","  if ((iVar1 == 0) && (parent->op == IL_CAST) && !(old_setting(\"MDL_OLD_CAST\") & 512)) {\n"),
+    # MDL_OLD_MASK: the front end makes the constant of `x &= ~0x26` x's type, H'FFD9; back to the int it was, so that mov #-39 does.
+    # 1: x of 16 bits; 2: of 8 bits. (A constant that fits as it is written, 0xffd9, comes here as an int.)
+    ('shcmdl','opt_exp',"  flag = node->flag;\n","""  if ((node->op & IL_NON_F0) == IL_A_ADD && node->op != IL_ASSIGN && node->child && node->child->next && node->child->next->op == IL_CONST) {
+    il_node *c = node->child->next;
+    if (c->type == 0xc && (old_setting("MDL_OLD_MASK") & 1) && (c->val & 0x8000)) { c->type = 0x10; c->val |= 0xffff0000; }
+    if (c->type == 4 && (old_setting("MDL_OLD_MASK") & 2) && (c->val & 0x80)) { c->type = 0x10; c->val |= 0xffffff00; }
+  }
+  flag = node->flag;
+"""),
 ]
-OLDC="""#include <stdlib.h>
-static int old_setting(const char *n) { const char *v = getenv(n); return v ? atoi(v) : 0; }
-"""
+# in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
+OLDC='int old_setting(const char *);\n'
+OLDF='#include <stdlib.h>\nint old_setting(const char *n) { const char *v = getenv(n); return v ? atoi(v) : 0; }\n'
 
 
 def build(st):
@@ -138,11 +167,12 @@ def build(st):
                 f.write_text(t.replace('#include <setjmp.h>','#include <setjmp.h>\n#undef setjmp\n#undef longjmp\nint our_setjmp(void *) __attribute__((returns_twice)); void our_longjmp(void *,int) __attribute__((noreturn));\n#define setjmp(b) our_setjmp(b)\n#define longjmp(b,v) our_longjmp(b,v)'),encoding='latin1')
         (D/'src/_setjmp.c').write_text('''__asm__(".text\\n.globl _our_setjmp\\n_our_setjmp:\\n movl 4(%esp),%eax\\n movl %ebx,(%eax)\\n movl %esi,4(%eax)\\n movl %edi,8(%eax)\\n movl %ebp,12(%eax)\\n leal 4(%esp),%ecx\\n movl %ecx,16(%eax)\\n movl (%esp),%ecx\\n movl %ecx,20(%eax)\\n xorl %eax,%eax\\n ret\\n"
 ".globl _our_longjmp\\n_our_longjmp:\\n movl 4(%esp),%edx\\n movl 8(%esp),%eax\\n testl %eax,%eax\\n jne 1f\\n incl %eax\\n1: movl (%edx),%ebx\\n movl 4(%edx),%esi\\n movl 8(%edx),%edi\\n movl 12(%edx),%ebp\\n movl 16(%edx),%esp\\n jmp *20(%edx)\\n");\n''')
+    (D/'src/_oldsetting.c').write_text(OLDF)
     for stage,name,a,b in OLD:
         if stage!=st: continue
         f,=D.glob('src/*_%s.c'%name); t=f.read_text(encoding='latin1'); assert t.count(a)==1,(name,a)
         t=t.replace(a,b)
-        if 'old_setting(const' not in t: i=t.index('\n',t.rindex('\n#include')+1); t=t[:i]+'\n'+OLDC+t[i:]
+        if OLDC not in t: i=t.index('\n',t.rindex('\n#include')+1); t=t[:i]+'\n'+OLDC+t[i:]
         f.write_text(t,encoding='latin1')
     def cc(f):
         renamed=[]
@@ -190,5 +220,8 @@ def build(st):
 if __name__=='__main__':
     if len(sys.argv)<3: sys.exit(__doc__)
     CLONE,OUT=Path(sys.argv[1]).resolve(),Path(sys.argv[2]).resolve(); R=CLONE/'rebuild'; W=OUT/'work'
-    shutil.copytree(CLONE/'extracted/bin',OUT/'bin',dirs_exist_ok=True)
-    sys.exit(not all([build(s) for s in (sys.argv[3:] or ('shcmdl','shcgen','shcpep','shcasm'))]))
+    stages=sys.argv[3:] or ['shcmdl','shcgen','shcpep','shcasm']; (OUT/'bin').mkdir(parents=True,exist_ok=True)
+    for s in stages: (OUT/'bin'/(s+'.exe')).unlink(missing_ok=True)     # a build that fails leaves none, not Hitachi's
+    for f in (CLONE/'extracted/bin').iterdir():      # what isn't built here; stages built earlier stay
+        if f.is_file() and f.stem.lower() not in stages and not (OUT/'bin'/f.name).exists(): shutil.copy2(f,OUT/'bin')
+    sys.exit(not all([build(s) for s in stages]))

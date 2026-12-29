@@ -42,8 +42,8 @@ part of `1ST_READ.PRG`, `0603333C` to about `06039340`, byte for byte: `tools/sh
 ## The rebuilt compiler
 `gibletto/shc-5r26-decomp-sf3` has four stages of 5.0 Release 26 in C, with settings for what an arcade game's own compiler
 did differently. `tools/shcbuild.py` builds them with MinGW, out of a clone that is only read (no licence was seen in it, so
-none of it is here). With the settings off its output is Release 26's: 62 of that project's 63 parity cases are the same, and the
-odd one is a hang of `wibo`, in another case each time and also with Hitachi's own programs.
+none of it is here). With our settings off its output is Release 26's: all 63 of that project's parity cases are the same, and
+all 62 with the project's own rules on.
 
 `tools/shcfit.py` compiles every file of SBL's source that has a module in the libraries of the June 1995 disc, 509 routines, with
 the options of Sega's makefiles (`-speed`, `-nospeed`, or neither: `-nospeed` then), and compares each with Sega's. Likeness is
@@ -53,13 +53,18 @@ weighted by length. "Same code": the bytes can still differ, where a literal is 
 |---|---|---|---|
 | `ASM_READY_WAVES`, `SWITCH_ARCADE_BRANCH`, `GEN_TST_R0`, `GEN_OLD_RANK` | 0.470 | 45 | 30 |
 | and `ASM_OLD_ISSUE=119` | 0.495 | 62 | 31 |
+| the choice of registers, older jumps, each routine compared at its exact address | 0.593 | 160 | 38 |
+| constants at the entry, one peephole pass less, conversions kept, signed masks | 0.631 | 167 | 39 |
+| and seven of the arcade's rules (all of `FIT` in `shcfit.py`) | 0.641 | 170 | 41 |
+
+Part of the third step is better measuring, not a better compiler: literals are now recognised over a whole module.
 
 **5.0 can't match the game with its own settings alone.** But the difference is made of rules that repeat, so the rebuilt compiler is
 being changed into the older one, a rule at a time. Rules of our own are in `shcbuild.py` and off unless asked for.
 
 Done:
 - **The scheduler** (`ASM_READY_WAVES=1`, `ASM_OLD_ISSUE=119`). `shcfit.py order` takes the blocks that have the same instructions as
-  Sega's: 564 of 596 are in the same order, 423 before. The other 32 were not all looked at; several come to the scheduler in another order. The rules:
+  Sega's: 1274 of 1367 are in the same order. Those looked at come to the scheduler in another order. The rules:
   - at an address divisible by 4 anything may come, at the others no access to memory; so a routine must be compared where the
     library has it, modulo 4. 5.0 wants an access to memory at the first
   - what an instruction sets free waits for the next round
@@ -67,17 +72,27 @@ Done:
   - a load from the literal pool is an access to memory and stays behind a store. 5.0 has an exception for it
   - the comparison before `bt` or `bf` stays last
   - a block that runs into a label, or ends in `jmp`, is left as it is
-- A tested value goes to r0 (`GEN_TST_R0`), and a scratch register that holds a known value is as good as an empty one (`GEN_OLD_RANK`).
+- **The choice of registers** (`GEN_TST_R0`, `GEN_OLD_RANK=9`, `GEN_OLD_LEFT=31`, `GEN_OLD_PICK=7`): a tested value goes to r0; a scratch
+  register that holds a known value is as good as an empty one; the left side of `a > b` and `a + b` gets its register first; `*p` of
+  a pointer variable is loaded into the register that held the address; the address of a call goes to r3 each time.
+- **Jumps** (`XJUMP_OFF`, `PEP_OLD_JUMP=37`): a jump to a jump stays, and so does `bt L / bra D / nop / L:`. No tails are merged.
+- **Constants kept in a register** (`MDL_OLD_ENTRY=34`) are loaded at the routine's entry, unless all uses are in one block, or the
+  routine's first block has them. 5.0 looks for the best place, such as the front of a loop.
+- **Conversions** (`MDL_OLD_CAST=64`): an operation on chars and shorts is done in 32 bits with its `extu` and `exts`; 5.0 makes it
+  narrower. `x op= y` is made narrower by both.
+- `x &= ~0x26` with a 16-bit x is `mov #-39`, 5.0 loads H'0000FFD9 (`MDL_OLD_MASK=3`).
+- One pass of the peephole stage didn't exist yet, the one that puts a copy into the operation after it (`PEP_SKIP=8`).
+- Of the arcade's rules: `MDL_LOOP_INV=3`, `GEN_MEM_INDEX=1`, `MDL_ARG_CONST=3`, `PEP_AUTOINC=1`, `GEN_R0VAR=1`, `MDL_TEST_REPLACE=1`, `MDL_MASK_AND=1`.
+  Together they give 0.010; the last four little each, so they are less sure.
 
 Still to do, each seen in several routines:
-- `a > b` and `a + b`: the game fills the register of the left side first, 5.0 the right one's
-- `*p` of a pointer variable is loaded into the register that held its address (`mov.l @r3,r3`)
-- two calls one after the other: the second one's address goes to r3 again, 5.0 takes r2
+- `x |= 32` on a field out of reach: `mov.w @(r0,r14),r0 / or #32,r0 / mov #56,r1 / add r14,r1 / mov.w r0,@r1`; 5.0 takes r2 and r3
+- a complicated argument is computed before the simple ones
+- `if (x == 0)` with a 16-bit x keeps its `extu.w`, and an argument of 16 bits is converted again
+- a slot is filled from fewer places
 - a call to a routine far away in the same file is `mov.l X,r3 / jsr @r3`, 5.0 has `bsr`
 - a loop computes `table[i]` afresh each time, 5.0 keeps a pointer that it steps
 - a store to a bit field calls `_bfslu`
 - `&table[i]`: each part is scaled by itself (`shll2 r0`, `shll2 r3`, `shll r3`, `add`), 5.0 adds first and scales the sum
-- `if (a & b)` with two variables: `and`, `tst`; `GEN_AND_TEST` is meant for this
-- `bt L / bra D / nop / L:` is also kept at `return`, `break` and the end of a loop
 - `switch`: the comparisons stand behind the cases, 5.0 has them in front
 - returns that share an exit jump to it, 5.0 copies the exit
