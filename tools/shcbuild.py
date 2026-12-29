@@ -350,6 +350,24 @@ static void old_templates(void) {
      """  g_var_gpr_mask = saved_var_gpr_mask;
   OLD_CHAIN(1)
 """),
+    # PEP_OLD_THREAD: a branch to a block that only jumps on isn't sent on when that jump 1: leaves a loop, 2: goes back to its top
+    ("shcpep", "simplify_flow_block",
+     """!pep_no_thread_here((int *)block, (int *)pfVar1) &&""",
+     """!pep_no_thread_here((int *)block, (int *)pfVar1) && !jump_crosses_loop(block, pfVar1) &&"""),
+    ("shcpep", "simplify_flow_block",
+     """char __cdecl simplify_flow_block(flow_block *block)""",
+     """static int comes_before(flow_block *a, flow_block *b) { for (; a; a = a->next) if (a == b) return 1; return 0; }
+static int jump_crosses_loop(flow_block *from, flow_block *to)
+{
+  int rule = old_setting("PEP_OLD_THREAD"); flow_block *b;
+  if (!rule) return 0;
+  if (comes_before(to, from)) return rule & 2;
+  b = to->prev;    /* what follows a loop follows its jump back */
+  if (!(rule & 1) || !b || !b->target || !comes_before(b->target, from)) return 0;
+  while (b->prev && b->code && !b->code->labno) b = b->prev;
+  return !b->prev || !(b->prev->flags & 1);    /* a switch's comparisons jump back too, but no case runs into them */
+}
+char __cdecl simplify_flow_block(flow_block *block)"""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
