@@ -17,6 +17,12 @@ February 1996 has 2323 of 39171. So the 1995 one comes from the game's compiler 
 another version than the source, the library can still agree with it. `SEGA_CDC.LIB` and `SEGA_DMA.LIB` are alike in this.
 `tools/sysrof.py` reads these files (Hitachi's SYSROF format).
 
+## What was never C
+`tools/handmade.py` finds routines written in assembly, by instructions and operands that SHC doesn't write from C (the idea is from
+`reshaped/shckit`). On Sega's libraries of 1995, where the source tells: no sign in 590 routines from C, and one in 17 of 33 from
+assembly. So a sign can be trusted, and its absence says nothing. In the game 40 routines have one, 34 of them in `1ST_READ.PRG`: most of
+all `06024D10` to `06024F45`, fixed-point arithmetic. They stay assembly.
+
 ## How far 5.x is from it
 SBL's source is on the June 1995 disc and its object code is in the game, so the two can be compared without guessing at C.
 Sega's makefiles give the options: `/CP=76 /OP=1 /SP` (SH-2, optimised, for speed).
