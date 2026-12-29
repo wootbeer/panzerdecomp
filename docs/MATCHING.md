@@ -56,6 +56,20 @@ Nearly all of the others have the right instructions and differ in the register 
 
 How the C of the game was written, and what it showed about its compiler: `docs/RULES.md` there. The settings are the profile `panzer`.
 
+## The weapons
+
+`src/round1/weapon.c` is the dragon's shots and its homing laser, 25 routines and 7,900 instructions. All of it is in C; **4 routines have the
+game's code** (2 of them the constants too), the others are 0.78 to 0.99 like it, most of them different in the choice of registers. DragonRay, the
+biggest (1,912 instructions), is at 0.92.
+
+The same file is in twelve programs. In `round0`, `1`, `2`, `3`, `5`, `8` and `10` all 25 have the same instructions; in `title`,
+the three demos and `round4` the three plain shots (`DragonShot`, `dragonShot2`, `DragonShot3`) are a little different.
+
+What it showed:
+- DragonRay isn't optimised at all: a routine that big was too much for the compiler, and it gave up.
+- `seen[2][3]` in the lasers with only the second point used, and three unused numbers in the shots: left from copying one routine to make the next.
+- Sums come in two forms: `a += b`, and `a = b + a` with the scrolling first.
+
 ## What the Xbox shows
 
 The game is also on the Xbox, on the disc of Panzer Dragoon Orta (`PD1.xbe`), made from the PC's version of the same source. It was compiled
