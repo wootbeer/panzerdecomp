@@ -6,6 +6,8 @@ For naming routines, so that they are called what Sega called things. Sources, a
   The scan has no pages for the bosses, for episode 5's place or for the last episode. English is ours.
   In code they are written small, as in Bulk Slash: `fly_stinger`.
 - The text in the programs.
+- The PlayStation 2 version (Sega Ages 2500, `SLPM_627.18`): 24 routine names, the programmers' own. See below.
+- The PC version's manual and help: Homing Laser, Radar, Energy Bar, Drive Mode, Shoot Mode, Sky Rider, Dark Dragon, Burrower.
 
 ## Episodes
 | Program | Episode | Place |
@@ -84,3 +86,16 @@ All 14 of `hidden_codes`, entered on the title's menu. The buttons are from the 
 | 11 | up Y right Y down Y left Y up Z X | the same, French |
 | 12 | up Z right Z down Z left Z up X Y | the same, Spanish |
 | 13 | up right down left up Z X Y up left down right up | the same, Italian |
+
+## The programmers' own names
+The PlayStation 2 version has no symbol table left, but the file of the dragon's weapons kept a debugging call at the start of
+each routine, which passes the routine's name to a routine that does nothing. It is there eight times, once for each round,
+with 24 names: `DragonShot`, `DragonRay`, `lockon_cancel`, `shot_lock_target`, `make_target_data`... The Saturn has the same file
+in the same order in twelve of its programs, and the names are now on it there (`decomp/symbols.txt`, `[round1]`).
+
+What they say of how Sega named things:
+- What the player does is written `DragonShot`; its helpers `lockon_hit`, `shot_lock_disp`.
+- `disp` draws, `_2` and `_3` are versions of the same thing, `mir` is a shot sent back (a mirror; our reading).
+- `Shot` is the gun, `Ray` the homing laser.
+
+It also prints `DragonInit` and `collisionInitForNext`; which Saturn routines those are is not known yet.

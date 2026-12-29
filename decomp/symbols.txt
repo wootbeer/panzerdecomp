@@ -924,3 +924,44 @@
 06024AB2 shade_of
 06024B6C shade_colour
 0601D34A draw_0601D34A
+
+# The dragon's shots and its homing laser: one file, compiled into every program with a dragon in it.
+# These are the programmers' own names. The PlayStation 2 version (Sega Ages 2500, SLPM-62718) has the same file in the
+# same order, and each routine in it still holds its name; matched by order, by who calls whom and by field offsets.
+[round1]
+060A3444 DragonShot
+060A3734 DragonShot2            ; starts a dragonShot2 each turn, 9 times
+060A3764 dragonShot2            ; the small d is theirs
+060A3A8C DragonShot3
+060A3D5C DragonRay
+060A4DF4 DragonRay2
+060A51CC DragonRay3
+060A56B4 lockon_lock            ; the only one here with no name in the PS2's: ours, after lockon_lock_2
+060A59B6 lockon_lock_2
+060A5D2C lockon_cancel
+060A6046 lockon_cancel_2
+060A639E lockon_cancel_3
+060A66F6 lockon_hit
+060A6710 lockon_mir
+060A6754 shot_lock_target
+060A69A8 shot_lock_mark
+060A6A68 shot_lock_disp
+060A6C5E shot_lock_disp_2
+060A6E98 shot_lock_disp_1
+060A70B4 shot_normal_disp
+060A71AE shot_normal_disp_2
+060A7328 shot_normal_disp_3
+060A7480 shot_lock0_disp
+060A75F4 shot_lock0_disp_2
+060A7768 make_target_data
+# Slightly different in these two (and the demos): by their place in the same order, and by which shot_normal_disp they call
+[round4]
+060A3804 DragonShot
+060A3E64 DragonShot3
+[title]
+06090628 DragonShot
+06090894 DragonShot2
+060908D8 dragonShot2
+06090B70 DragonShot3
+06090DCC DragonRay
+060944EC shot_lock0_disp

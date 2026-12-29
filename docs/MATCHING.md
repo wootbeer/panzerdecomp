@@ -65,6 +65,11 @@ its test behind. So it shows how the C was written, which is what's left to gues
 shows one. You supply `PD1.xbe`. What it told first: reading the place out of a matrix, setting a picture and entering a command to be sorted
 are macros, with local pointers of their own; and `draw_0601D34A` has a local variable that nothing uses. What draws models differs there.
 
+## The other versions
+- PC (Windows 95, 1996): optimised, no names. A program for each round, so it can tell which round a routine of the Xbox's is from:
+  its R0 to R5 are ours, R6 is `round8`, R7 probably `round10`.
+- PlayStation 2 (Sega Ages 2500): the rounds' code follows ours closely, with the same field offsets, and keeps 24 names (docs/NAMES.md).
+
 ## What was never C
 `tools/handmade.py` finds routines written in assembly, by instructions and operands that SHC doesn't write from C (the idea is from
 `reshaped/shckit`). On Sega's libraries of 1995, where the source tells: no sign in 590 routines from C, and one in 17 of 33 from
