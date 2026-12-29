@@ -289,6 +289,25 @@ static void old_templates(void) {
     ("shcasm", "load_pipeline_window", """(OP_FLABEL < cur_rec.op)) && (n_entries < 0x20)""", """(OP_FLABEL < cur_rec.op)) && (n_entries < window)"""),
     ("shcasm", "load_pipeline_window", """(0x1f < n_entries)""", """(window - 1 < n_entries)"""),
     ("shcasm", "load_pipeline_window", """if ((n_entries < 0x20) && (cur_rec.op == OP_C_JMP))""", """if ((n_entries < window) && (cur_rec.op == OP_C_JMP))"""),
+    # MDL_OLD_ENDLESS=1: for(;;) and while(1) become do while(1), so that nothing jumps to a test that isn't there
+    ("shcmdl", "convert_for_loops_to_do",
+     """    if (((lp->repet != 0) || ((lp->flag & 0x8000) != 0)) && ((lp->flag & 0x1000) == 0)) {""",
+     """    if (old_setting("MDL_OLD_ENDLESS") & 1 && (lp->node->op == IL_FOR || lp->node->op == IL_WHILE)) {
+      il_node *test = lp->node->child->next;
+      if (lp->node->op == IL_FOR) test = test->next->next;
+      if (test && (test->op == IL_NULL || test->op == IL_CONST && test->val != 0)) {
+        if (lp->node->op == IL_FOR) {
+          delete_operand(lp->node,3);
+          delete_operand(lp->node,1);
+          test = lp->node->child->next;
+        }
+        if (test->op == IL_NULL) { test->op = IL_CONST; test->type = '\\x10'; test->val = 1; test->nodes = '\\x01'; }
+        lp->node->op = IL_DO;
+        lp->flag = lp->flag | 0x400;
+        return;
+      }
+    }
+    if (((lp->repet != 0) || ((lp->flag & 0x8000) != 0)) && ((lp->flag & 0x1000) == 0)) {"""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
