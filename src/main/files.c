@@ -52,9 +52,9 @@ void init_files(void)
     int n;
 
     ram_06086D88 = 0x24020000;
-    directory.type = 1;
-    directory.count = 100;
-    directory.entries = directory_entries;
+    (&directory)->type = 1;
+    (&directory)->count = 100;
+    (&directory)->entries = directory_entries;
     GFS_Init(8, file_work, &directory);
     PCM_Init();
     f->state = 0;
@@ -78,20 +78,19 @@ void load_file(char *name, void *to)
     int id;
     void *f;
     char before;
+    Files *q = &files;
 
-    if (files.state == 2) before = 2;
+    if (q->state == 2) before = 2;
     else before = 0;
-    files.state = 1;
+    q->state = 1;
     if ((id = GFS_NameToId(name)) < 0) FAIL();
     if ((f = GFS_Open(id)) == 0) FAIL();
     GFS_SetTmode(f, 1);
     GFS_GetFileSize(f, &size, &count, &last);
-    all = count - 1;
-    all *= size;
-    all += last;
+    all = (count - 1) * size + last;
     if (GFS_Fread(f, count, to, all) != all) FAIL();
     GFS_Close(f);
-    files.state = before;
+    q->state = before;
 }
 
 int queue_file(char *name, void *to)
