@@ -489,11 +489,12 @@ LAB_0040dfd7:
      """  local_4 = (uint)sVar1;""",
      """  local_4 = (uint)sVar1;
   if (old_setting("PEP_OLD_POOL")) {
-    if (op == OP_ENTER) local_4 += pool_size("PEP_POOL_ENTER", 70);
-    if (op == OP_EXIT) local_4 += pool_size("PEP_POOL_EXIT", 44);
-    if (op == OP_RETURN) local_4 += pool_size("PEP_POOL_RETURN", 18);
-    if (op == OP_CALL) local_4 += pool_size("PEP_POOL_CALL", 4);
-    if (op == OP_MOV_LOC) local_4 += pool_size("PEP_POOL_LOCAL", 2);
+    if (op == OP_ENTER) local_4 += pool_size("PEP_POOL_ENTER", 54);
+    if (op == OP_EXIT) local_4 += pool_size("PEP_POOL_EXIT", 49);
+    if (op == OP_RETURN) local_4 = pool_size("PEP_POOL_RETURN", 26) - (count_saved_registers((short)g_current_aux_index) < 2 ? 0 : 4);
+    if (op == OP_MOV_LOC) local_4 += pool_size("PEP_POOL_LOCAL", 6);
+    if (op == OP_MOVA_LC) local_4 += pool_size("PEP_POOL_LOCADR", 2);
+    if (op == OP_MOVI) local_4 += local_4 ? pool_size("PEP_POOL_MOVI", 1) : pool_size("PEP_POOL_FOLDED", 1);
   }"""),
     ("shcpep", "decide_literal_pool_placement",
      """(iVar2 = PEPK(LIM_L, 0x3fc), g_pool_segment""",
@@ -508,6 +509,13 @@ LAB_0040dfd7:
 
 uint __cdecl decide_literal_pool_placement(psd *rec,FILE *lit_out)
 """),
+    # and no constant is shared: each counts its bytes again, wherever it is used
+    ("shcpep", "find_pool_literal",
+     """  found = 0;
+  hash = value;""",
+     """  if (old_setting("PEP_OLD_POOL") & 2) return 0;
+  found = 0;
+  hash = value;"""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
