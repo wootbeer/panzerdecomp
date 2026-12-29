@@ -27,8 +27,8 @@ MDL_CAST_MUL MDL_MUL_CONST GEN_MEM_INDEX GEN_R0VAR PEP_RET_R0 PEP_RETURN_EXIT MD
 GEN_JUMP_TEMP MDL_TEST_REPLACE MDL_MUL_ONE MDL_TEMP_EXPR GEN_CHAIN_SCRATCH_R0 GEN_NARROW_CONST GEN_OR_INDEX_EARLY PEP_CASE_WORD
 PEP_RET_MAC GEN_NARROW_NORMALIZE GEN_RIGHT_FIRST_DROP GEN_STORE_INDEX GEN_COND_PREF""".split()
 FIT={r:'0' for r in RULES}
-FIT.update(ASM_READY_WAVES='1',SWITCH_ARCADE_BRANCH='1',GEN_TST_R0='1',GEN_OLD_RANK='9',GEN_OLD_LEFT='31',GEN_OLD_PICK='7',ASM_OLD_ISSUE='247',GEN_AND_TEST='1',XJUMP_OFF='1',PEP_OLD_JUMP='37',SWITCH_ARCADE_JUMP='2',MDL_OLD_ENTRY='34',PEP_SKIP='8',MDL_OLD_CAST='64',MDL_OLD_MASK='3',
-    MDL_LOOP_INV='3',GEN_MEM_INDEX='1',MDL_ARG_CONST='3',PEP_AUTOINC='1',GEN_R0VAR='1',MDL_TEST_REPLACE='1',MDL_MASK_AND='1',GEN_OLD_R0='3')
+FIT.update(ASM_READY_WAVES='1',SWITCH_ARCADE_BRANCH='1',GEN_TST_R0='1',GEN_OLD_RANK='9',GEN_OLD_LEFT='31',GEN_OLD_PICK='7',ASM_OLD_ISSUE='247',GEN_AND_TEST='1',XJUMP_OFF='1',PEP_OLD_JUMP='37',SWITCH_ARCADE_JUMP='2',MDL_OLD_ENTRY='34',PEP_SKIP='12',MDL_OLD_CAST='64',MDL_OLD_MASK='3',
+    MDL_LOOP_INV='3',GEN_MEM_INDEX='1',MDL_ARG_CONST='3',PEP_AUTOINC='1',GEN_R0VAR='1',MDL_TEST_REPLACE='1',MDL_MASK_AND='1',GEN_OLD_R0='3',ASM_SPECREG='1',MDL_OLD_IMM='2',PEP_OLD_SLOT='1',PEP_OLD_CONST='3')
 SHOW=''
 
 
@@ -104,7 +104,7 @@ def compile_(folder,name,env,opts,pads):
     d=W+'/src/'+folder; key=hashlib.md5(repr((compiler(),folder,name,sorted((k,v) for k,v in env.items() if v!='0'),opts,sorted(pads.items()),open(d+'/'+name+'.c','rb').read())).encode()).hexdigest()
     keep=W+'/keep/'+key[:2]+'/'+key
     if os.path.exists(keep): return open(keep,encoding='latin1').read()
-    t=W+'/run/'+key; e=dict(os.environ,SHC_LIB=T.SHC,SHC_TMP=t,TMP=t,SHC_ALIGN_FILE='pads',**env); why=''
+    t=W+'/run/%s.%d'%(key,os.getpid()); e=dict(os.environ,SHC_LIB=T.SHC,SHC_TMP=t,TMP=t,SHC_ALIGN_FILE='pads',**env); why=''
     for turn in range(8):               # wibo hangs now and then
         shutil.rmtree(t,ignore_errors=True); os.makedirs(t)
         for h in os.listdir(d):

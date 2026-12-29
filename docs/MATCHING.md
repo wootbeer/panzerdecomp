@@ -82,7 +82,8 @@ weighted by length. "Same code": the bytes can still differ, where a literal is 
 | the choice of registers, older jumps, each routine compared at its exact address | 0.593 | 160 | 38 |
 | constants at the entry, one peephole pass less, conversions kept, signed masks | 0.631 | 167 | 39 |
 | and seven of the arcade's rules | 0.641 | 170 | 41 |
-| and `stc`/`ldc` blocks as they are, copies out of r0 (all of `FIT` in `shcfit.py`) | 0.646 | 181 | 41 |
+| and `stc`/`ldc` blocks as they are, copies out of r0 | 0.646 | 181 | 41 |
+| and masks in registers, slots not filled from behind the `if`, constants before r0 (all of `FIT` in `shcfit.py`) | 0.653 | 186 | 44 |
 
 Part of the third step is better measuring, not a better compiler: literals are now recognised over a whole module.
 
@@ -111,7 +112,16 @@ Done:
 - **Conversions** (`MDL_OLD_CAST=64`): an operation on chars and shorts is done in 32 bits with its `extu` and `exts`; 5.0 makes it
   narrower. `x op= y` is made narrower by both.
 - `x &= ~0x26` with a 16-bit x is `mov #-39`, 5.0 loads H'0000FFD9 (`MDL_OLD_MASK=3`).
-- One pass of the peephole stage didn't exist yet, the one that puts a copy into the operation after it (`PEP_SKIP=8`).
+- **Masks** (`MDL_OLD_IMM=2`): in `(x & 4) == 4` the 4 is used twice and gets a register (`mov #4,r7 / and r7,r3 / cmp/eq r7,r3`). 5.0
+  takes the second one for an immediate that costs nothing (`and #4,r0 / cmp/eq #4,r0`). The game has 30 of the first kind and 3 of
+  the second, as the atolm project (Panzer Dragoon Saga) counted before us. DMA: 0.733 to 0.881 with this rule alone.
+- **Slots** (`PEP_OLD_SLOT=1`): nothing from behind the `if` is put into the slot of its `bt.s` or `bf.s`.
+- `x &= c` and `x |= c` on a field out of reach load the constant first and then the r0 of `@(r0,rN)` (`PEP_OLD_CONST=3`): 27 of 28 in
+  Sega's libraries.
+- Two passes of the peephole stage didn't exist yet: the one that puts a copy into the operation after it, and the one that loads what
+  is compared into r0 (`PEP_SKIP=12`; the second makes little difference, so it is less sure).
+- `ASM_SPECREG=1` isn't a difference of the old compiler but the way around a bug in 5.0 Release 26, Hitachi's own program included: it
+  can read the result of a multiplication (`sts macl,r0`) before the `mul.l`. The game never does.
 - Of the arcade's rules: `MDL_LOOP_INV=3`, `GEN_MEM_INDEX=1`, `MDL_ARG_CONST=3`, `PEP_AUTOINC=1`, `GEN_R0VAR=1`, `MDL_TEST_REPLACE=1`, `MDL_MASK_AND=1`.
   Together they give 0.010; the last four little each, so they are less sure.
 
@@ -119,10 +129,23 @@ Still to do, each seen in several routines:
 - `x |= 32` on a field out of reach: `mov.w @(r0,r14),r0 / or #32,r0 / mov #56,r1 / add r14,r1 / mov.w r0,@r1`; 5.0 takes r2 and r3
 - a complicated argument is computed before the simple ones
 - `if (x == 0)` with a 16-bit x keeps its `extu.w`, and an argument of 16 bits is converted again
-- a slot is filled from fewer places
+- a slot is filled from fewer places still (`rts / nop`)
 - a call to a routine far away in the same file is `mov.l X,r3 / jsr @r3`, 5.0 has `bsr`
 - a loop computes `table[i]` afresh each time, 5.0 keeps a pointer that it steps
 - a store to a bit field calls `_bfslu`
 - `&table[i]`: each part is scaled by itself (`shll2 r0`, `shll2 r3`, `shll r3`, `add`), 5.0 adds first and scales the sum
 - `switch`: the comparisons stand behind the cases, 5.0 has them in front
 - returns that share an exit jump to it, 5.0 copies the exit
+
+## The search for the compiler itself
+
+Not found by anyone so far. What is known, partly from atolm's `docs/FINDING_THE_COMPILER.md` and `docs/FINDINGS/shc_acquisition_hunt.md`:
+- Ver. 2.0 is of March 1994, 4.1B of 1 February 1998, 5.0 of December 1998. Nothing dates the ones between. Any before 5.0 is worth having.
+- It came on floppy disks, DAT or cassette until July 1998. An object it makes is SYSROF; one that makes ELF is too new.
+- A disc of Hitachi's own workshop (HEW) is no use, the first came with 5.1.
+- The oldest in archive.org's `NaomiSDK` is 5.0 Release 10. Hitachi's old download pages have 5.1 only.
+- Sega's developer discs have Hitachi's libraries, manuals and objects, not the compiler. The one hint against that: the TrueMotion 1c
+  disk's notes speak of a `\HITACHI` folder with tools in the release before it.
+- `SHERRY.EXE` (32X kit, May and June 1994) is called a C compiler on retroreversing.com. It is an SH assembler and simulator of 1993.
+- The 32X kit's `HITACHI/TUTORIAL/SH7030/HITACHI/TEST.LST` (8 February 1994) is a listing by "SH SERIES C Compiler (Ver. 1.0)", made on a
+  PC in `C:\SHC` by someone who wrote it for Hitachi (HMSI). Small and with an earlier compiler than the libraries', but its output.
