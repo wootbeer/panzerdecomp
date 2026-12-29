@@ -40,7 +40,7 @@ def game(program):
 
 def theirs(program,a,end=None):
     """a routine of the game as instructions, with what its constants are"""
-    m,c,st=game(program); z=end or next((x for x in st if x>a),max(c.ins)+2); out=[]
+    m,c,st=game(program); st=set(st)|{x for x in symbols(program).values() if x in c.ins}; z=end or min((x for x in st if x>a),default=max(c.ins)+2); out=[]
     for k in range(a,z,2):
         i=c.ins.get(k)
         if i is None: continue
