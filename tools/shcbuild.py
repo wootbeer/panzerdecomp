@@ -333,6 +333,23 @@ static void old_templates(void) {
      """       (((parent_op != IL_ASSIGN && ((""",
      """       (((parent_op != IL_ASSIGN && !(old_setting("GEN_OLD_MEMBER") && (parent_op == IL_A_OR || parent_op == IL_A_XOR || parent_op == IL_A_AND) &&
          node->next && node->next->op == IL_CONST && node->next->val >= 0 && node->next->val < 256) && (("""),
+    # GEN_OLD_CHAIN: f((v = p->m)->a, v) with v in memory: the value isn't computed in the register where it's wanted
+    # but in a scratch one, stored, and copied. 1: decided after the right side, 2: before it; 4: also in v = p->m = value
+    ("shcgen", "generate_assign_node",
+     """  saved_var_gpr_mask = g_var_gpr_mask;
+  left_reg_handed_over = false;""",
+     """#define OLD_CHAIN(when) if (old_setting("GEN_OLD_CHAIN") & when && node->parent && ((left->desc->value).type & 0x1f) != 1 && \\
+      (old_setting("GEN_OLD_CHAIN") & 4 || node->parent->op != IL_ASSIGN) && node->desc->pref_regs != 1) \\
+    { if (right->desc->pref_regs == node->desc->pref_regs && when == 2) right->desc->pref_regs = 0; node->desc->pref_regs = 0; }
+  OLD_CHAIN(2)
+  saved_var_gpr_mask = g_var_gpr_mask;
+  left_reg_handed_over = false;"""),
+    ("shcgen", "generate_assign_node",
+     """  g_var_gpr_mask = saved_var_gpr_mask;
+""",
+     """  g_var_gpr_mask = saved_var_gpr_mask;
+  OLD_CHAIN(1)
+"""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
