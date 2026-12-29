@@ -45,6 +45,12 @@ did differently. `tools/shcbuild.py` builds them with MinGW, out of a clone that
 none of it is here). With our settings off its output is Release 26's: all 63 of that project's parity cases are the same, and
 all 62 with the project's own rules on.
 
+`reshaped/kodachi` has eleven releases, 5.0 Release 10 to 5.1 Release 13, all stages in C, and runs on Linux without `wibo`. No rights are
+given to its SHC source either, so it is used the same way. Its Release 26 writes the same text as Hitachi's for all 78 files of SBL
+that `shcfit.py` compiles. Release 10, the oldest there is, isn't nearer: 0.468 and 41 routines, Release 26 0.473 and 43 (no settings,
+no exact addresses). Of the 117 routines they compile differently Release 10 is nearer in 35, Release 26 in 56. It lacks the settings used here.
+`SHC_DIR` can be its `build/r26`.
+
 `tools/shcfit.py` compiles every file of SBL's source that has a module in the libraries of the June 1995 disc, 509 routines, with
 the options of Sega's makefiles (`-speed`, `-nospeed`, or neither: `-nospeed` then), and compares each with Sega's. Likeness is
 weighted by length. "Same code": the bytes can still differ, where a literal is as far away as the routines after it are long.

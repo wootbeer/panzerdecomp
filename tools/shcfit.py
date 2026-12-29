@@ -11,7 +11,7 @@ June 1995 developer disc.
   order       only blocks that have the same instructions as Sega's: how many have them in the same order (order+: shows the others)
   try NAME=VALUE...   after the rest: tries each alone on top of it, and lists what each gains and loses
 
-SBL_DIR: SBL's SEGALIB folder. SHC_DIR: the folder with SHC.EXE. STD_DIR: the C library's headers, tools/stdinc if not named. SHC_RUN: what runs a Windows
+SBL_DIR: SBL's SEGALIB folder. SHC_DIR: the folder with SHC.EXE, or a native shc. STD_DIR: the C library's headers, tools/stdinc if not named. SHC_RUN: what runs a Windows
 program here, such as wibo. See docs/MATCHING.md.
 """
 import sys,os,re,subprocess,glob,struct,shutil,hashlib,difflib,json,itertools
@@ -95,7 +95,7 @@ def headers(folder):
 _id=None
 def compiler():
     global _id
-    if _id is None: _id=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob(T.SHC+'/shc*.exe')+glob.glob(T.STD+'/*.h')))).hexdigest()
+    if _id is None: _id=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted([f for f in glob.glob(T.SHC+'/shc*') if os.path.isfile(f)]+glob.glob(T.STD+'/*.h')))).hexdigest()
     return _id
 
 
@@ -110,7 +110,7 @@ def compile_(folder,name,env,opts,pads):
         for h in os.listdir(d):
             if not h.endswith('.c') or h==name+'.c': os.symlink(d+'/'+h,t+'/'+h)
         open(t+'/pads','w').write(''.join('%s %d\n'%q for q in pads.items() if q[1]))
-        try: r=subprocess.run(T.RUN+[T.SHC+'/shc.exe']+opts+['-code=asmcode',name+'.c'],cwd=t,env=e,capture_output=True,timeout=2+turn)
+        try: r=subprocess.run((T.RUN+[T.SHC+'/shc.exe'] if os.path.exists(T.SHC+'/shc.exe') else [T.SHC+'/shc'])+opts+['-code=asmcode',name+'.c'],cwd=t,env=e,capture_output=True,timeout=2+turn)
         except subprocess.TimeoutExpired: why='hangs'; continue
         why=(r.stdout+r.stderr).decode('latin1')[-300:]
         if os.path.exists(t+'/'+name+'.src'): break
