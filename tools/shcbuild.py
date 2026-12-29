@@ -28,14 +28,17 @@ OLD=[
     # address divisible by 4 anything may come, not only an access to memory; 4: the comparison before a conditional
     # branch stays last; 8: after each instruction the search starts again from the first one;
     # 16: a load from the literal pool is an access to memory like any other, and stays behind a store;
-    # 32: a block that runs into a label keeps its order; 64: so does one that ends in jmp; 128: and one with stc or ldc
+    # 32: a block that runs into a label keeps its order; 64: so does one that ends in jmp; 128: and one with stc or ldc; 256: and one that ends in bra;
+    # 512: all do
     ('shcgen','rank_register_choice',"if (g_last_chosen_reg == reg_id) {","if (g_last_chosen_reg == reg_id && !(old_setting(\"GEN_OLD_RANK\") & 4)) {"),
     ('shcgen','rank_register_choice',"((bit & (int)g_avoid_reg_mask) != 0)) {","((bit & (int)g_avoid_reg_mask) != 0) && !(old_setting(\"GEN_OLD_RANK\") & 8)) {"),
     ('shcasm','can_schedule_pipeline_entry_now',"""  uint uVar1;
   
 ""","""  uint uVar1;
   int old = old_setting("ASM_OLD_ISSUE");
+  short g_offset = g_pipeline_code_offset ^ (old & 1024 ? 2 : 0);
   
+#define g_pipeline_code_offset g_offset
   if (old & 1) {
     g_pipeline_load_result_regs[0] = g_pipeline_load_result_regs[1] = 0;
   }
@@ -54,6 +57,7 @@ OLD=[
     else if (last < 31 && op != OP_BRA && op != OP_BT && op != OP_BF && op != OP_BSR && op != OP_BT_S && op != OP_BF_S && op != OP_BSRF &&
              op != OP_BRAF && op != OP_JSR && op != OP_RTS && op != OP_RTE && op != OP_TRAPA && op != OP_B_ASM && op != OP_C_JMP) keep = old & 32;
     if (old & 128) for (k = 0; k <= last; k++) if (g_pipeline_window[k].rec.op == OP_STC || g_pipeline_window[k].rec.op == OP_LDC) keep = 1;
+    if (op == OP_BRA && old & 256 || old & 512) keep = 1;
     if (keep) for (k = 0; k < last; k++) add_pipeline_dependency_edge(k, k + 1);
   }
   return;
@@ -259,6 +263,22 @@ static void old_templates(void) {
       for (q = u; q; q = (int *)*q) { int k = 0; il_node *r; bblock *b = (bblock *)q[1]; for (r = (il_node *)q[2]; r; r = r->refchn) k++; if (d) d = find_common_dominator(d,b); fprintf(f,"%d:%d%s,",b->number,k,b->lptbl ? "L" : ""); }
       fprintf(f," %d%s\\n",d ? d->number : -1,d && d->lptbl ? "L" : ""); fclose(f); } }
   if (CONST_AT_ENTRY()) {\n"""),
+    # ASM_OLD_ISSUE 2048: the scheduler takes a conditional branch for four bytes; 4096: any branch for two
+    ("shcasm", "commit_scheduled_pipeline_entry",
+     """((op_code == OP_JSR || (op_code == OP_RTS)))) || (op_code == OP_BT_S)) ||""",
+     """((op_code == OP_JSR || (op_code == OP_RTS)))) || (op_code == OP_BT_S)) ||
+      (old_setting("ASM_OLD_ISSUE") & 2048 && (op_code == OP_BT || op_code == OP_BF)) ||"""),
+    ("shcasm", "commit_scheduled_pipeline_entry",
+     """    g_pipeline_code_offset = g_pipeline_code_offset + '\\x04';""",
+     """    g_pipeline_code_offset = g_pipeline_code_offset + (old_setting("ASM_OLD_ISSUE") & 4096 ? 2 : 4);"""),
+    # PHASE_LOG=file: every address the scheduler gives a label, next to what it had counted
+    ("shcasm", "commit_scheduled_pipeline_entry",
+     """    g_pipeline_code_offset = (char)label_sym->value;""",
+     """    if (getenv("PHASE_LOG")) {
+      FILE *f = fopen(getenv("PHASE_LOG"), "a");
+      if (f) { fprintf(f, "%s %d value %x counted %x\\n", (label_sym->kind & 0x1f) == 1 ? label_sym->name : "-", label_sym->number, (int)label_sym->value, g_pipeline_code_offset & 0xff); fclose(f); }
+    }
+    g_pipeline_code_offset = (char)label_sym->value;"""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
