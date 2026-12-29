@@ -368,6 +368,20 @@ static int jump_crosses_loop(flow_block *from, flow_block *to)
   return !b->prev || !(b->prev->flags & 1);    /* a switch's comparisons jump back too, but no case runs into them */
 }
 char __cdecl simplify_flow_block(flow_block *block)"""),
+    # PEP_OLD_JUMP 128: but the jump to an empty default behind a switch's comparisons isn't kept
+    ("shcpep", "simplify_flow_block",
+     """keep_jump_to_next((int *)block) ||""",
+     """(keep_jump_to_next((int *)block) && !(old_setting("PEP_OLD_JUMP") & 128 && ends_comparisons(pfVar1))) ||"""),
+    ("shcpep", "simplify_flow_block",
+     """static int jump_crosses_loop(""",
+     """static int ends_comparisons(flow_block *jump)
+{
+  flow_block *before = jump->prev; psd *rec;
+  if (!before || !before->code || !before->target || !jump->code || jump->code->labno) return 0;
+  rec = find_block_final_record(before->code);
+  return rec && rec->op == OP_JUMPT && comes_before(before->target, before);
+}
+static int jump_crosses_loop("""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
