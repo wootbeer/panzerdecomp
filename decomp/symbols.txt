@@ -3,6 +3,41 @@
 # discs): each file of it was compiled and laid beside the game's code, in order. A ? is a weak likeness: to be checked.
 [main]
 06004000 start                  ; the first instruction
+# Collision (src/main/collide.c): 128 bodies in a tree, in six layers of 20 x 20 cells, and which layers are tested with which
+06005100 init_bodies
+06005138 clear_layers
+060051B8 add_child
+060051F8 new_body
+06005212 new_bodies
+06005244 free_body
+0600527C free_bodies_of
+060052AC reset_body
+060052B8 add_layer_pair
+060052E2 test_layers
+06005442 test_bodies
+0600544E test_trees
+0600550C body_is_free
+06005538 shapes_touch
+0600558C set_hit
+060055DA mark_hit
+060055FC parent_can_be_hit
+06005624 can_be_hit
+0600563C has_tests
+0600564E copy_hit
+06005680 add_to_layer
+0600574C find_cell
+060057BC set_line
+060057FA set_sphere
+0603E800 shape_tests           ; [5][5], by the shapes of the two
+0606CF54 layer_pairs
+0606CF7C layers
+06071AAC nodes
+06072AAC bodies                ; the first is the root
+06076AAC free_bodies
+06076AB0 last_free_body
+06076AB6 node_count
+06076AB8 layer_pair_count
+06006F3C fatal                 ; (number, number): ? what a full table calls
 # The game's own: files, title menu, hidden codes (docs/NAMES.md). These names are ours, from what the code does
 0601E0E0 load_file             ; (name, to): kind 1 in a program's list of files
 0601E1A0 queue_file            ; (name, to): kind 2 in the list: ? put in a queue of 8

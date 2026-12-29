@@ -1,0 +1,341 @@
+/* What can be hit, and by what. 06005100 */
+#include "collide.h"
+
+void init_bodies(void)
+{
+    Body *p = &bodies[127];
+    int n;
+
+    free_bodies = p;
+    n = 127;
+    while (n--) {
+        p->is_free = 1;
+        p->next = p - 1;
+        p--;
+    }
+    p->is_free = 1;
+    p->next = p;
+    p->parent = 0;
+    p->child = 0;
+}
+
+void clear_layers(void)
+{
+    int i;
+    int n;
+    List *p;
+    Body **q;
+
+    i = 6;
+    q = &bodies->child;
+    while (i--) {
+        p = &layers[(short)i].all;
+        p->first = 0;
+        p->last = 0;
+        p++;
+        n = 400;
+        while (n--) {
+            p->first = 0;
+            p->last = 0;
+            p++;
+        }
+    }
+    node_count = 0;
+    if (*q) {
+        last_free_body->next = free_bodies;
+        free_bodies = *q;
+        last_free_body = 0;
+        *q = 0;
+    }
+}
+
+void add_child(Body *parent, Body *b)
+{
+    if (parent == bodies) parent = 0;
+    if (b != bodies) {
+        b->parent = parent;
+        b->child = 0;
+        if (!parent) {
+            b->next = 0;
+        } else {
+            b->next = parent->child;
+            parent->child = b;
+        }
+    }
+}
+
+Body *new_body(void)
+{
+    Body *b, *c;
+    c = free_bodies;
+    b = c;
+    b->is_hit = 0;
+    b->is_free = 0;
+    free_bodies = c->next;
+    return c;
+}
+
+void new_bodies(int n, Body **out)
+{
+    Body *p = free_bodies;
+    Body *b;
+
+    while (n--) {
+        *out++ = p;
+        b = p;
+        b->is_hit = 0;
+        b->is_free = 0;
+        p = p->next;
+    }
+    free_bodies = p;
+}
+
+void free_body(Body *b)
+{
+    if (!body_is_free(b)) {
+        b->is_free = 1;
+        if (b != bodies) {
+            if (!bodies[0].child)
+                bodies[0].child = b;
+            else
+                last_free_body->next = b;
+            last_free_body = b;
+        }
+    }
+}
+
+void free_bodies_of(int n, Body **p)
+{
+    while (n--) { free_body(*p); p++; }
+}
+
+void reset_body(Body *b)
+{
+    b->is_hit = 0;
+    b->is_free = 0;
+}
+
+void add_layer_pair(char a, char b)
+{
+    char *p;
+    p = layer_pairs[layer_pair_count];
+    p[0] = a;
+    p[1] = b;
+    if (++layer_pair_count >= 20) fatal(0, 0);
+}
+
+void test_layers(void)
+{
+    int n = layer_pair_count;
+    char *pair;
+    Node *p, *q;
+    Layer *l;
+    short x, z, x0, x1, z0, z1;
+
+    while (n--) {
+        pair = layer_pairs[n];
+        p = layers[pair[0]].all.first;
+        while (p) {
+            l = &layers[pair[1]];
+            if (p->x == 0) {
+                x0 = p->x;
+                x1 = p->x + 1;
+            } else if (p->x == 19) {
+                x0 = p->x - 1;
+                x1 = p->x;
+            } else {
+                x0 = p->x - 1;
+                x1 = p->x + 1;
+            }
+            if (p->z == 0) {
+                z0 = p->z;
+                z1 = p->z + 1;
+            } else if (p->z == 19) {
+                z0 = p->z - 1;
+                z1 = p->z;
+            } else {
+                z0 = p->z - 1;
+                z1 = p->z + 1;
+            }
+            for (x = x0; x <= x1; x++) {
+                for (z = z0; z <= z1; z++) {
+                    q = l->cell[x][z].first;
+                    while (q) {
+                        if (p->body != q->body) test_trees(p->body, q->body);
+                        q = q->next_in_cell;
+                    }
+                }
+            }
+            p = p->next;
+        }
+    }
+}
+
+void test_bodies(Body *a, Body *b)
+{
+    if (a != b) test_trees(a, b);
+}
+
+void test_trees(Body *a, Body *b)
+{
+    Body *first = b;
+    int n;
+
+    while (a) {
+        if (body_is_free(a) == 1) return;
+        if (!parent_can_be_hit(a)) return;
+        if (!can_be_hit(a)) {
+            a = a->next;
+            continue;
+        }
+        for (; b; b = b->next) {
+            if (body_is_free(b) == 1) return;
+            if (!parent_can_be_hit(b)) return;
+            if (!can_be_hit(b)) continue;
+            if (shapes_touch(a, b) == 1) {
+                Body *c, *d;
+                n = 2;
+                if (a->child) c = a->child;
+                else { c = a; n--; }
+                if (b->child) d = b->child;
+                else { d = b; n--; }
+                if (n) test_trees(c, d);
+                else set_hit(a, b);
+            }
+        }
+        a = a->next;
+        b = first;
+    }
+}
+
+int body_is_free(Body *b)
+{
+    char shape = b->place.shape;
+
+    if (shape < 0 || shape >= 5) {
+        b->is_free = 1;
+        return 1;
+    }
+    if (b->is_free == 1) return 1;
+    return 0;
+}
+
+int shapes_touch(Body *a, Body *b)
+{
+    char s = a->place.shape, t = b->place.shape;
+
+    if (s > t) return shape_tests[0][t + s * 4](b, a);
+    return shape_tests[0][t + s * 4](a, b);
+}
+
+void set_hit(Body *a, Body *b)
+{
+    if (has_tests(a) == 1) copy_hit(b, a);
+    if (has_tests(b) == 1) copy_hit(a, b);
+    mark_hit(a);
+    mark_hit(b);
+}
+
+void mark_hit(Body *b)
+{
+    while (b) {
+        b->is_hit |= 1;
+        b = b->parent;
+    }
+}
+
+int parent_can_be_hit(Body *b)
+{
+    if (!b->parent) return 1;
+    if (b->parent->tests & b->parent->is_hit) return 0;
+    return 1;
+}
+
+int can_be_hit(Body *b)
+{
+    if (b->tests & b->is_hit) return 0;
+    return 1;
+}
+
+int has_tests(Body *b)
+{
+    if (b->tests) return 1;
+    return 0;
+}
+
+void copy_hit(Body *from, Body *to)
+{
+    Place *q = &from->place;
+    Place *p = &to->hit;
+    Body *top = from;
+
+    while (top->parent) top = top->parent;
+    p->group = top->place.group;
+    p->shape = q->shape;
+    p->c = q->c;
+    p->d = q->d;
+    p->at[0] = q->at[0];
+    p->at[1] = q->at[1];
+    p->at[2] = q->at[2];
+}
+
+void add_to_layer(Body *b, Vector at)
+{
+    Layer *l;
+    Node *n;
+    List *p;
+    Node *q;
+
+    if (b == bodies) return;
+    if (node_count >= 256) return;
+    l = &layers[b->place.group];
+    n = &nodes[node_count];
+    if (find_cell(at, n)) return;
+    n->body = b;
+    n->next = 0;
+    n->next_in_cell = 0;
+    p = &l->all;
+    if (q = p->last) q->next = n;
+    else p->first = n;
+    p->last = n;
+    p = l->cell[n->x];
+    p += n->z;
+    if (q = p->last) q->next_in_cell = n;
+    else p->first = n;
+    p->last = n;
+    node_count++;
+}
+
+int find_cell(Vector at, Node *n)
+{
+    short x = (at[0] >> 14) + 10, z = (at[2] >> 14) + 10;
+
+    if (x < 0 || x >= 20 || z < 0 || z >= 20) return 1;
+    n->x = x;
+    n->z = z;
+    return 0;
+}
+
+void set_line(Body *b, Vector from, Vector to)
+{
+    long *p = b->size;
+
+    b->place.shape = 0;
+    p[0] = from[0];
+    p[1] = from[1];
+    p[2] = from[2];
+    p[3] = to[0] - from[0];
+    p[4] = to[1] - from[1];
+    p[5] = to[2] - from[2];
+}
+
+void set_sphere(Body *b, Vector at, long radius)
+{
+    long *p = b->size;
+
+    b->place.shape = 1;
+    p[0] = at[0];
+    p[1] = at[1];
+    p[2] = at[2];
+    p[3] = radius;
+}

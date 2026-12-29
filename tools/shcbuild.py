@@ -54,7 +54,7 @@ OLD=[
     int old = old_setting("ASM_OLD_ISSUE"), last = (short)g_pipeline_window_last_index, k, keep = 0;
     psd_op op = g_pipeline_window[last].rec.op;
     if (op == OP_JMP) keep = old & 64;
-    else if (last < 31 && op != OP_BRA && op != OP_BT && op != OP_BF && op != OP_BSR && op != OP_BT_S && op != OP_BF_S && op != OP_BSRF &&
+    else if (last < (old_setting("ASM_OLD_WINDOW") ? old_setting("ASM_OLD_WINDOW") : 32) - 1 && op != OP_BRA && op != OP_BT && op != OP_BF && op != OP_BSR && op != OP_BT_S && op != OP_BF_S && op != OP_BSRF &&
              op != OP_BRAF && op != OP_JSR && op != OP_RTS && op != OP_RTE && op != OP_TRAPA && op != OP_B_ASM && op != OP_C_JMP) keep = old & 32;
     if (old & 128) for (k = 0; k <= last; k++) if (g_pipeline_window[k].rec.op == OP_STC || g_pipeline_window[k].rec.op == OP_LDC) keep = 1;
     if (op == OP_BRA && old & 256 || old & 512) keep = 1;
@@ -517,6 +517,32 @@ uint __cdecl decide_literal_pool_placement(psd *rec,FILE *lit_out)
      """  if (old_setting("PEP_OLD_POOL") & 2) return 0;
   found = 0;
   hash = value;"""),
+    # ASM_OLD_SHIFTS=1: that two shifts both set the T bit keeps neither behind the other, where nothing but a comparison's branch reads T
+    ("shcasm", "build_pipeline_dependency_graph",
+     """  g_pipeline_edge_count = 0;
+""",
+     """  g_pipeline_edge_count = 0;
+  if (old_setting("ASM_OLD_SHIFTS")) {
+    int last = (short)g_pipeline_window_last_index, k, read = 0;
+    psd_op op = g_pipeline_window[last].rec.op, cmp = last ? g_pipeline_window[last - 1].rec.op : OP_DUMMY_00;
+    if ((op == OP_BT || op == OP_BF || op == OP_BT_S || op == OP_BF_S) && (cmp == OP_TST || (OP_CMP_EQ <= cmp && cmp <= OP_CMP_STR))) last--;
+    for (k = 0; k <= last; k++) if (g_pipeline_window[k].refreg[1] & g_register_bit_masks[0]) read = 1;
+    if (!read) for (k = 0; k <= last; k++) {
+      op = g_pipeline_window[k].rec.op;
+      if (op == OP_SHAL || op == OP_SHAR || op == OP_SHLL || op == OP_SHLR) g_pipeline_window[k].setreg[1] &= ~g_register_bit_masks[0];
+    }
+  }
+"""),
+    # ASM_OLD_FULL=1: where the scheduler's 32 entries (the routine's label is one) end in the middle of a block, the last one stays last
+    ("shcasm", "mark_pipeline_tail_barrier",
+     """  last_index = (short)g_pipeline_window_last_index;
+""",
+     """  last_index = (short)g_pipeline_window_last_index;
+  if (old_setting("ASM_OLD_FULL") && last_index == 31) {
+    g_pipeline_window[31].setreg[0] = g_pipeline_window[31].setreg[1] = 0xffffffff;
+    g_pipeline_window[31].flags |= 0x4000;
+  }
+"""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'

@@ -27,8 +27,8 @@ MDL_CAST_MUL MDL_MUL_CONST GEN_MEM_INDEX GEN_R0VAR PEP_RET_R0 PEP_RETURN_EXIT MD
 GEN_JUMP_TEMP MDL_TEST_REPLACE MDL_MUL_ONE MDL_TEMP_EXPR GEN_CHAIN_SCRATCH_R0 GEN_NARROW_CONST GEN_OR_INDEX_EARLY PEP_CASE_WORD
 PEP_RET_MAC GEN_NARROW_NORMALIZE GEN_RIGHT_FIRST_DROP GEN_STORE_INDEX GEN_COND_PREF""".split()
 FIT={r:'0' for r in RULES}
-FIT.update(ASM_READY_WAVES='1',SWITCH_ARCADE_BRANCH='1',GEN_TST_R0='1',GEN_OLD_RANK='89',GEN_OLD_LEFT='95',GEN_OLD_PICK='31',GEN_OLD_LAST='9',MDL_OLD_GCSE='15',GEN_OLD_SWITCH='1',GEN_OLD_MUL='1',GEN_OLD_VALUE='3',GEN_RELOAD='1',GEN_OLD_RELOAD='1',PEP_R0_FORGET='3',GEN_OLD_TEST='1',GEN_OLD_JUMPREG='24320',GEN_OLD_MEMBER='1',GEN_OLD_CHAIN='1',PEP_OLD_THREAD='3',MDL_NO='64',MDL_OLD_ENDLESS='1',MDL_OLD_IV='7',GEN_OLD_EXT='7',ASM_OLD_ISSUE='2550', ASM_OLD_WINDOW='31',GEN_AND_TEST='1',XJUMP_OFF='2',PEP_OLD_JUMP='165',SWITCH_ARCADE_JUMP='2',MDL_OLD_ENTRY='4',PEP_SKIP='12',MDL_OLD_CAST='64',MDL_OLD_MASK='3',
-    MDL_LOOP_INV='3',GEN_MEM_INDEX='1',MDL_ARG_CONST='3',PEP_AUTOINC='1',GEN_R0VAR='1',MDL_TEST_REPLACE='1',MDL_MASK_AND='1',GEN_OLD_R0='103',GEN_OLD_BITS='1',PEP_OLD_EXT='64',PEP_OLD_LEAVE='1',ASM_SPECREG='1',MDL_OLD_IMM='6',PEP_OLD_SLOT='1',PEP_OLD_CONST='3',PEP_OLD_POOL='3')
+FIT.update(ASM_READY_WAVES='1',SWITCH_ARCADE_BRANCH='1',GEN_TST_R0='1',GEN_OLD_RANK='89',GEN_OLD_LEFT='95',GEN_OLD_PICK='31',GEN_OLD_LAST='9',MDL_OLD_GCSE='15',GEN_OLD_SWITCH='1',GEN_OLD_MUL='1',GEN_OLD_VALUE='3',GEN_RELOAD='1',GEN_OLD_RELOAD='1',PEP_R0_FORGET='3',GEN_OLD_TEST='1',GEN_OLD_JUMPREG='24320',GEN_OLD_MEMBER='1',GEN_OLD_CHAIN='1',PEP_OLD_THREAD='3',MDL_NO='64',MDL_OLD_ENDLESS='1',MDL_OLD_IV='7',GEN_OLD_EXT='7',ASM_OLD_ISSUE='2550', ASM_OLD_WINDOW='32',GEN_AND_TEST='1',XJUMP_OFF='2',PEP_OLD_JUMP='165',SWITCH_ARCADE_JUMP='2',MDL_OLD_ENTRY='4',PEP_SKIP='12',MDL_OLD_CAST='64',MDL_OLD_MASK='3',
+    MDL_LOOP_INV='3',GEN_MEM_INDEX='1',MDL_ARG_CONST='3',PEP_AUTOINC='1',GEN_R0VAR='1',MDL_TEST_REPLACE='1',MDL_MASK_AND='1',GEN_OLD_R0='103',GEN_OLD_BITS='1',PEP_OLD_EXT='68',PEP_OLD_LEAVE='1',ASM_SPECREG='1',MDL_OLD_IMM='6',PEP_OLD_SLOT='1',PEP_OLD_CONST='3',PEP_OLD_POOL='3',ASM_OLD_SHIFTS='1',ASM_OLD_FULL='1')
 SHOW=''
 
 
@@ -101,7 +101,8 @@ def compiler():
 
 def compile_(folder,name,env,opts,pads):
     """x.src of one file; kept by what went into it"""
-    d=W+'/src/'+folder; key=hashlib.md5(repr((compiler(),folder,name,sorted((k,v) for k,v in env.items() if v!='0'),opts,sorted(pads.items()),open(d+'/'+name+'.c','rb').read())).encode()).hexdigest()
+    d=W+'/src/'+folder; own=() if folder in FOLDERS else tuple(open(h,'rb').read() for h in sorted(glob.glob(d+'/*.h')))
+    key=hashlib.md5(repr((compiler(),folder,name,sorted((k,v) for k,v in env.items() if v!='0'),opts,sorted(pads.items()),open(d+'/'+name+'.c','rb').read())+own).encode()).hexdigest()
     keep=W+'/keep/'+key[:2]+'/'+key
     if os.path.exists(keep): return open(keep,encoding='latin1').read()
     t=W+'/run/%s.%d'%(key,os.getpid()); e=dict(os.environ,SHC_LIB=T.SHC,SHC_TMP=t,TMP=t,SHC_ALIGN_FILE='pads',**env); why=''
@@ -112,7 +113,7 @@ def compile_(folder,name,env,opts,pads):
         open(t+'/pads','w').write(''.join('%s %d\n'%q for q in pads.items() if q[1]))
         try: r=subprocess.run((T.RUN+[T.SHC+'/shc.exe'] if os.path.exists(T.SHC+'/shc.exe') else [T.SHC+'/shc'])+opts+['-code=asmcode',name+'.c'],cwd=t,env=e,capture_output=True,timeout=2+turn)
         except subprocess.TimeoutExpired: why='hangs'; continue
-        why=(r.stdout+r.stderr).decode('latin1')[-300:]
+        why=(r.stdout+r.stderr).decode("latin1"); why=" ".join(re.findall(r".*\([EF]\)[^\n]*",why)) or why[-300:]
         if os.path.exists(t+'/'+name+'.src'): break
         if '(E)' in why or '(F)' in why: break
     s=open(t+'/'+name+'.src',encoding='latin1').read() if os.path.exists(t+'/'+name+'.src') else 'FAIL '+why
