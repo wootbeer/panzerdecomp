@@ -1,0 +1,188 @@
+/* 0602EB06: the hidden codes of the title and the menu. Each plays a sound when it is entered. */
+#include "task.h"
+
+typedef struct { short what; char side, volume; } Sound;
+
+extern Sound sounds[32];        /* waiting to be played; what -1: no more */
+extern short last_sound;
+extern long invincible, round, frames_per_picture, rolling_mode, logo_a, logo_b, extra_weapons_abc, extra_weapons_xyz, dragon_only_open, rider_only;
+extern long ram_06084BA8;
+extern short dragon_only;
+extern unsigned char language;
+typedef struct { int length; unsigned short *buttons; void (*routine)(Task *, Task *); } Code;
+extern Code hidden_codes[];
+extern long ram_0608235C;       /* the buttons that were pressed just now */
+void episode_select(Task *t);
+void play_ending(Task *t);
+void play_hard_ending(Task *t);
+
+#pragma inline(play_sound)
+void play_sound(int what)
+{
+    Sound *s = &sounds[last_sound++];
+
+    s->what = what;
+    s->side = 0;
+    s->volume = 127;
+    sounds[last_sound].what = -1;
+}
+
+void code_episode_select(Task *t, Task *menu)
+{
+    play_sound(3);
+    menu->routine = episode_select;
+    menu->step = 0;
+    t->routine = 0;
+}
+
+void code_invincible(void)
+{
+    play_sound(3);
+    invincible = 1;
+}
+
+void code_normal_ending(Task *t, Task *u)
+{
+    if (invincible == 0) {
+        play_sound(3);
+        round = 1;
+        t->parent->parent->routine = play_ending;
+        t->parent->parent->step = 0;
+        u->routine = 0;
+        t->routine = 0;
+    }
+}
+
+void code_hard_ending(Task *t, Task *u)
+{
+    if (invincible == 0) {
+        play_sound(3);
+        t->parent->parent->routine = play_hard_ending;
+        t->parent->parent->step = 0;
+        u->routine = 0;
+        t->routine = 0;
+    }
+}
+
+void code_wizard_mode(void)
+{
+    play_sound(3);
+    frames_per_picture = 2;
+}
+
+void code_episode_0(Task *t, Task *u)
+{
+    play_sound(3);
+    round = 0;
+    ram_06084BA8 = 0;
+    *(long *)&t->parent->parent->data[4] = 0;
+    u->routine = 0;
+    t->routine = 0;
+}
+
+void code_rolling_mode(void)
+{
+    play_sound(3);
+    rolling_mode = 1;
+}
+
+void code_unlock_extras(void)
+{
+    play_sound(3);
+    logo_b = 1;
+    logo_a = 1;
+    extra_weapons_abc = 1;
+    extra_weapons_xyz = 1;
+    dragon_only_open = 1;
+}
+
+void code_dragon_only(void)
+{
+    if (dragon_only_open) {
+        play_sound(3);
+        dragon_only = 1;
+    }
+}
+
+void code_rider_only_german(void)
+{
+    if ((language & 15) == 1) {
+        play_sound(3);
+        rider_only = 1;
+    }
+}
+
+void code_rider_only_french(void)
+{
+    if ((language & 15) == 2) {
+        play_sound(3);
+        rider_only = 1;
+    }
+}
+
+void code_rider_only_spanish(void)
+{
+    if ((language & 15) == 3) {
+        play_sound(3);
+        rider_only = 1;
+    }
+}
+
+void code_rider_only_italian(void)
+{
+    if ((language & 15) == 4) {
+        play_sound(3);
+        rider_only = 1;
+    }
+}
+
+typedef struct {                /* a task, with this for its data */
+    char task[20];
+    long next;                  /* the place for the next one */
+    unsigned short pressed[16];
+} Watcher;
+
+/* the task that watches for them: keeps the last 16 presses, and looks whether they end in a code */
+void check_hidden_codes(Task *t)
+{
+        Code *c;
+    unsigned short *b;
+    unsigned long buttons;
+    int i, n;
+
+    switch (t->step) {
+    case 0:
+        i = 16;
+        b = ((Watcher *)t)->pressed;
+        do {
+            *b++ = 0;
+        } while (--i);
+        ((Watcher *)t)->next = 0;
+        t->step++;
+        break;
+    case 1:
+        if ((buttons = ram_0608235C) != 0) {
+            i = ((Watcher *)t)->next;
+            ((Watcher *)t)->pressed[i] = buttons;
+            i++;
+            i &= 15;
+            ((Watcher *)t)->next = i;
+            for (c = hidden_codes; (n = c->length) != 0; c++) {
+                int k = i - n;
+
+                k &= 15;
+                b = c->buttons;
+                do {
+                    if (((Watcher *)t)->pressed[k] != *b++) break;
+                    k++;
+                    k &= 15;
+                } while (--n);
+                if (n == 0) {
+                    c->routine(t, t->parent);
+                    break;
+                }
+            }
+        }
+        break;
+    }
+}

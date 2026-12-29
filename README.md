@@ -10,7 +10,7 @@ You need your own copy of the game.
 |---|---|
 | All 14 programs build back to the original, byte for byte, from assembly | done |
 | Names | 235 of 2962 routines: Sega's libraries, by their real names, and the hidden codes |
-| Matching C | started: 114 of the 146 routines written so far (`main`) are the same; in `src/`, see [docs/MATCHING.md](docs/MATCHING.md) |
+| Matching C | started: 151 of the 188 routines written so far (`main`) are the same; in `src/`, see [docs/MATCHING.md](docs/MATCHING.md) |
 | Port | after the matching C |
 
 ## Game Files
@@ -24,7 +24,7 @@ A disc image as `.chd`, `.bin` or `.iso`, in `gamefiles/`.
 - [BUILDING.md](BUILDING.md): how to build the decomp
 - [docs/NAMES.md](docs/NAMES.md): what Sega called the episodes, enemies and options, and the hidden codes
 - [docs/NOTES.md](docs/NOTES.md): how the game is put together
-- [docs/MATCHING.md](docs/MATCHING.md): the compiler
+- [docs/MATCHING.md](docs/MATCHING.md): matching C
 
 ## License
 The project's own code is GPL-3.0; see [COPYING](COPYING). The game itself remains the property of its rights holders.

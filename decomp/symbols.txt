@@ -491,6 +491,9 @@
 06086852 command_first
 06086854 commands
 06086C60 playing
+06086C80 sounds
+06086D00 last_sound
+06086D02 first_sound
 06086D14 song
 
 # angles from lengths (src/main/trig.c)
@@ -516,3 +519,21 @@
 06076AB4 free_body_count
 0600763E area_of_shape
 060076B2 area
+
+# The scroll planes (src/main/view.c)
+0602A396 set_plane_place
+0602A408 set_plane_zoom
+0602A6CC set_plane_map
+0602A8B8 copy_large_pages
+0602A8F4 copy_small_pages
+0602A93C unpack_large_pages
+0602A970 unpack_small_pages
+0602AD1E show_turning_plane
+0602AF00 init_plane_matrix
+0602AF20 turn_plane_x
+0602AF74 turn_plane_y
+0602AFBC turn_plane_z
+06082604 plane
+060829A0 turning
+06084B78 plane_matrix
+0601DEB4 unpack_0601DEB4

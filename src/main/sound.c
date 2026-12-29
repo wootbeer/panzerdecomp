@@ -15,8 +15,8 @@ int see_point(long *at, short *on_screen);
 extern short command_last, command_first;
 extern Command commands[64];
 extern Entry playing[7];
-extern Entry ram_06086C80[32];
-extern short ram_06086D00, ram_06086D02;
+extern Entry sounds[32];        /* waiting to be played; what -1: no more */
+extern short last_sound, first_sound;
 extern Song *song;
 extern void *ram_06086C54;
 extern char ram_06086D18, ram_06086D19, ram_06086D1A, ram_06086D1B, ram_06086D1C, ram_06086D1D;
@@ -165,10 +165,10 @@ void init_sound_lists(void)
     ram_0602FAE8();
     ram_0602FBAC();
     ram_0602FC96();
-    ram_06086D00 = 0;
-    ram_06086D02 = 31;
-    ram_06086C80[0].what = -1;
-    ram_06086C80[ram_06086D02].what = -1;
+    last_sound = 0;
+    first_sound = 31;
+    sounds[0].what = -1;
+    sounds[first_sound].what = -1;
 }
 
 void add_command(Command *c)
