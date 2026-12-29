@@ -221,7 +221,10 @@ static void old_templates(void) {
 }
 // entry: 004120d0
 '''),
-    ('shcpep','form_predecrement_postincrement_addressing','  cur_rec = node->psd;\n','  if (old_setting("PEP_OLD_COPY")) for (cur_rec = node->psd; cur_rec; cur_rec = find_next_psd_record(node, cur_rec))\n    if (cur_rec->op == OP_MOV && (cur_rec->ea1->type & 0x1f) == 4 && (cur_rec->ea2->type & 0x1f) == 1 && cur_rec->ea1->base != 15) old_copy(node, cur_rec, (psd *)0x0);\n  cur_rec = node->psd;\n'),
+    ('shcpep','form_predecrement_postincrement_addressing','  cur_rec = node->psd;\n','  if (old_setting("PEP_OLD_COPY") & 1) for (cur_rec = node->psd; cur_rec; cur_rec = find_next_psd_record(node, cur_rec))\n    if (cur_rec->op == OP_MOV && (cur_rec->ea1->type & 0x1f) == 4 && (cur_rec->ea2->type & 0x1f) == 1 && cur_rec->ea1->base != 15) old_copy(node, cur_rec, (psd *)0x0);\n  cur_rec = node->psd;\n'),
+    # 2: a load from the stack isn't a use of the register it loads, so `mov #1,r3; mov r3,r0` before one is `mov #1,r0`
+    ('shcpep','retarget_result_to_copy_destination','(dst_reg = register_referenced_between(node,start,to,dst_reg), dst_reg == \'\\0\')','(dst_reg = register_referenced_between(node,start,old_setting("PEP_OLD_COPY") & 2 && to->op == OP_MOV_LOC && find_previous_old(node,to) && find_previous_old(node,to) != start ? find_previous_old(node,to) : to,dst_reg), dst_reg == \'\\0\')'),
+    ('shcpep','retarget_result_to_copy_destination','int __cdecl retarget_result_to_copy_destination(code_node *node)','static psd *find_previous_old(code_node *node, psd *rec) {\n  psd *p = node->psd, *n;\n  while (p && (n = find_next_psd_record(node, p)) != rec) p = n;\n  return p;\n}\nint __cdecl retarget_result_to_copy_destination(code_node *node)'),
     # PEP_OLD_LEAVE: freeing the stack frame uses r15 only, not all memory, so a store may go behind the rts after it
     ('shcpep','add_epilogue_register_masks','      g_branch_defs_hi = g_branch_defs_hi | g_reg_mask_table[0x7f];\n      g_branch_uses_hi = g_branch_uses_hi | g_reg_mask_table[0x7f];\n','      if (old_setting("PEP_OLD_LEAVE") == 0) {\n      g_branch_defs_hi = g_branch_defs_hi | g_reg_mask_table[0x7f];\n      g_branch_uses_hi = g_branch_uses_hi | g_reg_mask_table[0x7f]; }\n'),
     # GEN_OLD_JUMPREG: the register kept for a jump that may turn out too far for bra doesn't count as the one chosen last. 1: the jump over
@@ -275,9 +278,30 @@ static void old_templates(void) {
     # MDL_OLD_ONCE: 1: nothing is taken out of a loop that runs once, `do { } while (0)`
     ('shcmdl','hoist_loop_invariants',"  g_cur_loop = lp;\n","  if (old_setting(\"MDL_OLD_ONCE\") & 1 && lp->repet == 1) return;\n  g_cur_loop = lp;\n"),
     # GEN_OLD_SWITCH=1: the comparisons of a switch stand behind its cases, with a jump to them in front
-    ('shcgen','generate_switch_statement','  bool use_compare_chain;\n','  bool use_compare_chain;\n  short old_label = 0, old_count = 0, old_default = 0;\n  ushort old_line = 0;\n  void *old_cases = 0;\n'),
+    ('shcgen','generate_switch_statement','  bool use_compare_chain;\n','  bool use_compare_chain;\n  short old_label = 0, old_count = 0, old_default = 0;\n  ushort old_line = 0;\n  void *old_cases = 0;\n  int old_table = 0, old_min = 0, old_max = 0;\n'),
     ('shcgen','generate_switch_statement','  if (use_compare_chain) {\n    uVar2 = emit_switch_compare_chain(serial,filno,uVar2);\n  }\n','  if (use_compare_chain && old_setting("GEN_OLD_SWITCH") & 1) {\n    int *rec = (int *)g_switch_cases; int n;\n    old_line = uVar2; old_cases = g_switch_cases; old_count = g_switch_case_count; old_default = g_switch_default_label;\n    old_label = make_new_label_number(); uVar2 = 1;\n    for (n = 0; n < old_count; n++) if (rec[2 * n] < -0x80 || rec[2 * n] > 0x7f) uVar2 = 3;\n    fill_psd_record((psd *)&g_psd_scratch,OP_JUMP,\'\\x02\',\'\\0\',serial,filno,old_line,make_label_operand(old_label),(ea *)0x0,0,(char)CHAIN_SCRATCH_REG());\n    emit_psd_record((psd *)&g_psd_scratch,0);\n    uVar2 = uVar2 | CHAIN_JUMP_REGS(2); g_switch_cases = 0;\n    if (old_setting("GEN_OLD_JUMPREG") & 16384) g_last_chosen_reg = 3;\n  }\n  else if (use_compare_chain) {\n    uVar2 = emit_switch_compare_chain(serial,filno,uVar2);\n  }\n'),
-    ('shcgen','generate_switch_statement','  if (g_break_label != 0) {\n    fill_label_record(',"  if (old_label != 0) {\n    fill_psd_record((psd *)&g_psd_scratch,OP_JUMP,'\\x02','\\0',serial,filno,old_line,make_label_operand(g_break_label),(ea *)0x0,0,(char)CHAIN_SCRATCH_REG());\n    emit_psd_record((psd *)&g_psd_scratch,0);\n    fill_label_record((psd *)&g_psd_scratch,OP_LABEL,old_label,(short)g_sptravel);\n    emit_psd_record((psd *)&g_psd_scratch,0);\n    g_switch_cases = old_cases; g_switch_case_count = old_count; g_switch_default_label = old_default;\n    invalidate_register_contents(emit_switch_compare_chain(serial,filno,old_line));\n    if (old_setting(\"GEN_OLD_JUMPREG\") & 32768) g_last_chosen_reg = 3;\n    if (g_switch_cases != 0) stock_free(g_switch_cases);\n    g_switch_cases = 0;\n  }\n  if (g_break_label != 0) {\n    fill_label_record("),
+    # 2: so does the jump through a table
+    ('shcgen','generate_switch_statement','  else {\n    uVar2 = emit_switch_jump_table(serial,sw);\n  }\n','''  else if (old_setting("GEN_OLD_SWITCH") & 2) {
+    old_table = 1; old_min = g_switch_min_case; old_max = g_switch_max_case;
+    old_line = uVar2; old_cases = g_switch_cases; old_count = g_switch_case_count; old_default = g_switch_default_label;
+    old_label = make_new_label_number(); uVar2 = 3;
+    fill_psd_record((psd *)&g_psd_scratch,OP_JUMP,'\\x02','\\0',serial,filno,old_line,make_label_operand(old_label),(ea *)0x0,0,(char)CHAIN_SCRATCH_REG());
+    emit_psd_record((psd *)&g_psd_scratch,0);
+    g_switch_cases = 0;
+  }
+  else {
+    uVar2 = emit_switch_jump_table(serial,sw);
+  }
+'''),
+    ('shcgen','generate_switch_statement','  if (g_break_label != 0) {\n    fill_label_record(',"  if (old_label != 0) {\n    fill_psd_record((psd *)&g_psd_scratch,OP_JUMP,'\\x02','\\0',serial,filno,old_line,make_label_operand(g_break_label),(ea *)0x0,0,(char)CHAIN_SCRATCH_REG());\n    emit_psd_record((psd *)&g_psd_scratch,0);\n    fill_label_record((psd *)&g_psd_scratch,OP_LABEL,old_label,(short)g_sptravel);\n    emit_psd_record((psd *)&g_psd_scratch,0);\n    g_switch_cases = old_cases; g_switch_case_count = old_count; g_switch_default_label = old_default;\n    if (old_table) { g_switch_min_case = old_min; g_switch_max_case = old_max; invalidate_register_contents(emit_switch_jump_table(serial,sw)); }\n    else invalidate_register_contents(emit_switch_compare_chain(serial,filno,old_line));\n    if (old_setting(\"GEN_OLD_JUMPREG\") & 32768) g_last_chosen_reg = 3;\n    if (g_switch_cases != 0) stock_free(g_switch_cases);\n    g_switch_cases = 0;\n  }\n  if (g_break_label != 0) {\n    fill_label_record("),
+    # GEN_OLD_DIV=1: only a division by 2 is done with shifts; those by 4, 8 and so on call _divls like any other
+    ('shcgen','select_node_template','      column = select_matrix_column(operand,rules,*(char *)((int)matrix + right_class * 2 + 0x15));\n','''      int old_val = 0;
+      if (old_setting("GEN_OLD_DIV") && (node->op == IL_DIV || node->op == IL_A_DIV) && operand && operand->op == IL_CONST && (node->type & 4) == 0 && operand->val > 2 && !(operand->val & operand->val - 1)) {
+        old_val = operand->val; operand->val = 3;
+      }
+      column = select_matrix_column(operand,rules,*(char *)((int)matrix + right_class * 2 + 0x15));
+      if (old_val) operand->val = old_val;
+'''),
     # MDL_CONST_LOG=file (in the environment): a line for each constant that could be kept in a register: routine, constant, weight, its uses as
     # block:number (L: in a loop), the block that all are reached through
     ('shcmdl','choose_const_dominator',"  if (CONST_AT_ENTRY()) {\n","""  { char *lf = getenv("MDL_CONST_LOG"); extern FILE *fopen(const char*,const char*); 

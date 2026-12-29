@@ -440,8 +440,11 @@
 06032270 clear_colours
 0603228C init_copies
 060322AC init_copy
+0603235C set_table
 0603249A reset_transfers
-0603251C add_transfer
+060324B2 set_frame_copy
+060324EC set_double_frame_copy
+0603251C add_frame_copy
 0603254C clear_transfers
 06032570 empty_transfers
 0603258C update_screen
@@ -449,8 +452,9 @@
 0603262C update_copy
 0603267E do_transfers
 060326F0 wait_for_interrupt
-06076ABC copies
-06076CFC copy
+06032704 set_priorities
+06076ABC register_sets
+06076CFC registers
 06076D00 transfers
 06076E18 first_transfer
 06076E1C last_transfer

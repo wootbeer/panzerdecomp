@@ -1,5 +1,5 @@
 /* 06032208: the registers of VDP2 are written to a copy in memory, and that goes to the chip once a frame together
-   with a list of other things to copy. There are two copies: one is shown while the other is written. */
+   with a list of other things to copy. There are two sets: one is shown while the other is written. */
 #include "machine.h"
 
 typedef unsigned short Word;
@@ -24,7 +24,7 @@ typedef struct {
 
 typedef struct Transfer Transfer;
 struct Transfer {
-    void *from[2];              /* the second is for the second copy, if there are two */
+    void *from[2];              /* the second is for the second set, if there are two */
     void *to;                   /* 08 */
     short count;                /* 0C: in eights */
     char two;                   /* 0E */
@@ -32,10 +32,11 @@ struct Transfer {
     Transfer *next;             /* 10 */
 };
 
-extern Registers copies[2];
-extern Registers *copy;
+extern Registers register_sets[2];
+extern Registers *registers;
 extern Transfer transfers[14], *first_transfer, *last_transfer;
 extern char which, changed;
+extern long ram_06076E20, ram_06076E24;
 void ram_06028310(void);
 void copy_words(void *from, void *to, int count);
 void init_registers(void);
@@ -58,7 +59,7 @@ void init_screen(void)
 void init_registers(void)
 {
     which = 0;
-    copy = copies;
+    registers = register_sets;
     init_copies();
     clear_screen_memory();
     clear_colours();
@@ -86,8 +87,8 @@ void clear_colours(void)
 
 void init_copies(void)
 {
-    init_copy(&copies[0]);
-    init_copy(&copies[1]);
+    init_copy(&register_sets[0]);
+    init_copy(&register_sets[1]);
     send_registers();
 }
 
@@ -164,6 +165,54 @@ void init_copy(Registers *r)
     gbr_write_long(268, 0);
 }
 
+/* where in VDP2's memory a table is: the registers have it in halves */
+void set_table(int what, long at)
+{
+    Registers *r = registers;
+
+    at = at - 0x25e00000 >> 1;
+    switch (what) {
+    case 1:
+        r->table_a0 = at;
+        break;
+    case 2:
+        r->table_a4 = at;
+        break;
+    case 3:
+        r->table_9c = at;
+        break;
+    case 4:
+    case 5:
+        r->table_bc = at;
+        break;
+    case 6:
+        r->table_b6 = r->table_b6 & ~7 | at / 0x20000;
+        changed = 1;
+        ram_06076E20 = at * 2 % 0x40000 >> 2;
+        break;
+    case 7:
+        r->table_b6 = r->table_b6 & ~0x700 | at / 0x20000 << 8;
+        changed = 1;
+        ram_06076E24 = at * 2 % 0x40000 >> 2;
+        break;
+    case 8:
+        r->back_a8 = r->back_a8 & 0xfff80000 | at;
+        break;
+    case 9:
+        r->back_ac = r->back_ac & 0xfff80000 | at;
+        break;
+    case 10:
+        r->table_d8 = at;
+        break;
+    case 11:
+        r->table_dc = at;
+        break;
+    default:
+        break;
+    }
+    changed = 1;
+}
+
 void reset_transfers(void)
 {
     clear_transfers();
@@ -196,7 +245,32 @@ void empty_transfers(void)
     t->next = 0;
 }
 
-void add_transfer(short n)
+void set_frame_copy(int n, void *from, void *to, short count)
+{
+    Transfer *t = &transfers[(short)n];
+
+    t->two = 0;
+    t->from[0] = from;
+    t->to = to;
+    t->count = count;
+    t->next = 0;
+    set_table(n, (long)to);
+}
+
+void set_double_frame_copy(int n, void *from, void *other, void *to, short count)
+{
+    Transfer *t = &transfers[(short)n];
+
+    t->two = 1;
+    t->from[0] = from;
+    t->from[1] = other;
+    t->to = to;
+    t->count = count;
+    t->next = 0;
+    set_table(n, (long)to);
+}
+
+void add_frame_copy(short n)
 {
     int k = n;
     Transfer *t = &transfers[k], *last = last_transfer;
@@ -214,7 +288,7 @@ void update_screen(void)
 {
     Transfer *t;
 
-    copy = &copies[which ^= 1];
+    registers = &register_sets[which ^= 1];
     send_registers();
     if (changed) {
         update_copy();
@@ -230,7 +304,7 @@ void update_screen(void)
 /* not all of them: those that are only read, or not used, are passed over */
 void send_registers(void)
 {
-    Word *from = (Word *)copy, *to = (Word *)0x25f80000;
+    Word *from = (Word *)registers, *to = (Word *)0x25f80000;
 
     *to++ = *from++;
     *to = *from++;
@@ -245,7 +319,7 @@ void send_registers(void)
 
 void update_copy(void)
 {
-    Registers *from = &copies[which], *to = &copies[which ^ 1];
+    Registers *from = &register_sets[which], *to = &register_sets[which ^ 1];
 
     copy_words(from, to, 56);
     copy_words(&from->zoom_98, &to->zoom_98, 68);
@@ -268,4 +342,37 @@ void wait_for_interrupt(void)
 {
     set_imask(15);
     sleep();
+}
+
+/* a list of pairs (what, value), 0 at its end */
+void set_priorities(long *p)
+{
+    Registers *r = registers;
+    long what, value;
+
+    while ((what = *p++) != 0) {
+        value = *p++;
+        switch (what) {
+        case 0x21:
+            r->priority_d6 = r->priority_d6 & ~0x80 | value << 7;
+            changed = 1;
+            break;
+        case 0x22:
+            r->priority_d6 = r->priority_d6 & ~2 | value << 1;
+            changed = 1;
+            break;
+        case 0x23:
+            r->priority_d6 = r->priority_d6 & ~8 | value << 3;
+            changed = 1;
+            break;
+        case 0x25:
+            r->priority_d6 = r->priority_d6 & ~1 | value;
+            changed = 1;
+            break;
+        case 0x26:
+            r->priority_d6 = r->priority_d6 & ~4 | value << 2;
+            changed = 1;
+            break;
+        }
+    }
 }
