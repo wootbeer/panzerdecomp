@@ -308,6 +308,31 @@ static void old_templates(void) {
       }
     }
     if (((lp->repet != 0) || ((lp->flag & 0x8000) != 0)) && ((lp->flag & 0x1000) == 0)) {"""),
+    # GEN_OLD_MUL=1: x * (2^l + 2^h) is (x << l) + (x << h), not (x + (x << (h - l))) << l
+    ("shcgen", "expand_multiply_by_constant",
+     """  cost = 1;
+  run_length = count_leading_bits_equal(multiplier,0x20,0);""",
+     """  if (old_setting("GEN_OLD_MUL") && emit && !negative && !(multiplier & 1)) {
+    uint low = multiplier & -multiplier, high = multiplier ^ low;
+    int l = 0, h = 0;
+    if (high && !(high & high - 1)) {
+      while (low >> l != 1) l++;
+      while (high >> h != 1) h++;
+      emit_shift_by_constant(dest, '\\x02', l);
+      emit_shift_by_constant(*source, '\\x02', h);
+      dst_copy = copy_ea(dest);
+      src_copy = copy_ea(*source);
+      emit_psd_for_node(0x60, -1, '\\0', '\\x02', src_copy, dst_copy, (gen_node *)0x0);
+      return 1;
+    }
+  }
+  cost = 1;
+  run_length = count_leading_bits_equal(multiplier,0x20,0);"""),
+    # GEN_OLD_MEMBER=1: p->m |= 1 with m far away: r0 isn't the index when the operation wants it for itself
+    ("shcgen", "prepare_member_node",
+     """       (((parent_op != IL_ASSIGN && ((""",
+     """       (((parent_op != IL_ASSIGN && !(old_setting("GEN_OLD_MEMBER") && (parent_op == IL_A_OR || parent_op == IL_A_XOR || parent_op == IL_A_AND) &&
+         node->next && node->next->op == IL_CONST && node->next->val >= 0 && node->next->val < 256) && (("""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
