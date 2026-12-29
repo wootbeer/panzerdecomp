@@ -17,7 +17,7 @@ OLD=[
     ('shcgen','rank_register_choice',"""  if (((contents[reg_id].flags & 0x40) != 0) || (contents[reg_id].value != 0)) {
     rank = 4;
   }
-""","""  if ((((contents[reg_id].flags & 0x40) != 0) || (contents[reg_id].value != 0)) && !(old_setting("GEN_OLD_RANK") & 1)) {
+""","""  if ((((contents[reg_id].flags & 0x40) != 0) || (contents[reg_id].value != 0)) && (!(old_setting("GEN_OLD_RANK") & 1) || old_setting("GEN_OLD_RANK") & 128 && contents[reg_id].value < 0 && !(contents[reg_id].flags & 0x40))) {
     rank = 4;
   }
   if ((reg == 1) && (old_setting("GEN_OLD_RANK") & 2)) {
@@ -422,6 +422,7 @@ choose_move_entry_register
     }
     if ((old_setting("GEN_OLD_RANK") & 16 || old_setting("GEN_OLD_RANK") & 32 && (preferred & preferred - 1)) && contents != g_fpr_contents && g_last_chosen_reg == reg) return 1;
     return 0;"""),
+    # GEN_OLD_RANK 128: 1 doesn't go for a register that holds what was just saved on the stack
     # GEN_OLD_RANK 64: a wanted register that holds a known value is as good as an empty one
     ("shcgen", "rank_register_choice",
      """    if ((reg < 4) && (((contents""",

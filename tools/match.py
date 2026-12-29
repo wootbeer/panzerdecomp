@@ -11,6 +11,7 @@ import glob,os,re,signal,sys
 import codemap,modules,sh2
 import shcfit as F
 
+GAME=dict(PEP_OLD_EXT='68')        # where the game's compiler isn't that of Sega's library: `*p++ = x` steps p before it stores
 SRC=os.path.join(modules.disc.ROOT,'src')
 
 
@@ -107,7 +108,7 @@ def match(path,env,opts=None):
 if __name__=='__main__':
     signal.signal(signal.SIGPIPE,signal.SIG_DFL); a=sys.argv[1:]
     if a and a[0] in('-h','--help'): sys.exit(__doc__)
-    env=dict(F.FIT); env.update(x.split('=',1) for x in a if '=' in x); opts=['-'+x[1:] for x in a if x[0]=='+'] or None
+    env=dict(F.FIT,**GAME); env.update(x.split('=',1) for x in a if '=' in x); opts=['-'+x[1:] for x in a if x[0]=='+'] or None
     files=[x for x in a if x.endswith('.c')] or sorted(glob.glob(SRC+'/*/*.c')); want=[x for x in a if '=' not in x and x[0]!='+' and not x.endswith('.c')]; tot=[0,0,0]
     for f in files:
         R=match(f,env,opts)

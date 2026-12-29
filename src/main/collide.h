@@ -36,7 +36,8 @@ extern Body *free_bodies, *last_free_body;
 extern Node nodes[256];
 extern short node_count;
 extern Layer layers[6];
-extern char layer_pairs[20][2];
+typedef struct { char a, b; } Pair;
+extern Pair layer_pairs[20];
 extern char layer_pair_count;
 extern long (*shape_tests[5][5])();
 

@@ -10,7 +10,7 @@ You need your own copy of the game.
 |---|---|
 | All 14 programs build back to the original, byte for byte, from assembly | done |
 | Names | 235 of 2962 routines: Sega's libraries, by their real names, and the hidden codes |
-| Matching C | not started: needs the compiler, see [docs/MATCHING.md](docs/MATCHING.md) |
+| Matching C | started: 41 routines of `main` in `src/`, see [docs/MATCHING.md](docs/MATCHING.md) |
 | Port | after the matching C |
 
 ## Game Files

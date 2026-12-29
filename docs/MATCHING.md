@@ -108,7 +108,7 @@ Done:
   - its addresses are the real ones, with the constants in between: 289 of 294 blocks agree. So a block's order also depends on where the
     constants before it went
   - so is a block with `stc` or `ldc` in it, as `set_imask` makes (10 more routines, none worse)
-- **The choice of registers** (`GEN_TST_R0`, `GEN_OLD_RANK=89`, `GEN_OLD_LEFT=95`, `GEN_OLD_PICK=31`): a tested value goes to r0; a scratch
+- **The choice of registers** (`GEN_TST_R0`, `GEN_OLD_RANK=217`, `GEN_OLD_LEFT=95`, `GEN_OLD_PICK=31`): a tested value goes to r0; a scratch
   register that holds a known value is as good as an empty one; the left side of `a > b`, `a + b` and `a - b` gets its register first; `*p` of
   a pointer variable is loaded into the register that held the address; the address of a call goes to r3 each time. The registers wanted for a value take turns as the others do, whatever they still hold
   (`GEN_OLD_RANK` 16 and 64). The spare register of a jump is picked as if none had been chosen before it (`GEN_OLD_JUMPREG=24320`).
@@ -166,6 +166,39 @@ Still to do, each seen in one or more routines:
 
 **Likeness** is 2 x the longest common subsequence of instructions / the length of both. Until December 2026 it was `difflib`'s `ratio()`, which takes
 the longest run first and can halve the score of a routine for one block that moved. It judged two of the rules above wrongly.
+
+## The game's own C
+
+`src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
+constants and addresses. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
+
+First trial, 48 routines of `main` (1352 instructions): **41 have the game's code**, 25 of them also the constants in the same places.
+The other places depend on the routines around them, so on whole files.
+
+| File | What | Same code |
+|---|---|---|
+| `collide.c` | bodies, layers and cells, what hits what | 19 of 24 |
+| `copy.c` | copying, copies put off | 8 of 8 |
+| `angle.c` | the nearest of four directions | 3 of 5 |
+| `step.c` | counters, by kind | 9 of 9 |
+| `ring.c` | pairs waiting in a ring | 3 of 3 |
+
+Left: `new_body`, `new_bodies`, `shapes_touch`, `add_to_layer`, `test_layers`, `direction_left`, `direction_behind`. All of these have the right
+instructions and differ in the register or the place of a few.
+
+What the game showed about its compiler:
+- It was called with `-speed` and a limit for inlining of 12 to 16 (`-inline=12` here; 5.0's own is 20).
+- It isn't quite the compiler of Sega's library: `*p++ = x` steps p before it stores, and `while (n--)` tests a copy (32 times in the game, the
+  other form never; the library is the other way round). `GAME` in `tools/match.py` has this difference (`PEP_OLD_EXT=68`).
+- Two shifts don't wait for each other, though both set the T bit (`ASM_OLD_SHIFTS=1`).
+- Where the scheduler's 32 entries end in the middle of a block, they are scheduled all the same, and the last one stays last (`ASM_OLD_FULL=1`).
+- A scratch register that holds what was just saved on the stack is not as good as an empty one (`GEN_OLD_RANK=217`). The library agrees.
+
+How its C was written, as far as code shows it:
+- `k++; k &= 15;` in two statements; `(k + 1) & 15` gives other code.
+- `if (x) { } else { ... }`, or a jump to the end: hardly ever `return` in the middle of a void routine.
+- A pointer to a global structure in a local (`Queue *q = &queue;`), and locals for what is read more than once.
+- Coordinates are arrays of longs, not structures; two chars that belong together are a structure.
 
 ## The C runtime in the game
 

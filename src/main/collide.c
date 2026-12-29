@@ -117,26 +117,28 @@ void reset_body(Body *b)
 
 void add_layer_pair(char a, char b)
 {
-    char *p;
-    p = layer_pairs[layer_pair_count];
-    p[0] = a;
-    p[1] = b;
+    Pair *p;
+    p = &layer_pairs[layer_pair_count];
+    p->a = a;
+    p->b = b;
     if (++layer_pair_count >= 20) fatal(0, 0);
 }
 
 void test_layers(void)
 {
     int n = layer_pair_count;
-    char *pair;
+    Pair *pair;
     Node *p, *q;
-    Layer *l;
-    short x, z, x0, x1, z0, z1;
+    Body *a, *b;
+    List (*cell)[20];
+    short x, z;
+    short x0, x1, z0, z1;
 
     while (n--) {
-        pair = layer_pairs[n];
-        p = layers[pair[0]].all.first;
+        pair = &layer_pairs[n];
+        p = layers[pair->a].all.first;
         while (p) {
-            l = &layers[pair[1]];
+            cell = layers[pair->b].cell;
             if (p->x == 0) {
                 x0 = p->x;
                 x1 = p->x + 1;
@@ -159,9 +161,11 @@ void test_layers(void)
             }
             for (x = x0; x <= x1; x++) {
                 for (z = z0; z <= z1; z++) {
-                    q = l->cell[x][z].first;
+                    q = cell[x][z].first;
                     while (q) {
-                        if (p->body != q->body) test_trees(p->body, q->body);
+                        b = q->body;
+                        a = p->body;
+                        if (a != b) test_trees(a, b);
                         q = q->next_in_cell;
                     }
                 }

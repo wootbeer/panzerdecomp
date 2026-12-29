@@ -344,3 +344,18 @@
 0603E04E pcm_MemmoveDword
 0603E086 pcm_RotateByte
 0603E0BC pcm_RotateDword
+
+# copying memory (src/main/copy.c), directions (src/main/angle.c)
+060076F4 copy_bytes
+0600770C copy_words
+06007724 copy_longs
+0600773C copy_quads
+06007760 set_transfer
+06007774 clear_copies
+06007788 copy_later
+060077BE do_copies
+06076E30 copies
+0600BA82 direction
+0600BACA direction_right
+0600BB0E direction_left
+0600BB46 direction_behind
