@@ -5,31 +5,29 @@
 
 A routine's address comes from decomp/symbols.txt, or from its name if that ends in it: sub_06005100. So does that of data: ram_06076AAC.
 "code": the same instructions, constants and addresses included. "bytes": all of it, also where the constants are.
-Settings as in shcfit.py: SHC_DIR (the compiler shcbuild.py makes), SHC_RUN.
-"""
-import glob,os,re,signal,sys
-import codemap,modules,sh2
-import shcfit as F
 
-GAME=dict(PEP_OLD_EXT='68')        # where the game's compiler isn't that of Sega's library: `*p++ = x` steps p before it stores
-SRC=os.path.join(modules.disc.ROOT,'src')
+The compiler and most of this are in https://github.com/wootbeer/saturn-shc: a clone of it beside this folder, or where SATURN_SHC says.
+SHC_DIR: the compiler its shcbuild.py makes. SHC_RUN: what runs it, such as wibo.
+"""
+import glob,importlib.util,os,signal,sys
+import codemap,modules
+ROOT=modules.disc.ROOT; SRC=os.path.join(ROOT,'src')
+SHC=os.environ.get('SATURN_SHC') or os.path.join(os.path.dirname(ROOT),'saturn-shc')
+if not os.path.exists(SHC+'/tools/match.py'): sys.exit('needs https://github.com/wootbeer/saturn-shc in %s, or SATURN_SHC set to where it is'%SHC)
+os.environ.setdefault('SHC_WORK',os.path.join(ROOT,'build','shcfit')); sys.path.append(SHC+'/tools')
+import shcfit as F                                  # noqa: E402
+from profiles import PROFILES                       # noqa: E402
+_s=importlib.util.spec_from_file_location('shcmatch',SHC+'/tools/match.py'); M=importlib.util.module_from_spec(_s); _s.loader.exec_module(M)
+OFF=M.OFF; GAME=PROFILES['panzer']
 
 
 def symbols(program):
     out={}; here=None
-    for l in open(os.path.join(modules.disc.ROOT,'decomp','symbols.txt'),encoding='utf-8'):
+    for l in open(os.path.join(ROOT,'decomp','symbols.txt'),encoding='utf-8'):
         l=l.split(';')[0].split('#')[0].strip()
         if l.startswith('['): here=l[1:-1]
         elif l and here in('main',program): p=l.split(); out[p[1].rstrip('?')]=int(p[0],16)
     return out
-
-
-class Names:
-    def __init__(s,program): s.t=symbols(program)
-    def __call__(s,n):
-        if n in s.t: return s.t[n]
-        m=re.search(r'_([0-9A-Fa-f]{8})$',n)
-        return int(m[1],16) if m else None
 
 
 _maps={}
@@ -38,94 +36,30 @@ def game(program):
     return _maps[program]
 
 
-def theirs(program,a,end=None):
-    """a routine of the game as instructions, with what its constants are"""
-    m,c,st=game(program); st=set(st)|{x for x in symbols(program).values() if x in c.ins}; z=end or min((x for x in st if x>a),default=max(c.ins)+2); out=[]
-    for k in range(a,z,2):
-        i=c.ins.get(k)
-        if i is None: continue
-        t=i.text
-        if i.kind=='pcl': t=t.format('=%08x'%m.long(i.target))
-        elif i.kind=='pcw': t=t.format('=%04x'%m.half(i.target))
-        elif i.kind=='bsr' or i.kind=='bra' and not a<=i.target<z: t=t.format('%08x'%i.target)
-        elif i.target is not None: t=t.format('')
-        out.append(t)
-    return out
+class Program(M.Game):
+    """codemap.py knows where the code is, jump tables included"""
+    def __init__(s,program):
+        m,c,st=game(program); super().__init__(m.data,m.base,symbols(program)); s.c=c; s.st=set(st)|{x for x in s.names.values() if x in c.ins}
+    def theirs(s,a,end=None):
+        z=end or min((x for x in s.st if x>a),default=max(s.c.ins)+2)
+        return [s.text(s.c.ins[k],a,z) for k in range(a,z,2) if k in s.c.ins]
 
 
-def ours(o,name,a,z,where,base):
-    """the same of a compiled one, and its bytes with the addresses filled in"""
-    raw=bytearray(o.b); out=[]; starts=sorted(o.names)
-    def place(t):
-        """the game's address for one of ours in the file"""
-        r=max((s for s in starts if s<=t),default=0); return where(o.names.get(r,'')) and where(o.names[r])+t-r
-    for r,v in o.rel.items():
-        m=re.match(r'(.*?)(?:\+([0-9a-f]+))?$',v); add=int(m[2] or '0',16)
-        x=place(add) if m[1]=='P' else where(m[1]); raw[r:r+4]=((x or 0)+(add if m[1]!='P' else 0)&0xffffffff).to_bytes(4,'big')
-    k=a
-    while k<z:
-        if k in o.pool: k+=2; continue
-        i=sh2.decode(o.w[k//2],k)
-        if i is None: k+=2; continue
-        t=i.text
-        if i.kind in('pcl','pcw'): n=4 if i.kind=='pcl' else 2; t=t.format('='+bytes(raw[i.target:i.target+n]).hex())
-        elif i.kind=='bsr' or i.kind=='bra' and not a<=i.target<z: t=t.format('%08x'%(place(i.target) or 0))
-        elif i.target is not None: t=t.format('')
-        out.append(t); k+=2
-    while len(out)>1 and out[-1]=='nop' and not out[-2].startswith(('rts','bra','jmp','bsr','jsr')): out.pop()
-    return out,bytes(raw[a:z])
-
-
-def prepare(program):
-    """the sources, and the headers, in the place where the compiler looks"""
-    d=F.W+'/src/game_'+program; os.makedirs(d,exist_ok=True)
-    for f in glob.glob(F.T.STD+'/*.h')+glob.glob(SRC+'/*.h')+glob.glob(SRC+'/'+program+'/*.[ch]'):
-        b=open(f,'rb').read(); p=d+'/'+os.path.basename(f).lower()
-        if not os.path.exists(p) or open(p,'rb').read()!=b: open(p,'wb').write(b)
-
-
-OFF=set()
-
-
+_programs={}
 def match(path,env,opts=None):
-    """{name: (likeness, instructions, same code, same bytes, ours, the game's, address)}, or what the compiler says"""
-    program=os.path.basename(os.path.dirname(os.path.abspath(path))); name=os.path.splitext(os.path.basename(path))[0].lower()
-    prepare(program); where=Names(program); text=open(path,encoding='latin1').read()
-    if opts is None: q=re.search(r'shc: (.*?)(?:\*/|\n)',text); opts=q[1].split() if q else ['-speed','-inline=12']
-    opts=['-cpu=sh2','-optimize=1']+opts+['-define=_SH']; at={}; m,c,st=game(program)
-    for turn in range(8):
-        s=F.compile_('game_'+program,name,env,opts,at); o=F.ours(s,at)
-        if o is None: return s[:600]
-        A=sorted(o.names); new=dict(at); R={}
-        for a,z in zip(A,A[1:]+[len(o.b)]):
-            n=o.names[a]; g=where(n)
-            if g is None: R[n]=(0,0,False,False,[],[],0); continue
-            x,b=ours(o,n,a,z,where,0); y=theirs(program,g); h=m.data[g-m.base:g-m.base+len(b)]
-            R[n]=(1.0 if x==y else F.like(x,y),len(y),x==y,x==y and b.rstrip(b'\0\t')==h.rstrip(b'\0\t'),x,y,g)
-            new[n]=at[n]^2 if n in at and (a-g)%4 else at.get(n,32+g%4)
-        if new==at: break
-        at=new
-    # behind constants the compiler can be two bytes off about where a routine starts, and it schedules by that
-    s=F.compile_('game_'+program,name,dict(env,ASM_OLD_ISSUE=str(int(env['ASM_OLD_ISSUE'])^1024)),opts,at); o=F.ours(s,at)
-    for a,z in zip(A,A[1:]+[len(o.b)]) if o and sorted(o.names)==A else ():
-        n=o.names[a]; g=where(n)
-        if g is None or R[n][2]: continue
-        x,b=ours(o,n,a,z,where,0); y=theirs(program,g); r=1.0 if x==y else F.like(x,y)
-        if r>R[n][0]: R[n]=(r,len(y),x==y,x==y and b.rstrip(b'\0\t')==m.data[g-m.base:g-m.base+len(b)].rstrip(b'\0\t'),x,y,g); OFF.add(n)
-    return R
+    program=os.path.basename(os.path.dirname(os.path.abspath(path)))
+    if program not in _programs: _programs[program]=Program(program)
+    M.prepare('game_'+program,glob.glob(SRC+'/*.h')+glob.glob(SRC+'/'+program+'/*.[ch]'))
+    return M.match(path,_programs[program],'game_'+program,env,opts,('-speed','-inline=12'))
 
 
 if __name__=='__main__':
     signal.signal(signal.SIGPIPE,signal.SIG_DFL); a=sys.argv[1:]
     if a and a[0] in('-h','--help'): sys.exit(__doc__)
-    env=dict(F.FIT,**GAME); env.update(x.split('=',1) for x in a if '=' in x); opts=['-'+x[1:] for x in a if x[0]=='+'] or None
-    files=[x for x in a if x.endswith('.c')] or sorted(glob.glob(SRC+'/*/*.c')); want=[x for x in a if '=' not in x and x[0]!='+' and not x.endswith('.c')]; tot=[0,0,0]
+    env,opts,a=M.settings(a,'panzer')
+    files=[x for x in a if x.endswith('.c')] or sorted(glob.glob(SRC+'/*/*.c')); want=[x for x in a if not x.endswith('.c')]; tot=[0,0,0]
     for f in files:
         R=match(f,env,opts)
         if isinstance(R,str): print(f,'does not compile:',R); continue
-        print(os.path.relpath(f,SRC))
-        for n,v in R.items():
-            tot[0]+=1; tot[1]+=v[2]; tot[2]+=v[3]
-            if n in want: F.side(n,v)
-            print('  %08X %.2f %4d %s %s'%(v[6],v[0],v[1],'bytes' if v[3] else 'code ' if v[2] else '     ',n))
+        print(os.path.relpath(f,SRC)); M.show(R,want,tot)
     print('%d routines, %d with the same code, %d with the same bytes'%tuple(tot))

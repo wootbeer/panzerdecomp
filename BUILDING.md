@@ -21,4 +21,5 @@ What the assembly is made from:
 - `tools/codemap.py`: finds the code; run it for how much of each program is code
 - `tools/names.py`: names, and the same routine in several programs
 - `tools/gen_asm.py`: makes the assembly, and counts the names
-- `tools/shctest.py`: whether an SHC is the one the game was built with
+- `tools/match.py`: compares C with the game; needs [saturn-shc](https://github.com/wootbeer/saturn-shc), see `docs/MATCHING.md`
+- `tools/handmade.py`: finds routines that were written in assembly

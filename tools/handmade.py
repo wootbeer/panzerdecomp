@@ -52,6 +52,7 @@ def game(wanted):
 
 
 def test():
+    import match            # noqa: F401  (finds saturn-shc)
     import shcfit
     import sysrof
     lib = os.environ['SBL_DIR']
