@@ -1,6 +1,30 @@
 /* What can be hit, and by what. 06005100 */
 #include "collide.h"
 
+/* 060050A8: once for each picture */
+void test_collisions(void)
+{
+    test_layers();
+    clear_layers();
+}
+
+/* which layers are tested against which */
+void init_collisions(void)
+{
+    layer_pair_count = 0;
+    add_layer_pair(0, 2);
+    add_layer_pair(0, 4);
+    add_layer_pair(1, 2);
+    add_layer_pair(0, 5);
+    add_layer_pair(1, 5);
+    add_layer_pair(3, 5);
+    add_layer_pair(0, 3);
+    add_layer_pair(1, 3);
+    add_layer_pair(3, 3);
+    init_bodies();
+    clear_layers();
+}
+
 void init_bodies(void)
 {
     Body *p = &bodies[127];
@@ -342,4 +366,18 @@ void set_sphere(Body *b, Vector at, long radius)
     p[1] = at[1];
     p[2] = at[2];
     p[3] = radius;
+}
+
+void count_free_bodies(void)
+{
+    Body *b;
+    int n;
+
+    free_body_count = 0;
+    b = &bodies[127];
+    n = 127;
+    while (n--) {
+        if (b->is_free == 0) free_body_count++;
+        b--;
+    }
 }

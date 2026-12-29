@@ -33,6 +33,7 @@ typedef struct { List all; List cell[20][20]; } Layer;
 
 extern Body bodies[128];        /* 0 is the root */
 extern Body *free_bodies, *last_free_body;
+extern short free_body_count;
 extern Node nodes[256];
 extern short node_count;
 extern Layer layers[6];

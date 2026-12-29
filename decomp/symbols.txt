@@ -428,8 +428,12 @@
 0603212C end_tasks_below
 0603214A run_tasks
 060321AC add_first_tasks
-06020774 free_all_memory
+06020664 get_memory
+060206B0 get_clear_memory
+060206F6 resize_memory
+06020774 give_back_memory
 06020798 free_memory
+0604CF40 free_pieces
 0604CF48 tasks
 0604CF54 tasks_root
 
@@ -498,3 +502,17 @@
 060045CC square_root
 06004630 angles_of
 060046C8 angles_from
+
+# small parts of the start (src/main/main.c), and others
+0600424A wait_for_loader
+060042C0 init_display
+06004CA4 reset_06004CA4
+06004DC8 play_stream
+06004E18 close_stream
+06005048 open_file
+060050A8 test_collisions
+060050B2 init_collisions
+06006820 count_free_bodies
+06076AB4 free_body_count
+0600763E area_of_shape
+060076B2 area
