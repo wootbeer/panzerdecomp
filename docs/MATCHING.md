@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants and addresses. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-436 routines of `main` so far: **306 have the game's code**, 141 of them also the constants in the same places. The other places depend on the
+440 routines of `main` so far: **306 have the game's code**, 141 of them also the constants in the same places. The other places depend on the
 routines around them, so they can only be checked once whole files are written.
 
 | File | What | Same code |
@@ -17,18 +17,18 @@ routines around them, so they can only be checked once whole files are written.
 | `collide.c` | bodies, layers and cells, what hits what | 23 of 31 |
 | `matrix.c` | matrices and their stack | 46 of 52 |
 | `screen.c` | the display's registers, transfers in the blanking time | 15 of 19 |
-| `sound.c` | the sound driver's side, starting the second processor, what can be aimed at | 14 of 21 |
+| `sound.c` | the sound driver's side, starting the second processor, what can be aimed at | 14 of 22 |
 | `step.c` | counters, by kind | 9 of 9 |
 | `copy.c` | copying, copies put off | 8 of 8 |
 | `task.c` | the list of tasks | 6 of 8 |
 | `ring.c` | pairs waiting in a ring | 3 of 3 |
-| `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 8 |
+| `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 9 |
 | `angle.c` | the nearest of four directions | 2 of 4 |
-| `codes.c` | the hidden codes | 13 of 16 |
+| `codes.c` | the hidden codes | 13 of 17 |
 | `view.c` | the scroll planes: place, size, loading, turning | 19 of 24 |
 | `memory.c` | memory by the piece | 5 of 5 |
 | `main.c` | parts of the start, the film stream | 6 of 6 |
-| `draw.c` | drawing shapes on either processor, the light | 31 of 67 |
+| `draw.c` | drawing shapes on either processor, the light | 31 of 68 |
 | `sort.c` | what is drawn, sorted by depth | 4 of 5 |
 | `sprite.c` | sprites, moving pictures, what is on the screen | 15 of 17 |
 | `line.c` | lines, plain, clear and shaded | 6 of 9 |
