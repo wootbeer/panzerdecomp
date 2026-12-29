@@ -32,6 +32,8 @@ extern char which;
 extern long ram_06076E20, ram_06076E24, ram_06076E28;
 extern long *ram_06084B68[];
 long fixed_mul(long a, long b);
+long fixed_div(long a, long b);
+extern long *tables_06082608[];
 void init_plane_matrix(void);
 void set_double_frame_copy(int n, void *from, void *other, void *to, short count);
 void copy_words(void *from, void *to, int size);
@@ -352,4 +354,49 @@ void init_factors(long *a, long *b, int n)
         *p++ = 65536;
         *q++ = 65536;
     }
+}
+
+/* 0602A71A: every line of a plane a bit further to the side, so that it leans by an angle */
+void lean_plane(short a)
+{
+    long *to = tables_06082608[which];
+    long step, n;
+    int i = 45;
+
+    if (a < 2048) a = -a;
+    else a = 4096 - a;
+    if (a > 170) a = 170;
+    else if (a < -170) a = -170;
+    step = fixed_div(SINES->sines[a & 4095], SINES->cosines[a & 4095]);
+    n = -(step * 172);
+    step *= 8;
+    *to = n;
+    to++;
+    while (i--) {
+        n += step;
+        *to++ = n;
+    }
+}
+
+/* 0602B010: a plane turned by two angles */
+void set_plane_angles(short a, short b)
+{
+    Turning *t = &turning;
+    PlaneMatrix *m = &plane_matrix;
+    long sa, ca, sb, cb;
+
+    sa = SINES->sines[a & 4095];
+    ca = SINES->cosines[a & 4095];
+    sb = SINES->sines[b & 4095];
+    cb = SINES->cosines[b & 4095];
+    m->xx = cb;
+    m->xy = fixed_mul(-ca, sb);
+    m->xz = fixed_mul(sa, sb);
+    m->yx = sb;
+    m->yy = fixed_mul(ca, cb);
+    m->yz = fixed_mul(-sa, cb);
+    m->zx = 0;
+    m->zy = sa;
+    m->zz = ca;
+    t->turns_z = 1;
 }

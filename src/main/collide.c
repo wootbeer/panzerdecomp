@@ -395,3 +395,83 @@ void count_free_bodies(void)
         b--;
     }
 }
+
+#pragma inline(dot, squared)
+static long dot(long *a, long *b)
+{
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+static long squared(long *v)
+{
+    return v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+}
+
+#define POSITIVE(x) ((x) > 0 ? (x) : -(x))
+#define FAR 0x7fffffff
+
+/* 06005980: a line and a sphere; both get the place where */
+int line_and_sphere(Body *a, Body *b)
+{
+    Line *line = (Line *)a->size;
+    long *sphere = b->size;
+    long along;
+    long radius;
+
+    if (point_to_line(sphere, line, &along) <= (radius = sphere[3], radius * radius)) {
+        a->size[12] = b->size[12] = line->at[0] + fixed_mul(along, line->step[0]);
+        a->size[13] = b->size[13] = line->at[1] + fixed_mul(along, line->step[1]);
+        a->size[14] = b->size[14] = line->at[2] + fixed_mul(along, line->step[2]);
+        return 1;
+    }
+    return 0;
+}
+
+/* 06005A20: a line and a thick one */
+int line_and_thick_line(Body *a, Body *b)
+{
+    long *thick = b->size;
+    Line *line = (Line *)a->size;
+    long along, along_thick;
+    long radius;
+
+    if (line_to_line(line, (Line *)thick, &along, &along_thick) <= (radius = thick[6], radius * radius)) {
+        a->size[12] = b->size[12] = line->at[0] + fixed_mul(along, line->step[0]);
+        a->size[13] = b->size[13] = line->at[1] + fixed_mul(along, line->step[1]);
+        a->size[14] = b->size[14] = line->at[2] + fixed_mul(along, line->step[2]);
+        return 1;
+    }
+    return 0;
+}
+
+/* 0600619E: how far a point is from a line, squared; and how far along the line the nearest point is, 0 to 1.0 */
+long point_to_line(long *at, Line *line, long *along)
+{
+    long d[3];
+    long n, across, length;
+
+    d[0] = at[0] - line->at[0];
+    d[1] = at[1] - line->at[1];
+    d[2] = at[2] - line->at[2];
+    if (POSITIVE(d[1]) > 16384) return FAR;
+    across = d[0] * line->step[0] + d[1] * line->step[1] + d[2] * line->step[2];
+    if (across < 0) {
+        *along = 0;
+        n = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+    } else {
+        long *v = line->step;
+
+        length = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+        if (across > length) {
+            d[0] -= line->step[0];
+            d[1] -= line->step[1];
+            d[2] -= line->step[2];
+            *along = 0x10000;
+            n = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+        } else {
+            start_fixed_div(across, length);
+            { long x = d[0], y = d[1], z = d[2]; n = x * x + y * y + z * z - fixed_mul(*along = end_div(), across); }
+        }
+    }
+    if (n < 0) n = FAR;
+    return n;
+}

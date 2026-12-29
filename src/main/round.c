@@ -15,6 +15,27 @@ extern long ram_06084BC8;
 extern void (*steps_0603EF84[])(Task *t);
 extern short ram_0607CF48;
 
+typedef struct { short what; char side, volume; } Sound;
+extern Sound sounds[32];        /* waiting to be played; what -1: no more */
+extern short last_sound;
+typedef struct {
+    char unknown_00[10];
+    short unknown_0a, unknown_0c;       /* 0A */
+    char unknown_0e[90];
+    short shown[3], colour[3];          /* 68 */
+    char unknown_74[18];
+    short unknown_86;                   /* 86 */
+    short unknown_88, time;             /* 88 */
+} Turned;
+typedef struct { long a[12]; } Twelve;
+extern struct Settings {
+    short how, flags;
+    void *a, *second;                   /* 04 */
+    long b;                             /* 0C */
+    Twelve first;                       /* 10 */
+} ram_0607FB0C;
+typedef struct Settings Settings;
+
 int start_song(int n, int how);
 void ram_0600697E(Task *t);
 void ram_06010E80(Task *t);
@@ -322,4 +343,81 @@ int is_over_0601BC86(Enemy *e)
     }
     if (e->power <= 0 && !(*e->flags & 16)) return 1;
     return 0;
+}
+
+/* 06004A06: a sign of three by five letters */
+void draw_sign_06004A06(int x, int y, short n)
+{
+    unsigned short *from = (unsigned short *)(0x207218 + (short)(n * 30)), *to = (unsigned short *)0x25e06000 + (x + y * 64);
+
+    *to = *from++; to++; *to = *from++; to++; *to = *from++; to += 62;
+    *to = *from++; to++; *to = *from++; to++; *to = *from++; to += 62;
+    *to = *from++; to++; *to = *from++; to++; *to = *from++; to += 62;
+    *to = *from++; to++; *to = *from++; to++; *to = *from++; to += 62;
+    *to = *from++; to++; *to = *from++; to++; *to = *from;
+}
+
+#pragma inline(play_sound)
+static void play_sound(int what)
+{
+    Sound *s = &sounds[last_sound++];
+
+    s->what = what;
+    s->side = 0;
+    s->volume = 127;
+    sounds[last_sound].what = -1;
+}
+
+void warn_06010E28(Task *t)
+{
+    Turned *b = (Turned *)((char *)t + 28);
+
+    int time;
+
+    if (b->unknown_86 == 0) {
+        time = b->time;
+        if (time == 20 || time == 21) play_sound(5);
+    }
+}
+
+/* 0600BA0C */
+void set_colours_0600BA0C(Task *t)
+{
+    Turned *b = (Turned *)((char *)t + 28);
+
+    b->colour[1] = b->unknown_0c * 512 / 1020;
+    b->colour[0] = b->unknown_0a * 341 / 1020;
+    b->colour[2] = b->colour[1] / 2;
+    b->shown[0] = b->colour[0];
+    b->shown[1] = b->colour[1];
+    b->shown[2] = b->colour[2];
+}
+
+/* 06011412 */
+int set_06011412(short how, void *a, long b, char *from)
+{
+    Settings *s = &ram_0607FB0C;
+
+    if ((s->flags & 1 ? 1 : 0) != 0) return 0;
+    s->how = how;
+    s->b = b;
+    switch (how) {
+    case 0:
+    case 1:
+    case 2:
+        break;
+    case 4:
+        s->a = a;
+        if (from) s->first = *(Twelve *)from;
+        break;
+    case 5:
+        s->second = a;
+        if (from) s->first = *(Twelve *)from;
+        break;
+    case 3:
+        break;
+    default:
+        return 0;
+    }
+    return 1;
 }

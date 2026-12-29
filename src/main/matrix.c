@@ -3,7 +3,7 @@ typedef long Matrix[12];
 
 typedef struct { long sine[0x400], cosine[0x1000]; } SineTable;     /* a turn is 1000h */
 
-extern Matrix identity;
+extern Matrix identity, ram_06046154;
 extern Matrix *top_matrix;
 
 long fixed_mul(long a, long b);
@@ -441,5 +441,26 @@ int is_in_view(long width, long depth)
     at[1] = (*m)[10];
     at[2] = (*m)[11];
     if (at[2] - depth <= 0x7d000 && at[2] + depth >= 128 && at[0] - width <= at[2] * 176 / 175 && at[0] + width >= -(at[2] * 176) / 175) return 1;
+    return 0;
+}
+
+/* 06020274: a place turned by two angles, over and across */
+void turn_06020274(long *v, short *angles, long *to)
+{
+    Matrix m;
+
+    copy_matrix(ram_06046154, m);
+    rotate_x(angles[0], m);
+    rotate_y(*(short *)((char *)angles + 2), m);
+    transform_0601F224(v, to, m);
+}
+
+/* 06026A0C: are the four corners all where the first processor can draw them? */
+typedef struct { short at[8]; } Corners;
+int fits_06026A0C(short *q)
+{
+    short *p;
+
+    if (*(p = q) > -512 && *p < 511 && p[1] > -512 && p[1] < 511 && p[2] > -512 && p[2] < 511 && p[3] > -512 && p[3] < 511 && p[4] > -512 && p[4] < 511 && p[5] > -512 && p[5] < 511 && p[6] > -512 && p[6] < 511 && p[7] > -512 && p[7] < 511) return 1;
     return 0;
 }
