@@ -382,6 +382,49 @@ char __cdecl simplify_flow_block(flow_block *block)"""),
   return rec && rec->op == OP_JUMPT && comes_before(before->target, before);
 }
 static int jump_crosses_loop("""),
+    # GEN_OLD_LAST, what is still remembered of the last register chosen: 16: when r0 was wanted for a move, 128: when nothing
+    # special was; 32: when a node's registers are given back; 64: r0 is never the last register
+    ("shcgen", "choose_move_entry_register",
+     """ushort __cdecl
+choose_move_entry_register
+""",
+     """static short choose_and_remember(ushort avoid, int wanted, char up, char last)
+{
+  short reg = choose_general_register(avoid, wanted, up);
+  if (wanted == 1 ? old_setting("GEN_OLD_LAST") & 16 : wanted == 0 ? old_setting("GEN_OLD_LAST") & 128 : 0) g_last_chosen_reg = last;
+  return reg;
+}
+#define choose_general_register(avoid, wanted, up) choose_and_remember(avoid, wanted, up, old_last)
+ushort __cdecl
+choose_move_entry_register
+"""),
+    ("shcgen", "choose_move_entry_register",
+     """  ushort avoid_mask;
+""",
+     """  ushort avoid_mask;
+  char old_last = g_last_chosen_reg;
+"""),
+    ("shcgen", "release_node_registers",
+     """  if (!RELEASE_KEEPS_LAST()) {""",
+     """  if (!RELEASE_KEEPS_LAST() && !(old_setting("GEN_OLD_LAST") & 32)) {"""),
+    ("shcgen", "choose_general_register",
+     """  g_last_chosen_reg = chosen;
+""",
+     """  if (chosen || !(old_setting("GEN_OLD_LAST") & 64)) g_last_chosen_reg = chosen;
+"""),
+    # GEN_OLD_RANK 16: the last register chosen comes behind the others among the wanted ones too; 32: only if more than one is wanted
+    ("shcgen", "rank_register_choice",
+     """      return 1;
+    }
+    return 0;""",
+     """      return 1;
+    }
+    if ((old_setting("GEN_OLD_RANK") & 16 || old_setting("GEN_OLD_RANK") & 32 && (preferred & preferred - 1)) && contents != g_fpr_contents && g_last_chosen_reg == reg) return 1;
+    return 0;"""),
+    # GEN_OLD_RANK 64: a wanted register that holds a known value is as good as an empty one
+    ("shcgen", "rank_register_choice",
+     """    if ((reg < 4) && (((contents""",
+     """    if ((reg < 4) && !(old_setting("GEN_OLD_RANK") & 64) && (((contents"""),
 ]
 # in a file of its own: the table of addresses takes the start of a file's code for the routine the file is named after
 OLDC='int old_setting(const char *);\n'
