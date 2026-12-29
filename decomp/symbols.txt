@@ -756,3 +756,72 @@
 0608239C ram_0608239C
 06084B68 ram_06084B68
 06084BC8 ram_06084BC8
+
+# Starting the machine (src/main/start.c, machine.c)
+0601E4B6 end_if_open
+0601E4DA to_cd_player
+0601E4F0 init_all
+0601E654 init_interrupts
+0601E6CA init_loader
+0601E8AC load_pictures
+06032E9A ram_06032E9A
+0602F3AC ram_0602F3AC
+06045BC4 ram_06045BC4
+06045C44 ram_06045C44
+06048B08 ram_06048B08
+06082940 ram_06082940
+0600026C ram_0600026C
+
+# Unpacking (src/main/unpack.c)
+0601DDF0 unpack_all
+0601DE1A unpack_later
+0601DE58 unpack_all_later
+0607FD48 unpacking
+
+# Of src/main/input.c, view.c, matrix.c, collide.c, sprite.c and round.c
+06026448 hold_buttons
+06026532 press_both
+0602B23C move_plane
+0602B244 move_turning_plane
+0602B25C scale_plane
+0602B2B8 scale_turning_plane
+0602B332 start_turning
+0602B48E set_rotation
+0602B7CC init_rotations
+0602B848 init_rotation
+0602B8A2 set_factors
+0602B904 init_factors
+06076E20 ram_06076E20
+06076E24 ram_06076E24
+06076E28 ram_06076E28
+060829A4 ram_060829A4
+0601F224 transform_0601F224
+06026980 is_in_view
+06005812 set_box
+06025BC4 draw_list
+06025BE6 draw_line_of_pictures
+06025C36 step_06025C36
+06025C88 draw_06025C88
+0604624C ram_0604624C
+06006922 add_following
+06028050 fade_06028050
+0601226C choose_0601226C
+060122BC choose_060122BC
+06014250 draw_06014250
+06013EFC ram_06013EFC
+06015DE0 end_06015DE0
+06015DE6 step_06015DE6
+06015E10 ram_06015E10
+0601AB6A ram_0601AB6A
+0601AF9C ram_0601AF9C
+0601B748 break_0601B748
+0601B7A0 step_0601B7A0
+0601BC86 is_over_0601BC86
+0607CFA4 ram_0607CFA4
+06081FD8 ram_06081FD8
+06082358 ram_06082358
+0608235C ram_0608235C
+060825E0 ram_060825E0
+06082600 ram_06082600
+060450A4 ram_060450A4
+06045AD4 ram_06045AD4

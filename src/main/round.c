@@ -62,6 +62,60 @@ typedef struct {
     long distance;                      /* 84 */
 } Seen;
 
+typedef struct {
+    short flags, usual, now, unknown_06, mode;
+} Choice;
+
+typedef struct { TaskRoutine routine; long time; } Next;
+typedef struct { long unknown_00[11]; Next *next; } Following;
+extern Following *ram_0607CFA4;
+
+typedef struct {
+    char unknown_00[13], step, unknown_0e[6];
+    short colour;                       /* 14 */
+} Fader;
+
+typedef struct {
+    short unknown_00[137];
+    short unknown_112;                  /* 112 */
+    short unknown_114[143];
+    short unknown_232;                  /* 232 */
+} Sets;
+extern Sets register_sets;
+extern char ram_060825E0[], ram_06082600;
+extern long ram_06082358;
+extern struct { long unknown_00[6], a, b; } ram_06081FD8;
+extern char ram_060450A4[];
+void fade_06028050(void *to, long colour, int from, int n);
+Task *add_task(Task *parent, TaskRoutine routine);
+void ram_06013EFC(Task *t, void *a, void *b);
+void ram_06015E10(Task *t);
+void ram_0601AB6A(Task *t);
+void ram_0601AF9C(Task *t);
+void draw_0601B13C(Task *t);
+void step_0601B7A0(Task *t);
+typedef struct { long a[4]; } Four;
+extern Four ram_06045AD4[4];
+typedef struct {
+    char unknown_00[20];
+    long at[3];                         /* 14 */
+    long unknown_20[11];
+    Four *what;                         /* 4C */
+} Part;
+typedef struct {
+    char unknown_00[20];
+    long *flags;                        /* 14 */
+    long unknown_18[2];
+    long power;                         /* 20 */
+    long unknown_24[17];
+    long distance;                      /* 68 */
+    char unknown_6c[90];
+    signed char kind, unknown_c7, away; /* C6 */
+} Enemy;
+
+typedef struct { long x, y, z; } At;
+struct Keys { long unknown_00[6], a, b; };
+
 #define HIGHER(a, b) ((a) > (b) ? (a) : (b))
 #define LOWER(a, b) ((a) < (b) ? (a) : (b))
 
@@ -182,4 +236,112 @@ void end_when_quiet(Task *t)
     f->unknown_01 = 2;
     ram_06081D1A = 0;
     t->routine = 0;
+}
+
+/* 06006922: a task for each entry of a list */
+void add_following(Task *t, int n)
+{
+    Following *f = &ram_0607CFA4[n];
+    Next *p = f->next;
+    Task *u;
+
+    if (p != 0) {
+        while (p->routine != 0) {
+            u = add_task(t, p->routine);
+            *(long *)u->data = p->time;
+            p++;
+        }
+    }
+}
+
+void step_06011A12(Fader *t)
+{
+    switch (t->step) {
+    case 0:
+        register_sets.unknown_112 = register_sets.unknown_232 = 119;
+        fade_06028050(ram_060825E0, 0xc210, t->colour, 4);
+        t->step++;
+    case 1:
+        if (!ram_06082600) break;
+        register_sets.unknown_112 = register_sets.unknown_232 = 0;
+        *(long *)t = 0;
+        break;
+    }
+}
+
+void choose_0601226C(Choice *c)
+{
+    long held;
+    struct Keys *k;
+
+    if (c->mode == 4) {
+        held = ram_06082358;
+        k = (struct Keys *)&ram_06081FD8;
+        if (k->a & held | k->b & held) c->now++;
+    }
+    if (c->flags & 2 ? 1 : 0) c->now = c->usual;
+}
+
+void choose_060122BC(Choice *c)
+{
+    long held;
+    struct Keys *k;
+
+    if (c->mode == 8) {
+        held = ram_06082358;
+        k = (struct Keys *)&ram_06081FD8;
+        if (k->a & held | k->b & held) c->now++;
+    }
+    if (c->flags & 2 ? 1 : 0) c->now = c->usual;
+}
+
+void draw_06014250(Task *t)
+{
+    char *p = t->data + 8;
+
+    ram_06013EFC(t, ram_060450A4, p + 130);
+}
+
+void end_06015DE0(Task *t)
+{
+    t->routine = 0;
+}
+
+void step_06015DE6(Task *t)
+{
+    ram_06015E10(t);
+    ram_0601AB6A(t);
+    ram_0601AF9C(t);
+    draw_0601B13C(t);
+}
+
+/* 0601B748: four parts where it was, and it is gone */
+void break_0601B748(Task *t)
+{
+    Part *p;
+    short i;
+    At *at = (At *)t->data;
+
+    i = 0;
+    do {
+        p = (Part *)add_task(t, step_0601B7A0);
+        p->at[0] = at->x;
+        p->at[1] = at->y;
+        p->at[2] = at->z;
+        p->what = &ram_06045AD4[i];
+        i++;
+    } while (i < 4);
+    t->routine = 0;
+}
+
+/* why it can't be aimed at any more */
+int is_over_0601BC86(Enemy *e)
+{
+    if (e->distance > 200) return 1;
+    if (e->away != 0) {
+        if (e->kind == 1) return 2;
+        return 1;
+    }
+    if (e->power <= 0 && !(*e->flags & 16)) return 1;
+    return 0;
 }

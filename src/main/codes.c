@@ -11,6 +11,7 @@ extern short dragon_only;
 extern unsigned char language;
 typedef struct { int length; unsigned short *buttons; void (*routine)(Task *, Task *); } Code;
 extern Code hidden_codes[];
+extern long ram_06082358;       /* the buttons that are held */
 extern long ram_0608235C;       /* the buttons that were pressed just now */
 void episode_select(Task *t);
 void play_ending(Task *t);
@@ -185,4 +186,43 @@ void check_hidden_codes(Task *t)
         }
         break;
     }
+}
+
+/* which of the extra weapons is asked for by the button held; each language could have had its own */
+int pick_held_extra_xyz(void)
+{
+    switch (language & 15) {
+    default:
+        break;
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        break;
+    }
+    if (ram_06082358 & 16384) return 1;
+    if (ram_06082358 & 8192) return 2;
+    if (ram_06082358 & 4096) return 3;
+    return 0;
+}
+
+int pick_held_extra_abc(void)
+{
+    switch (language & 15) {
+    default:
+        break;
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        break;
+    }
+    if (ram_06082358 & 4) return 1;
+    if (ram_06082358 & 1) return 2;
+    if (ram_06082358 & 2) return 3;
+    return 0;
 }

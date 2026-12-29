@@ -15,9 +15,17 @@ extern View *registers;
 extern char changed;
 extern char plane;              /* the one that is meant */
 extern long plane_matrix[12];
-typedef struct { char unknown_00, turns_x, turns_z; } Turning;
+typedef struct { char which, turns_x, turns_z; } Turning;
 extern Turning turning;
 #define SINES ((long *)0x200000)    /* 4096 to a turn, and a quarter more for the cosines */
+typedef struct { char unknown_00[28]; long matrix[21]; } Rotation;       /* the table that the display turns a plane by */
+extern Rotation ram_060829A4[4];
+extern char which;
+extern long ram_06076E20, ram_06076E24, ram_06076E28;
+extern long *ram_06084B68[];
+long fixed_mul(long a, long b);
+void init_plane_matrix(void);
+void set_double_frame_copy(int n, void *from, void *other, void *to, short count);
 void copy_words(void *from, void *to, int size);
 void unpack_0601DEB4(void *from, void *to);
 
@@ -179,4 +187,123 @@ void turn_plane_z(short a)
     m[7] = 0;
     m[8] = 65536;
     t->turns_z = 0;
+}
+
+void move_plane(long x, long y)
+{
+    long *m = plane_matrix;
+
+    m[9] = x;
+    m[10] = y;
+}
+
+void move_turning_plane(long x, long y, long z)
+{
+    Turning *t = &turning;
+    long *m = plane_matrix;
+
+    m[9] = x;
+    m[10] = y;
+    m[11] = z;
+    t->turns_z = 1;
+}
+
+void scale_plane(long x, long y)
+{
+    long *m = plane_matrix;
+
+    m[0] = fixed_mul(m[0], x);
+    m[1] = fixed_mul(m[1], x);
+    m[2] = fixed_mul(m[2], x);
+    m[3] = fixed_mul(m[3], y);
+    m[4] = fixed_mul(m[4], y);
+    m[5] = fixed_mul(m[5], y);
+}
+
+void scale_turning_plane(long x, long y, long z)
+{
+    Turning *t = &turning;
+    long *m = plane_matrix;
+
+    m[0] = fixed_mul(m[0], x);
+    m[1] = fixed_mul(m[1], x);
+    m[2] = fixed_mul(m[2], x);
+    m[3] = fixed_mul(m[3], y);
+    m[4] = fixed_mul(m[4], y);
+    m[5] = fixed_mul(m[5], y);
+    m[6] = fixed_mul(m[6], z);
+    m[7] = fixed_mul(m[7], z);
+    m[8] = fixed_mul(m[8], z);
+    t->turns_z = 1;
+}
+
+void start_turning(char how)
+{
+    turning.which = how;
+    turning.turns_x = 0;
+    turning.turns_z = 0;
+    init_plane_matrix();
+    if (turning.which == 0) ram_06076E28 = ram_06076E20 << 16;
+    else if (turning.which == 1) ram_06076E28 = ram_06076E24 << 16;
+}
+
+void set_rotation(void)
+{
+    short i = turning.which * 2 + which;
+    Rotation *r = &ram_060829A4[i];
+    long *m = plane_matrix;
+
+    r->matrix[0] = m[0];
+    r->matrix[1] = m[1];
+    r->matrix[2] = m[2];
+    r->matrix[3] = m[3];
+    r->matrix[4] = m[4];
+    r->matrix[5] = m[5];
+    r->matrix[10] = m[9];
+    r->matrix[11] = m[10];
+}
+
+void init_rotation(Rotation *r);
+
+void init_rotations(int n, char *to)
+{
+    switch (n) {
+    case 5:
+        init_rotation(&ram_060829A4[2]);
+        init_rotation(&ram_060829A4[3]);
+        set_double_frame_copy(5, &ram_060829A4[2], &ram_060829A4[3], to + 128, 6);
+        break;
+    case 4:
+        init_rotation(&ram_060829A4[0]);
+        init_rotation(&ram_060829A4[1]);
+        set_double_frame_copy(4, &ram_060829A4[0], &ram_060829A4[1], to, 6);
+        break;
+    }
+}
+
+void init_factors(long *a, long *b, int n);
+
+void set_factors(int n, long *a, long *b, void *to, int count)
+{
+    set_double_frame_copy(n, a, b, to, count);
+    init_factors(a, b, count * 4);
+    if (n == 6) {
+        ram_06084B68[0] = a;
+        ram_06084B68[1] = b;
+    } else if (n == 7) {
+        ram_06084B68[2] = a;
+        ram_06084B68[3] = b;
+    }
+}
+
+void init_factors(long *a, long *b, int n)
+{
+    long *p, *q;
+
+    p = a;
+    q = b;
+    while (n--) {
+        *p++ = 65536;
+        *q++ = 65536;
+    }
 }

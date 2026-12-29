@@ -344,6 +344,20 @@ int find_cell(Vector at, Node *n)
     return 0;
 }
 
+void set_box(Body *b, Vector from, Vector to, long width)
+{
+    long *p = b->size;
+
+    b->place.shape = 2;
+    p[0] = from[0];
+    p[1] = from[1];
+    p[2] = from[2];
+    p[3] = to[0] - from[0];
+    p[4] = to[1] - from[1];
+    p[5] = to[2] - from[2];
+    p[6] = width;
+}
+
 void set_line(Body *b, Vector from, Vector to)
 {
     long *p = b->size;
