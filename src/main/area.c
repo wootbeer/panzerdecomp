@@ -4,7 +4,7 @@ typedef struct { short x, y; } Corner;
 typedef struct { short x0, y0, x1, y1, x2, y2; } Triangle;
 
 int abs(int n);
-int area(Triangle *p);
+int area();
 
 /* of a shape without dents, as a fan of triangles */
 int area_of_shape(int n, Corner *corners)
@@ -34,7 +34,12 @@ int area_of_shape(int n, Corner *corners)
 }
 
 /* of a triangle */
-int area(Triangle *p)
+int area(Triangle *t)
 {
-    return abs(((p->x0 - p->x2) * (p->y1 - p->y2) - (p->x1 - p->x2) * (p->y0 - p->y2)) / 2);
+    Triangle *p;
+    int n;
+
+    n = ((p = t)->y1 - p->y2) * (p->x0 - p->x2) - (p->x1 - p->x2) * (p->y0 - p->y2);
+    n /= 2;
+    return abs(n);
 }

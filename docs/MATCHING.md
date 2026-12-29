@@ -9,26 +9,26 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants and addresses. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-378 routines of `main` so far: **290 have the game's code**, 125 of them also the constants in the same places. The other places depend on the
+436 routines of `main` so far: **306 have the game's code**, 141 of them also the constants in the same places. The other places depend on the
 routines around them, so they can only be checked once whole files are written.
 
 | File | What | Same code |
 |---|---|---|
-| `collide.c` | bodies, layers and cells, what hits what | 23 of 28 |
-| `matrix.c` | matrices and their stack | 45 of 50 |
+| `collide.c` | bodies, layers and cells, what hits what | 23 of 31 |
+| `matrix.c` | matrices and their stack | 46 of 52 |
 | `screen.c` | the display's registers, transfers in the blanking time | 15 of 19 |
-| `sound.c` | the sound driver's side, starting the second processor, what can be aimed at | 14 of 22 |
+| `sound.c` | the sound driver's side, starting the second processor, what can be aimed at | 14 of 21 |
 | `step.c` | counters, by kind | 9 of 9 |
 | `copy.c` | copying, copies put off | 8 of 8 |
 | `task.c` | the list of tasks | 6 of 8 |
 | `ring.c` | pairs waiting in a ring | 3 of 3 |
-| `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 9 |
+| `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 8 |
 | `angle.c` | the nearest of four directions | 2 of 4 |
-| `codes.c` | the hidden codes | 12 of 17 |
-| `view.c` | the scroll planes: place, size, loading, turning | 19 of 22 |
+| `codes.c` | the hidden codes | 13 of 16 |
+| `view.c` | the scroll planes: place, size, loading, turning | 19 of 24 |
 | `memory.c` | memory by the piece | 5 of 5 |
 | `main.c` | parts of the start, the film stream | 6 of 6 |
-| `draw.c` | drawing shapes on either processor, the light | 29 of 33 |
+| `draw.c` | drawing shapes on either processor, the light | 31 of 67 |
 | `sort.c` | what is drawn, sorted by depth | 4 of 5 |
 | `sprite.c` | sprites, moving pictures, what is on the screen | 15 of 17 |
 | `line.c` | lines, plain, clear and shaded | 6 of 9 |
@@ -36,8 +36,8 @@ routines around them, so they can only be checked once whole files are written.
 | `text.c` | text on a scroll plane | 8 of 10 |
 | `files.c` | reading files, and the queue of them | 3 of 4 |
 | `state.c` | what something does, and what it does next | 6 of 6 |
-| `puff.c` | small tasks: moving pictures that go by themselves | 8 of 17 |
-| `round.c` | odds and ends of a round | 11 of 18 |
+| `puff.c` | small tasks: moving pictures that go by themselves | 3 of 11 |
+| `round.c` | odds and ends of a round | 11 of 22 |
 | `area.c` | the area of a flat shape | 0 of 2 |
 | `rider.c` | drawing the dragon and its rider, in each way of moving | 8 of 16 |
 | `burst.c` | what bursts | 3 of 7 |
@@ -45,10 +45,25 @@ routines around them, so they can only be checked once whole files are written.
 | `start.c` | the start of a program | 1 of 3 |
 | `unpack.c` | unpacking | 3 of 3 |
 | `machine.c` | the processor's own registers | 3 of 3 |
+| `creature.c` | what flies along a path | 7 of 9 |
+| `random.c` | random numbers | 0 of 1 |
+| `empty.c` | routines that do nothing | 7 of 7 |
+| `aim.c` | aiming | 1 of 1 |
+| `reel.c` | reels of pictures | 2 of 2 |
+| `shape.c` | pictures that stand upright, as big as they are far | 0 of 2 |
 
 Nearly all of the others have the right instructions and differ in the register or the place of a few; `python tools/match.py FILE` lists them.
 
 How the C of the game was written, and what it showed about its compiler: `docs/RULES.md` there. The settings are the profile `panzer`.
+
+## What the Xbox shows
+
+The game is also on the Xbox, on the disc of Panzer Dragoon Orta (`PD1.xbe`), made from the PC's version of the same source. It was compiled
+**without optimising**: each statement stands by itself, every local variable has its place in memory, and `do { } while (0)` of a macro leaves
+its test behind. So it shows how the C was written, which is what's left to guess here. `tools/xbox.py` finds which routine is which
+(240 of `main`'s 607 so far, addresses in `decomp/xbox.txt`; the last number is how alike they are, and those below .6 want checking) and
+shows one. You supply `PD1.xbe`. What it told first: reading the place out of a matrix, setting a picture and entering a command to be sorted
+are macros, with local pointers of their own; and `draw_0601D34A` has a local variable that nothing uses. What draws models differs there.
 
 ## What was never C
 `tools/handmade.py` finds routines written in assembly, by instructions and operands that SHC doesn't write from C (the idea is from

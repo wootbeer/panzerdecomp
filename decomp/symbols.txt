@@ -614,8 +614,8 @@
 06023B10 set_dark
 06023B1A see_points
 06023B70 second_see_points
-06023BCE faces_away
-06023C36 second_faces_away
+06023BCE faces_us
+06023C36 second_faces_us
 06023C8C turn_face
 06023CD4 second_turn_face
 060247C6 sort_by_mean
@@ -911,3 +911,16 @@
 06010E28 warn_06010E28
 0600BA0C set_colours_0600BA0C
 06011412 set_06011412
+06023D2A in_sight
+06023E0C in_sight_turned
+06023F44 line_in_sight
+06023FC0 put_picture
+060240E2 put_picture_060240E2
+060244FE put_polygon
+0602472C put_line
+06024604 put_lit_polygon
+06024978 shade_corners
+06024A1C second_shade_corners
+06024AB2 shade_of
+06024B6C shade_colour
+0601D34A draw_0601D34A

@@ -21,32 +21,25 @@ typedef struct {
 
 extern long ram_0604CF3C;
 
-#define DRAW(c, p, t) \
-    c = drawn.command++; \
-    c->control = 0x1000; \
-    c->mode = 128; \
-    c->colour = 0; \
-    p = &pictures[t->picture]; \
-    c->address = p->address; \
-    c->size = p->size; \
-    c->xa = t->at[0]; \
-    c->ya = -t->at[1]; \
-    drawn.last = ((long)c - COMMANDS) >> 3; \
-    drawn.commands++; \
-    n = drawn.next; \
-    n->depth = 0; \
-    n->first = drawn.last; \
-    n->last = drawn.last; \
-    drawn.next++; \
-    drawn.count++;
+#pragma inline(add_entry)
+static void add_entry(Drawn *d, long depth)
+{
+    Entry *n = d->next;
+
+    n->depth = depth >> 4;
+    n->first = d->last;
+    n->last = d->last;
+    d->next++;
+    d->count++;
+}
 
 /* by its own count of pictures */
 void step_0601E8CA(Reel *t)
 {
+    Drawn *d;
     Scene *s;
     Command *c;
     Picture *p;
-    Entry *n;
 
     if (*t->parent == 0) {
         t->run = 0;
@@ -70,7 +63,19 @@ void step_0601E8CA(Reel *t)
         t->scenes = s + 1;
         t->step++;
     case 2:
-        DRAW(c, p, t)
+        d = &drawn;
+        c = d->command++;
+        c->control = 0x1000;
+        c->mode = 128;
+        c->colour = 0;
+        p = &pictures[t->picture];
+        c->address = p->address;
+        c->size = p->size;
+        c->xa = t->at[0];
+        c->ya = -t->at[1];
+        d->last = ((long)c - COMMANDS) >> 3;
+        d->commands++;
+        add_entry(d, 0);
         if (--t->time == 0) t->step = 0;
         break;
     }
@@ -79,10 +84,10 @@ void step_0601E8CA(Reel *t)
 /* by the film's */
 void step_0601E9DA(Reel *t)
 {
+    Drawn *d;
     Scene *s;
     Command *c;
     Picture *p;
-    Entry *n;
 
     if (*t->parent == 0) {
         t->run = 0;
@@ -106,7 +111,19 @@ void step_0601E9DA(Reel *t)
         t->scenes = s + 1;
         t->step++;
     case 2:
-        DRAW(c, p, t)
+        d = &drawn;
+        c = d->command++;
+        c->control = 0x1000;
+        c->mode = 128;
+        c->colour = 0;
+        p = &pictures[t->picture];
+        c->address = p->address;
+        c->size = p->size;
+        c->xa = t->at[0];
+        c->ya = -t->at[1];
+        d->last = ((long)c - COMMANDS) >> 3;
+        d->commands++;
+        add_entry(d, 0);
         if (ram_0604CF3C >= t->time) t->step = 0;
         break;
     }
