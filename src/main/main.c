@@ -13,14 +13,17 @@ typedef struct {
 typedef struct {
     short tvmd, unknown_02[6], ramctl;
     long cycle_a0, cycle_a1, cycle_b0, cycle_b1;        /* 10 */
-    char unknown_20[0x54];
+    short shown;                /* 20: a bit for each plane */
+    char unknown_22[0x52];
     long scroll_y0;             /* 74 */
     char unknown_78[0x34];
     long back;                  /* AC */
     char unknown_b0[0x40];
     short order_f0, order_f2, order_f4, order_f6;
     short planes_f8, planes_fa, planes_fc;
-    char unknown_fe[0x22];
+    char unknown_fe[10];
+    short mix_01;               /* 108: how much shows through two planes */
+    char unknown_10a[0x16];
 } Registers;
 
 /* what the sound library wants to know */
@@ -92,6 +95,139 @@ void *open_file(char *name);
 }
 
 
+void wait_for_loader(void);
+
+/* 06004000: the whole game */
+typedef struct { void (*routine)(); long a, b, c, d; } Job;
+typedef struct { short what; char side, volume; } Sound;
+typedef struct { char c[8]; long unknown_08[2]; } Order;
+typedef struct {
+    long paused, hidden, pressed, can_pause, may_pause, again;
+} Pause;
+
+extern Job job;
+extern Sound sounds[32];
+extern short last_sound;
+extern Pause ram_0608239C;
+extern char ram_06081D1A;
+extern long text_x, text_y;
+extern unsigned short text_base;
+extern char ram_0603E5F4[], ram_0603E5FA[];
+extern char second_drawn[];
+extern long ram_06048504[], ram_06084BD0;
+extern void (*ram_0600026C)(void);
+void init_all(void);
+void init_game(void);
+void add_first_tasks(long *list);
+void read_input(void);
+void gather_input(void);
+void set_volume(int volume);
+int print_high_line(char *s);
+void run_tasks(void);
+void sort_drawn(void);
+void test_collisions(void);
+void init_sound_lists(void);
+void end_if_open(void);
+void purge_cache(unsigned long at, int n);
+void add_command(Order *o);
+
+#define TIMER_STATUS (*(volatile unsigned char *)0xfffffe11)    /* 128: the second processor waits */
+#define TAKE_SECOND() ((TIMER_STATUS & 128) == 128 ? (TIMER_STATUS = 0, 1) : 0)
+#define CALL_SECOND (*(volatile unsigned short *)0x21000000)
+#define SECOND(what, w, x, y, z) { \
+    Job *j; \
+    while (!TAKE_SECOND()) ; \
+    j = (Job *)((long)&job | 0x20000000); \
+    j->routine = what; \
+    j->a = w; \
+    j->b = x; \
+    j->c = y; \
+    j->d = z; \
+    CALL_SECOND = 0xffff; \
+}
+
+#pragma inline(play_sound)
+static void play_sound(int what)
+{
+    Sound *s = &sounds[last_sound++];
+
+    s->what = what;
+    s->side = 0;
+    s->volume = 127;
+    sounds[last_sound].what = -1;
+}
+
+void start(void)
+{
+    Order o;
+    long drawn;
+    long colour;
+
+    colour = 0;
+    init_all();
+    drawn = (long)second_drawn;
+    for (;;) {
+        init_game();
+        add_first_tasks(ram_06048504);
+        wait_for_loader();
+        read_input();
+        gather_input();
+        read_input();
+        gather_input();
+        for (;;) {
+            wait_for_loader();
+            gather_input();
+            if (ram_0608239C.again) {
+                ram_0608239C.again = 0;
+                break;
+            }
+            if (ram_0608239C.pressed) {
+                ram_0608239C.pressed = 0;
+                if (ram_0608239C.paused == 1) {
+                    ram_0608239C.paused = 0;
+                    set_volume(4);
+                    ram_06081D1A = 0;
+                    text_x = 19;
+                    text_y = 14;
+                    print_high_line(ram_0603E5FA);
+                } else if (ram_0608239C.can_pause && ram_0608239C.may_pause) {
+                    ram_0608239C.paused = 1;
+                    if (1) play_sound(6);
+                    set_volume(3);
+                    ram_06081D1A = 1;
+                }
+            }
+            if (ram_0608239C.paused == 1) {
+                text_x = 19;
+                text_y = 14;
+                if (ram_0608239C.hidden) {
+                    print_high_line(ram_0603E5FA);
+                } else {
+                    text_base = ((++colour < 7 ? colour : (colour = 0)) + 9 & 15) << 12;
+                    print_high_line(ram_0603E5F4);
+                }
+            } else {
+                run_tasks();
+                SECOND(sort_drawn, 0, 0, 0, 0)
+                test_collisions();
+            }
+            init_sound_lists();
+            end_if_open();
+            SECOND(purge_cache, drawn, 0x3024, 0, 0)
+        }
+        o.c[0] = 13;
+        o.c[2] = 0;
+        o.c[3] = 0;
+        o.c[4] = 0;
+        o.c[5] = 0;
+        o.c[6] = 0;
+        o.c[7] = 0;
+        add_command(&o);
+        ram_06081D1A = 1;
+        if (ram_06084BD0 == 0) ram_0600026C();
+    }
+}
+
 void wait_for_loader(void)
 {
     ram_06081D84.busy = 1;
@@ -122,6 +258,90 @@ void init_display(void)
     sub_0601DEB4(ram_06047E4B, (void *)0x25e60000);
     *(long *)0x25f80018 = 0x04ffffff;
     *(long *)0x25f80000 = 0x80010000;
+}
+
+/* 06004778: a picture over another: the first shows ever more through, then the second */
+typedef struct {
+    char unknown_00[13], step, unknown_0e[6];
+    long wait;                          /* 14 */
+    short first, second;                /* 18 */
+} Mixing;
+extern long ram_0603E740[], ram_0603E784[], ram_0603E794[];
+extern char ram_060825BC[];
+void set_display_1(long *options);
+void set_display_2(long *options);
+int copy_later(void *from, void *to, int n);
+void unpack_0601DEB4(void *from, void *to);
+void unpack_small_pages(void *from, void *to);
+void set_maps(int number, long a, long b, long c, long d);
+void fade_06028050(void *to, unsigned short from, unsigned short colour, int n);
+
+#define SHOW(n) registers->shown |= (n), changed = 1
+#define HIDE(n) registers->shown = registers->shown & ~(n), changed = 1
+
+void step_06004778(Mixing *t)
+{
+    long a, b, c;
+
+    switch (t->step) {
+    case 0:
+        init_registers();
+        copy_later(ram_0603E794, (void *)0x25f00800, 16);
+        set_display(ram_0603E740);
+        set_display_1(ram_0603E740);
+        set_display_2(ram_0603E740);
+        init_text(3);
+        unpack_0601DEB4((void *)0x26a3be, (void *)0x25e20000);
+        a = 0x25e60000;
+        c = 0x25e61000;
+        b = 0x25e60800;
+        unpack_small_pages(ram_0603E784, (void *)a);
+        set_maps(0, a, a, a, a);
+        set_maps(1, b, b, b, b);
+        set_maps(2, c, c, c, c);
+        registers->cycle_a0 = 0x37ffffff, changed = 1;
+        (&registers->cycle_a0)[1] = 0x456f456f, changed = 1;
+        (&registers->cycle_a0)[3] = 0x012fffff, changed = 1;
+        registers->planes_f8 = 0x304;
+        registers->planes_fa = 0x702;
+        registers->planes_fc = 0, changed = 1;
+        t->first = 0;
+        t->second = 0;
+        fade_06028050(ram_060825BC, 0xc210, 0xc210, 1);
+        HIDE(2);
+        HIDE(4);
+        t->wait = 10;
+        t->step++;
+    case 1:
+        if (t->wait-- == 0) {
+            SHOW(2);
+            t->step++;
+        }
+        break;
+    case 2:
+        if (++t->first >= 31) {
+            HIDE(1);
+            t->wait = 80;
+            t->step++;
+        }
+        register_sets[0].mix_01 = register_sets[1].mix_01 = t->first;
+        break;
+    case 3:
+        if (t->wait-- == 0) {
+            SHOW(4);
+            t->step++;
+        }
+        break;
+    case 4:
+        if (++t->second >= 31) {
+            HIDE(2);
+            t->step++;
+        }
+        register_sets[0].mix_01 = register_sets[1].mix_01 = t->second << 8;
+        break;
+    case 5:
+        break;
+    }
 }
 
 void init_display_06004AA0(void);

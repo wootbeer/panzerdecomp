@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-588 routines of `main` so far: **416 have the game's code**, 274 of them also the constants in the same places. The other places depend on the
+595 routines of `main` so far: **417 have the game's code**, 276 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -26,16 +26,16 @@ routines before them in the file, and so does the order of a few instructions, s
 | `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 9 |
 | `angle.c` | the nearest of four directions | 4 of 4 |
 | `codes.c` | the hidden codes | 15 of 18 |
-| `view.c` | the scroll planes: place, size, loading, turning | 24 of 34 |
+| `view.c` | the scroll planes: place, size, loading, turning | 25 of 35 |
 | `memory.c` | memory by the piece | 5 of 5 |
-| `main.c` | parts of the start, the displays of the logos and the movie, the film stream | 8 of 12 |
+| `main.c` | the main loop with the pause; parts of the start, the displays of the logos and the movie, the film stream | 8 of 14 |
 | `draw.c` | drawing shapes on either processor, the light | 49 of 71 |
 | `sort.c` | what is drawn, sorted by depth | 4 of 6 |
 | `sprite.c` | sprites, moving pictures, what is on the screen | 18 of 25 |
 | `line.c` | lines, plain, clear and shaded | 9 of 9 |
 | `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 16 |
 | `text.c` | text on a scroll plane | 8 of 12 |
-| `files.c` | reading files, and the queue of them | 3 of 4 |
+| `files.c` | reading files, the queue of them, and the disc's music | 3 of 5 |
 | `state.c` | what something does, and what it does next | 6 of 6 |
 | `puff.c` | small tasks: moving pictures that go by themselves | 5 of 9 |
 | `round.c` | odds and ends of a round | 10 of 17 |
@@ -64,8 +64,8 @@ routines before them in the file, and so does the order of a few instructions, s
 | `ending.c` | the endings: the movies, and the pictures and names after them | 4 of 6 |
 | `words.c` | the words over the movies, and before the game | 1 of 2 |
 | `options.c` | the menus of the settings and the buttons, and lists of pictures | 6 of 8 |
-| `display.c` | lists of settings for VDP2 | 3 of 4 |
-| `steer.c` | the dragon rolls to one side or the other | 0 of 2 |
+| `display.c` | lists of settings for VDP2 | 3 of 5 |
+| `steer.c` | how the dragon leans and turns its nose as the pad is pushed; rolling | 0 of 4 |
 | `passages.c` | from one part of the game to the next: the title, a round from start to end, what comes after | 7 of 14 |
 
 Nearly all of the others have the right instructions and differ in the register or the place of a few; `python tools/match.py FILE` lists them.

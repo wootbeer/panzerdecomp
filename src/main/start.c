@@ -75,7 +75,7 @@ void do_copies(void);
 void read_input(void);
 void send_commands(void);
 void step_fades(void);
-void ram_0601E1E0(void);
+void step_files(void);
 void show_movie(void);
 
 void ram_06032E9A(unsigned char *status);
@@ -173,7 +173,7 @@ void end_frame(void)
         read_input();
         send_commands();
         step_fades();
-        ram_0601E1E0();
+        step_files();
         show_movie();
     }
 }

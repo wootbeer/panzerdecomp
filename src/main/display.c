@@ -8,23 +8,26 @@ typedef struct {
     short chctla;          /* 28 */
     short chctlb;          /* 2A */
     short bmpna;           /* 2C */
-    char unknown_2e[2];
+    short bmpnb;           /* 2E */
     short pncn0;           /* 30 */
     short pncn1;           /* 32 */
     short pncn2;           /* 34 */
     short pncn3;           /* 36 */
-    char unknown_38[2];
+    short pncr;            /* 38 */
     short plsz;            /* 3A */
     char unknown_3c[92];
     short zmctl;           /* 98 */
     short scrctl;          /* 9A */
-    char unknown_9c[52];
+    char unknown_9c[20];
+    short rpmd;            /* B0 */
+    char unknown_b2[30];
     short wctla;           /* D0 */
     short wctlb;           /* D2 */
-    char unknown_d4[14];
+    short wctlc;           /* D4 */
+    char unknown_d6[12];
     short sdctl;           /* E2 */
     short craofa;          /* E4 */
-    char unknown_e6[2];
+    short craofb;          /* E6 */
     short lnclen;          /* E8 */
     short sfprmd;          /* EA */
     short ccctl;           /* EC */
@@ -32,7 +35,8 @@ typedef struct {
     char unknown_f0[24];
     short ccrna;           /* 108 */
     short ccrnb;           /* 10A */
-    char unknown_10c[4];
+    short ccrr;            /* 10C */
+    char unknown_10e[2];
     short clofen;          /* 110 */
     short clofsl;          /* 112 */
 } Registers;
@@ -636,6 +640,163 @@ void set_display_3(long *options)
             break;
         case 49:
             r->sdctl = r->sdctl & ~8 | value << 3;
+            changed = 1;
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+/* 0602A9AC: the plane that turns */
+void set_display_4(long *options)
+{
+    long kind, value;
+    Registers *r = registers;
+
+    r->bgon = r->bgon & ~0x10 | 0x10;
+    changed = 1;
+    while (kind = *options++) {
+        value = *options++;
+        switch (kind) {
+        case 1:                 /* colour 0 is shown */
+            r->bgon = r->bgon & ~0x1000 | value << 12;
+            changed = 1;
+            break;
+        case 2:                 /* how many colours */
+            r->chctlb = r->chctlb & ~0x7000 | value << 12;
+            changed = 1;
+            break;
+        case 3:                 /* the bitmap's size */
+            r->chctlb = r->chctlb & ~0x400 | value << 10;
+            changed = 1;
+            break;
+        case 4:                 /* a bitmap, no cells */
+            r->chctlb = r->chctlb & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 5:                 /* cells of 2 by 2 */
+            r->chctlb = r->chctlb & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 6:                 /* one word for a cell */
+            r->pncr = r->pncr & ~0x8000 | value << 15;
+            changed = 1;
+            break;
+        case 7:
+            r->pncr = r->pncr & ~0x4000 | value << 14;
+            changed = 1;
+            break;
+        case 8:
+            r->pncr = r->pncr & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 9:
+            r->pncr = r->pncr & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 10:
+            r->pncr = r->pncr & ~0xe0 | value << 5;
+            changed = 1;
+            break;
+        case 11:
+            r->pncr = r->pncr & ~0x1f | value;
+            changed = 1;
+            break;
+        case 12:                /* the planes' size */
+            r->plsz = r->plsz & ~0x300 | value << 8;
+            changed = 1;
+            break;
+        case 13:                /* what is beyond them */
+            r->plsz = r->plsz & ~0xc00 | value << 10;
+            changed = 1;
+            break;
+        case 16:
+            r->bmpnb = r->bmpnb & ~0x7 | value;
+            changed = 1;
+            break;
+        case 14:
+            r->bmpnb = r->bmpnb & ~0x20 | value << 5;
+            changed = 1;
+            break;
+        case 15:
+            r->bmpnb = r->bmpnb & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 17:                /* mosaic */
+            r->mzctl = r->mzctl & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 27:                /* which of the two tables turns it */
+            r->rpmd = r->rpmd & ~0x3 | value;
+            changed = 1;
+            break;
+        case 33:                /* windows */
+            r->wctlc = r->wctlc & ~0x80 | value << 7;
+            changed = 1;
+            break;
+        case 34:
+            r->wctlc = r->wctlc & ~0x2 | value << 1;
+            changed = 1;
+            break;
+        case 35:
+            r->wctlc = r->wctlc & ~0x8 | value << 3;
+            changed = 1;
+            break;
+        case 36:
+            r->wctlc = r->wctlc & ~0x20 | value << 5;
+            changed = 1;
+            break;
+        case 37:
+            r->wctlc = r->wctlc & ~0x1 | value;
+            changed = 1;
+            break;
+        case 38:
+            r->wctlc = r->wctlc & ~0x4 | value << 2;
+            changed = 1;
+            break;
+        case 39:
+            r->wctlc = r->wctlc & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 40:                /* where its colours begin */
+            r->craofb = r->craofb & ~0x7 | value;
+            changed = 1;
+            break;
+        case 41:
+            r->sfsel = r->sfsel & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 42:
+            r->sfprmd = r->sfprmd & ~0x300 | value << 8;
+            changed = 1;
+            break;
+        case 43:
+            r->lnclen = r->lnclen & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 44:                /* how it is mixed */
+            r->ccctl = r->ccctl & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 45:
+            r->ccrr = value;
+            changed = 1;
+            break;
+        case 46:
+            r->sfccmd = r->sfccmd & ~0x300 | value << 8;
+            changed = 1;
+            break;
+        case 47:                /* the shift of the colours */
+            r->clofen = r->clofen & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 48:
+            r->clofsl = r->clofsl & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 49:                /* shadows */
+            r->sdctl = r->sdctl & ~0x10 | value << 4;
             changed = 1;
             break;
         default:

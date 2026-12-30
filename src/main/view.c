@@ -9,11 +9,12 @@ typedef struct {
     short cells_01, cells_23;                           /* 28: how the planes' cells are */
     short unknown_2c[2];
     short names_0, names_1, names_2, names_3;           /* 30: how a cell is told */
-    short unknown_38[2];
+    short names_turning, unknown_3a;
     short map_high;             /* 3c: the high bits of the maps' addresses, 4 bits for each plane */
-    short unknown_3e;
+    short turning_map_high;     /* 3e: the same for the two turning planes */
     short maps_0ab, maps_0cd, maps_1ab, maps_1cd, maps_2ab, maps_2cd, maps_3ab, maps_3cd;       /* 40 */
-    short unknown_50[16];
+    short turning_aab, turning_acd, turning_aef, turning_agh, turning_aij, turning_akl, turning_amn, turning_aop;       /* 50 */
+    short turning_bab, turning_bcd, turning_bef, turning_bgh, turning_bij, turning_bkl, turning_bmn, turning_bop;       /* 60 */
     long x0, y0, zoom_x0, zoom_y0;                      /* 70 */
     long x1, y1, zoom_x1, zoom_y1;                      /* 80 */
     short x2, y2, x3, y3;                               /* 90 */
@@ -475,6 +476,46 @@ void update_rotation(void)
 }
 
 void init_rotation(Rotation *r);
+/* 0602B4E8: which maps a turning plane is made of: sixteen, four across */
+void set_turning_maps(int number, long *maps)
+{
+    View *r = registers;
+    short big = r->cells_23 & 0x100;
+    short one = r->names_turning & 0x8000;
+    short shift, high;
+
+    if (one) {
+        if (!big) shift = 13;
+        else shift = 11;
+    } else {
+        if (!big) shift = 14;
+        else shift = 12;
+    }
+    high = MAP_AT(maps[0]) >> shift + 6 & 7;
+    if (number == 0) {
+        r->turning_map_high = r->turning_map_high & 0xfff0 | high;
+        r->turning_aab = (MAP_AT(maps[1]) >> shift & 63) << 8 | MAP_AT(maps[0]) >> shift & 63;
+        r->turning_acd = (MAP_AT(maps[3]) >> shift & 63) << 8 | MAP_AT(maps[2]) >> shift & 63;
+        r->turning_aef = (MAP_AT(maps[5]) >> shift & 63) << 8 | MAP_AT(maps[4]) >> shift & 63;
+        r->turning_agh = (MAP_AT(maps[7]) >> shift & 63) << 8 | MAP_AT(maps[6]) >> shift & 63;
+        r->turning_aij = (MAP_AT(maps[9]) >> shift & 63) << 8 | MAP_AT(maps[8]) >> shift & 63;
+        r->turning_akl = (MAP_AT(maps[11]) >> shift & 63) << 8 | MAP_AT(maps[10]) >> shift & 63;
+        r->turning_amn = (MAP_AT(maps[13]) >> shift & 63) << 8 | MAP_AT(maps[12]) >> shift & 63;
+        r->turning_aop = (MAP_AT(maps[15]) >> shift & 63) << 8 | MAP_AT(maps[14]) >> shift & 63;
+    } else if (number == 1) {
+        r->turning_map_high = r->turning_map_high & 0xff0f | high << 4;
+        r->turning_bab = (MAP_AT(maps[1]) >> shift & 63) << 8 | MAP_AT(maps[0]) >> shift & 63;
+        r->turning_bcd = (MAP_AT(maps[3]) >> shift & 63) << 8 | MAP_AT(maps[2]) >> shift & 63;
+        r->turning_bef = (MAP_AT(maps[5]) >> shift & 63) << 8 | MAP_AT(maps[4]) >> shift & 63;
+        r->turning_bgh = (MAP_AT(maps[7]) >> shift & 63) << 8 | MAP_AT(maps[6]) >> shift & 63;
+        r->turning_bij = (MAP_AT(maps[9]) >> shift & 63) << 8 | MAP_AT(maps[8]) >> shift & 63;
+        r->turning_bkl = (MAP_AT(maps[11]) >> shift & 63) << 8 | MAP_AT(maps[10]) >> shift & 63;
+        r->turning_bmn = (MAP_AT(maps[13]) >> shift & 63) << 8 | MAP_AT(maps[12]) >> shift & 63;
+        r->turning_bop = (MAP_AT(maps[15]) >> shift & 63) << 8 | MAP_AT(maps[14]) >> shift & 63;
+    }
+    changed = 1;
+}
+
 void init_rotations(int n, char *to)
 {
     Rotation *r;

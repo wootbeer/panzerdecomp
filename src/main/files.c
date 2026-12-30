@@ -3,15 +3,15 @@
 typedef struct {
     char *name;
     void *to;
-    long unknown_08;
+    void *file;                         /* once it is open */
 } Request;
 
 typedef struct {
-    char state;                         /* 00: 1: reading */
-    char unknown_01, unknown_02;
-    char last, first;                   /* 03: of the queue */
-    char unknown_05, unknown_06;
-    long unknown_08;
+    char state;                         /* 00: 1: reading; 2: reading the queue; 3: music plays; 4: music stands still; 5: sound from a file */
+    char track, still;                  /* 01: of the music that is to start; it is to stop */
+    char last, first, done;             /* 03: of the queue: put in, opened, read */
+    char volume;                        /* 06 */
+    long at_once;                       /* 08: sectors */
     Request queue[8];                   /* 0C */
 } Files;
 
@@ -37,11 +37,16 @@ void GFS_GetFileSize(void *f, long *size, long *count, long *last);
 long GFS_Fread(void *f, long count, void *to, long size);
 void GFS_Close(void *f);
 void PCM_Init(void);
+void PCM_VblIn(void);
+void GFS_SetTransPara(void *f, int count);
+int GFS_NwFread(void *f, long count, void *to, long size);
+int GFS_NwExecServer(void *status);
+int GFS_NwIsComplete(void *f);
 void init_files(void);
 
 void init_files_too(void)
 {
-    files.unknown_06 = 6;
+    files.volume = 6;
     init_files();
 }
 
@@ -58,16 +63,16 @@ void init_files(void)
     GFS_Init(8, file_work, &directory);
     PCM_Init();
     f->state = 0;
-    f->unknown_01 = 0;
-    f->unknown_02 = 0;
+    f->track = 0;
+    f->still = 0;
     f->last = 0;
     f->first = 0;
-    f->unknown_05 = 0;
-    f->unknown_08 = 1;
+    f->done = 0;
+    f->at_once = 1;
     r = f->queue;
     n = 8;
     while (n--) {
-        r->unknown_08 = 0;
+        r->file = 0;
         r++;
     }
 }
@@ -109,4 +114,107 @@ int queue_file(char *name, void *to)
         return 1;
     }
     return 0;
+}
+
+/* for the CD player: where on the disc, and from where to where it plays */
+typedef struct { long type; char track; unsigned char index; } Place;
+typedef struct { Place from, to; unsigned char mode; } Play;
+typedef struct { char c[8]; long unknown_08[2]; } Order;
+extern char ram_06045BB0[];             /* how often each track is played */
+int ram_06033208(Play *p);
+int ram_060332C6(Place *p);
+void add_command(Order *o);
+
+/* 0601E1E0: a step of all that has to do with the disc */
+void step_files(void)
+{
+    long size, count, rest;
+    long status;
+    int id;
+    void *g;
+    Request *r;
+    Files *f = &files;
+    int last, opened, done;
+
+    if (f->state == 1) return;
+    last = f->last;
+    opened = f->first;
+    done = f->done;
+    if (last != opened) {
+        f->state = 2;
+        do {
+            opened++;
+            opened &= 7;
+            r = &f->queue[(char)opened];
+            if ((id = GFS_NameToId(r->name)) < 0) FAIL();
+            if ((g = GFS_Open(id)) == 0) FAIL();
+            r->file = g;
+            GFS_SetTmode(g, 3);
+            GFS_SetTransPara(g, f->at_once);
+            GFS_GetFileSize(g, &size, &count, &rest);
+            if (GFS_NwFread(g, count, r->to, (count - 1) * size + rest) < 0) FAIL();
+        } while (last != opened);
+        f->first = opened;
+    }
+    if (f->state == 2) {
+        if (GFS_NwExecServer(&status) == 3) FAIL();
+        if (opened != done) {
+            do {
+                done++;
+                done &= 7;
+                r = &f->queue[(char)done];
+                g = r->file;
+                if (!GFS_NwIsComplete(g)) return;
+                GFS_Close(g);
+                r->file = 0;
+                f->done = done;
+            } while (opened != done);
+        } else {
+            f->state = 0;
+        }
+    } else if (f->state == 5) {
+        PCM_VblIn();
+    } else if (f->still) {
+        if (f->state == 3) {
+            Place at;
+
+            f->state = 4;
+            (&at)->type = 3;
+            ram_060332C6(&at);
+        }
+    } else if (f->track && (f->state == 0 || f->state == 3)) {
+        Play p;
+        Order o;
+
+        f->state = 3;
+        (&p)->from.type = (&p)->to.type = 2;
+        (&p)->from.track = (&p)->to.track = f->track;
+        (&p)->from.index = (&p)->to.index = 0;
+        (&p)->mode = ram_06045BB0[f->track];
+        ram_06033208(&p);
+        o.c[0] = -128;
+        o.c[2] = f->volume << 5;
+        o.c[3] = f->volume << 5;
+        o.c[4] = 0;
+        o.c[5] = 0;
+        o.c[6] = 0;
+        o.c[7] = 0;
+        add_command(&o);
+        o.c[0] = -127;
+        o.c[2] = 31;
+        o.c[3] = 15;
+        o.c[4] = 0;
+        o.c[5] = 0;
+        o.c[6] = 0;
+        o.c[7] = 0;
+        add_command(&o);
+        f->track = 0;
+    } else if (f->state == 4) {
+        Play p;
+
+        f->state = 3;
+        (&p)->from.type = (&p)->to.type = 3;
+        (&p)->mode = 255;
+        ram_06033208(&p);
+    }
 }
