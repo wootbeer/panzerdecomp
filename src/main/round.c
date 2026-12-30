@@ -262,8 +262,8 @@ void step_06011A12(Fader *t)
 {
     switch (t->step) {
     case 0:
-        register_sets.unknown_112 = register_sets.unknown_232 = 119;
-        fade_06028050(ram_060825E0, 0xc210, t->colour, 4);
+        register_sets.unknown_232 = 119;
+        register_sets.unknown_112 = 119, fade_06028050(ram_060825E0, 0xc210, t->colour, 4);
         t->step++;
     case 1:
         if (!ram_06082600) break;
