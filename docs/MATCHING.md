@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-442 routines of `main` so far: **350 have the game's code**, 193 of them also the constants in the same places. The other places depend on the
+442 routines of `main` so far: **352 have the game's code**, 194 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -29,7 +29,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `view.c` | the scroll planes: place, size, loading, turning | 21 of 24 |
 | `memory.c` | memory by the piece | 5 of 5 |
 | `main.c` | parts of the start, the film stream | 6 of 6 |
-| `draw.c` | drawing shapes on either processor, the light | 40 of 68 |
+| `draw.c` | drawing shapes on either processor, the light | 42 of 68 |
 | `sort.c` | what is drawn, sorted by depth | 4 of 5 |
 | `sprite.c` | sprites, moving pictures, what is on the screen | 16 of 17 |
 | `line.c` | lines, plain, clear and shaded | 9 of 9 |
@@ -66,6 +66,9 @@ anything. Their names are ours.
 - `if (++n >= 20)` in one, not two statements; `x = p->q - 1; p->q = x;` instead of `x = --p->q`
 - one variable that holds a constant twice; the order of the declarations is the order of their constants
 - the address of a local array passed as it is, or through a pointer variable of its own
+- a local pointer set once at the top of a loop's body (`Drawn *to = d;`) or once in each case: the code is nearly the same, but r10 and r11
+  change places. Both are found in `draw.c`
+- a counter alone at its address may be the first of an array: `count[0]` gives other scratch registers than `count`
 - a pointer copied before it is used, and the first field named by its own name: `q = &p->x0; p->x1 -= 5;`
 - `(x & 2 ? 1 : 0)` as a condition: `bt` to the end, `bra` to the body
 - the routines of a file not in the order of their addresses, or one of them missing
