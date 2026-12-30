@@ -25,11 +25,14 @@ extern char ram_06045B24[], ram_06045B56[], ram_06045B92[];     /* Shapes, ten b
 
 /* where the matrix is */
 #define GET_PLACE(v) { \
-    long *m = top_matrix; \
-    v[0] = m[9]; \
-    v[1] = m[10]; \
-    v[2] = m[11]; \
+    Matrix *m = top_matrix; \
+    v[0] = (*m)[9]; \
+    v[1] = (*m)[10]; \
+    v[2] = (*m)[11]; \
 }
+
+#define SINES ((long *)0x200000)
+#define COSINES ((long *)0x201000)
 
 #define SET_PICTURE(c, n) { \
     Picture *p = &pictures[n]; \
@@ -38,18 +41,22 @@ extern char ram_06045B24[], ram_06045B56[], ram_06045B92[];     /* Shapes, ten b
 }
 
 /* the last command is sorted by its depth */
-#define ADD_ENTRY(z) { \
-    Drawn *d = &drawn; \
-    Entry *n = d->next; \
+#define ADD_ENTRY(drawn, z) { \
+    Drawn *e = drawn; \
+    Entry *n = e->next; \
     n->depth = (z) >> 4; \
-    n->first = d->last; \
-    n->last = d->last; \
-    d->next++; \
-    d->count++; \
+    n->first = e->last; \
+    n->last = e->last; \
+    e->next++; \
+    e->count++; \
 }
 
-extern long *top_matrix;
+typedef long Matrix[12];
+extern Matrix *top_matrix;
 int project(long *v, Pixel *to);
+int see_point(long *v, Pixel *to);
+short arctangent(long y, long x);
+long fixed_mul(long a, long b);
 void draw_edge(void *shape, long depth, unsigned short colour);
 void push_matrix(void);
 void pop_matrix(void);
@@ -83,6 +90,7 @@ void draw_0601D114(long *place, Shape *s, unsigned short control, unsigned short
     long at[3];
     struct { Pixel a, b; } to;
     Pixel by;
+    Drawn *d;
     Command *c;
 
     if (place[2] > 0x7d000 || place[2] < 128) return;
@@ -112,19 +120,20 @@ void draw_0601D114(long *place, Shape *s, unsigned short control, unsigned short
         project(at, &to.b);
         if (OFF_SCREEN(to.b)) return;
     }
-    c = drawn.command++;
+    d = &drawn;
+    c = d->command++;
     c->control = control | 1;
     c->mode = mode;
-    SET_PICTURE(c, s->picture);
+    SET_PICTURE(c, s->picture)
     c->colour = colour;
     c->xa = to.a.x;
     c->ya = -to.a.y;
     c->xc = to.b.x;
     c->yc = -to.b.y;
     c->shading = (long)shades >> 3;
-    drawn.last = ((long)c - COMMANDS) >> 3;
-    drawn.commands++;
-    ADD_ENTRY(place[2])
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    ADD_ENTRY(d, place[2])
 }
 
 void draw_0601D34A(long *place, Shape *s, unsigned short control, unsigned short mode, unsigned short colour, Shades *shades)
@@ -132,6 +141,7 @@ void draw_0601D34A(long *place, Shape *s, unsigned short control, unsigned short
     long at[3];
     struct { Pixel a, b; } to;
     Pixel by;
+    Drawn *d;
     Command *c;
 
     if (place[2] > 0x7d000 || place[2] < 128) return;
@@ -144,19 +154,20 @@ void draw_0601D34A(long *place, Shape *s, unsigned short control, unsigned short
     at[1] -= s->height;
     project(at, &to.b);
     if (OFF_SCREEN(to.b)) return;
-    c = drawn.command++;
+    d = &drawn;
+    c = d->command++;
     c->control = control | 1;
     c->mode = mode;
-    SET_PICTURE(c, s->picture);
+    SET_PICTURE(c, s->picture)
     c->colour = colour;
     c->xa = to.a.x;
     c->ya = -to.a.y;
     c->xc = to.b.x;
     c->yc = -to.b.y;
     c->shading = (long)shades >> 3;
-    drawn.last = ((long)c - COMMANDS) >> 3;
-    drawn.commands++;
-    ADD_ENTRY(place[2])
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    ADD_ENTRY(d, place[2])
 }
 
 void draw_0601D4E8(Shape *s, unsigned short control, unsigned short mode, unsigned short colour, Shades *shades)
@@ -164,6 +175,7 @@ void draw_0601D4E8(Shape *s, unsigned short control, unsigned short mode, unsign
     long at[3];
     struct { Pixel a, b; } to;
     Pixel by;
+    Drawn *d;
     Command *c;
 
     GET_PLACE(at)
@@ -194,19 +206,122 @@ void draw_0601D4E8(Shape *s, unsigned short control, unsigned short mode, unsign
         project(at, &to.b);
         if (OFF_SCREEN(to.b)) return;
     }
-    c = drawn.command++;
+    d = &drawn;
+    c = d->command++;
     c->control = control | 1;
     c->mode = mode;
-    SET_PICTURE(c, s->picture);
+    SET_PICTURE(c, s->picture)
     c->colour = colour;
     c->xa = to.a.x;
     c->ya = -to.a.y;
     c->xc = to.b.x;
     c->yc = -to.b.y;
     c->shading = (long)shades >> 3;
-    drawn.last = ((long)c - COMMANDS) >> 3;
-    drawn.commands++;
-    ADD_ENTRY(at[2])
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    ADD_ENTRY(d, at[2])
+}
+
+/* the same without what's done near by */
+void draw_0601D788(Shape *s, unsigned short control, unsigned short mode, unsigned short colour, Shades *shades)
+{
+    long at[3];
+    struct { Pixel a, b; } to;
+    Pixel by;
+    Drawn *d;
+    Command *c;
+
+    GET_PLACE(at)
+    if (at[2] > 0x7d000 || at[2] < 128) return;
+    at[0] += s->x;
+    at[1] -= s->y;
+    project(at, &to.a);
+    if (OFF_SCREEN(to.a)) return;
+    at[0] += s->width;
+    at[1] -= s->height;
+    project(at, &to.b);
+    if (OFF_SCREEN(to.b)) return;
+    d = &drawn;
+    c = d->command++;
+    c->control = control | 1;
+    c->mode = mode;
+    SET_PICTURE(c, s->picture)
+    c->colour = colour;
+    c->xa = to.a.x;
+    c->ya = -to.a.y;
+    c->xc = to.b.x;
+    c->yc = -to.b.y;
+    c->shading = (long)shades >> 3;
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    ADD_ENTRY(d, at[2])
+}
+
+/* a line of light: the picture is stretched from one place to another, so wide as each is far */
+void draw_0601D938(long *from, long *to, Shape *s, unsigned short control, unsigned short mode, unsigned short colour, Shades *shades)
+{
+    long size[3];
+    struct { Pixel a, b, c, d; } corner;
+    Pixel wide[2];
+    short across[2], up[2];
+    short angle;
+    Pixel *p;
+    Drawn *d;
+    Command *c;
+
+    if (!see_point(from, &corner.a)) return;
+    if (!see_point(to, &corner.d)) return;
+    corner.b.x = corner.a.x;
+    corner.b.y = corner.a.y;
+    corner.c.x = corner.d.x;
+    corner.c.y = corner.d.y;
+    size[0] = s->width;
+    size[1] = s->height;
+    size[2] = from[2];
+    project(size, &wide[0]);
+    size[2] = to[2];
+    project(size, &wide[1]);
+    if (corner.d.y - corner.a.y == 0 && corner.d.x - corner.a.x == 0) {
+        across[0] = 0;
+        up[0] = wide[0].x / 2;
+        across[1] = 0;
+        up[1] = wide[1].x / 2;
+    } else {
+        angle = arctangent(corner.d.y - corner.a.y, corner.d.x - corner.a.x);
+        across[0] = fixed_mul(wide[0].x / 2, SINES[angle & 4095]);
+        up[0] = fixed_mul(wide[0].x / 2, COSINES[angle & 4095]);
+        across[1] = fixed_mul(wide[1].x / 2, SINES[angle & 4095]);
+        up[1] = fixed_mul(wide[1].x / 2, COSINES[angle & 4095]);
+    }
+    corner.a.x += across[0] - up[0];
+    corner.a.y += -up[0] - across[0];
+    corner.b.x += -across[0] - up[0];
+    corner.b.y += up[0] - across[0];
+    corner.c.x += -across[1] + up[1];
+    corner.c.y += up[1] + across[1];
+    corner.d.x += across[1] + up[1];
+    corner.d.y += -up[1] + across[1];
+    for (p = &corner.a; p < &corner.a + 4; p++) {
+        if (OFF_SCREEN(*p)) return;
+    }
+    d = &drawn;
+    c = d->command++;
+    c->control = control | 2;
+    c->mode = mode;
+    SET_PICTURE(c, s->picture)
+    c->colour = colour;
+    c->xa = corner.a.x;
+    c->ya = -corner.a.y;
+    c->xb = corner.b.x;
+    c->yb = -corner.b.y;
+    c->xc = corner.c.x;
+    c->yc = -corner.c.y;
+    c->xd = corner.d.x;
+    c->yd = -corner.d.y;
+    c->shading = (long)shades >> 3;
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    ADD_ENTRY(d, from[2] + to[2] >> 1)
 }
 
 /* 0601DC8C: the edge of a square around a place, so many units to each side */

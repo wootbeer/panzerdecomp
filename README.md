@@ -10,7 +10,7 @@ You need your own copy of the game.
 |---|---|
 | All 14 programs build back to the original, byte for byte, from assembly | done |
 | Names | 235 of 2962 routines: Sega's libraries, by their real names, and the hidden codes |
-| Matching C | started: 411 of the 558 routines written so far in `main` are the same, and the dragon's weapons (25 routines, the same file in 12 programs) are in C, 5 of them the same; in `src/`, see [docs/MATCHING.md](docs/MATCHING.md) |
+| Matching C | started: 411 of the 560 routines written so far in `main` are the same, and the dragon's weapons (25 routines, the same file in 12 programs) are in C, 5 of them the same; in `src/`, see [docs/MATCHING.md](docs/MATCHING.md) |
 | Port | after the matching C |
 
 ## Game Files
