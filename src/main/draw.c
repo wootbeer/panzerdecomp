@@ -1534,7 +1534,7 @@ int share_060236BE(Model *m, long a, long b)
 
 /* a creature's bones, each with what hangs from it: a move or the bone itself says where it is, the points of its parts are turned
    for others to use, and its model is drawn if it can be seen */
-void draw_0602374C(Bone *b, Move **move, int now, Part **parts, long ***places, unsigned short **shades)
+void draw_0602374C(register Bone *b, register Move **move, register int now, register Part **parts, register long ***places, register unsigned short **shades)
 {
     push_matrix();
     if (*move) {

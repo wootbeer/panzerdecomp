@@ -1,11 +1,12 @@
 /* 0600FB40: the dragon's matrix; how far it may go from the way; its wings */
 #include "task.h"
 #include "collide.h"
+typedef struct { long left, top, right, bottom; } Rect;
 typedef struct {
     char unknown_00[12];
     short turn[3], unknown_12;          /* 0C */
     long at[3];                         /* 14 */
-    long left, right, bottom, top;      /* 20 */
+    Rect side;     /* 20: how far it may go */
 } Way;
 typedef struct {
     char unknown_00[24];
@@ -15,9 +16,11 @@ typedef struct {
     long x, y;                          /* 2C */
     char unknown_34[20];
     long at[3];                         /* 48 */
-    char unknown_54[0xec];
+    char unknown_54[0x30];
+    short lean_x, lean_y;               /* 84 */
+    char unknown_88[0xb8];
     char unknown_140[6];
-    short step, unknown_148, now;       /* 146 */
+    short step, view, now;        /* 146 */
     long shift[3];                      /* 14C */
     long moved[3];                      /* 158 */
     short turn_x, turn_y, turn_z;       /* 164 */
@@ -60,8 +63,6 @@ void translate_z(long z, long *m);
 void find_turn(short *to, long *m);
 void transform_0601F224(long *v, long *to, long *m);
 long fixed_mul_div(long a, long b, long c);
-#define AT_LEAST(p, v) { long *x = p; long a = *x; if (a > (limit = v)) *x = a; else *x = limit; }
-#define AT_MOST(p, v) { long *x = p; long a = *x; if (a < (limit = v)) *x = a; else *x = limit; }
 typedef struct {
     char unknown_00[136];
     short lean;                         /* 88 */
@@ -128,6 +129,76 @@ static void play_sound(int what)
     s->side = 0;
     s->volume = 127;
     sounds[last_sound].what = -1;
+}
+
+/* 0600F718: where the eye goes, from the middle of the way: the further out the dragon, the further the other way */
+#define SINE(a) (((long *)0x200000)[(a) & 4095])
+void find_eye(Flier *t, long *to)
+{
+    long a;
+    Rect *r;
+
+    switch (t->view) {
+    case 0:                     /* ahead */
+        to[0] = t->at[0] - (r = &t->way->side, (r->left + r->right) / 2);
+        to[1] = t->at[1] - (r = &t->way->side, (r->top + r->bottom) / 2);
+        (a = to[0]) > 0x2800 ? (to[0] = 0x2800) : (to[0] = a);
+        (a = to[0]) < -0x2800 ? (to[0] = -0x2800) : (to[0] = a);
+        to[1] = to[1] > 0x1e00 ? 0x1e00 : to[1];
+        to[1] = to[1] < -0x1e00 ? -0x1e00 : to[1];
+        to[0] = -fixed_mul_div(0x4e6, to[0], 0x2800);
+        to[1] = -fixed_mul_div(0x28a, to[1], 0x1e00);
+        to[2] = 0;
+        if (to[1] < 0) (a = to[1]) < 256 ? (to[1] = a) : (to[1] = 256);
+        else (a = to[1]) > 128 ? (to[1] = a) : (to[1] = 128);
+        if (to[0] < 0) (a = to[0]) < -128 ? (to[0] = a) : (to[0] = -128);
+        else (a = to[0]) > 128 ? (to[0] = a) : (to[0] = 128);
+        to[1] += fixed_mul(128, SINE(t->lean_x));
+        to[0] += fixed_mul(64, -SINE(t->lean_y));
+        to[1] += 256;
+        to[2] += 0x700;
+        break;
+    case 1:
+        to[0] = t->at[0] - (r = &t->way->side, (r->left + r->right) / 2);
+        (a = to[0]) > 0x2800 ? (to[0] = 0x2800) : (to[0] = a);
+        (a = to[0]) < -0x2800 ? (to[0] = -0x2800) : (to[0] = a);
+        to[0] = -fixed_mul_div(0x273, to[0], 0x2800);
+        to[1] = 0x180;
+        to[2] = 0x380;
+        break;
+    case 2:
+        to[0] = t->at[0] - (r = &t->way->side, (r->left + r->right) / 2);
+        to[1] = t->at[1] - (r = &t->way->side, (r->top + r->bottom) / 2);
+        (a = to[0]) > 0x2800 ? (to[0] = 0x2800) : (to[0] = a);
+        (a = to[0]) < -0x2800 ? (to[0] = -0x2800) : (to[0] = a);
+        to[1] = to[1] > 0x1e00 ? 0x1e00 : to[1];
+        to[1] = to[1] < -0x1e00 ? -0x1e00 : to[1];
+        to[0] = -fixed_mul_div(0x9cc, to[0], 0x2800);
+        to[1] = -fixed_mul_div(0x514, to[1], 0x1e00);
+        to[2] = 0;
+        to[1] += 256;
+        to[2] += 0xe00;
+        break;
+    case 3:
+        to[0] = t->at[0] - (r = &t->way->side, (r->left + r->right) / 2);
+        to[1] = t->at[1] - (r = &t->way->side, (r->top + r->bottom) / 2);
+        (a = to[0]) > 0x2800 ? (to[0] = 0x2800) : (to[0] = a);
+        (a = to[0]) < -0x2800 ? (to[0] = -0x2800) : (to[0] = a);
+        to[1] = to[1] > 0x1e00 ? 0x1e00 : to[1];
+        to[1] = to[1] < -0x1e00 ? -0x1e00 : to[1];
+        to[0] = -fixed_mul_div(0x4e6, to[0], 0x2800);
+        to[1] = -fixed_mul_div(0x28a, to[1], 0x1e00);
+        to[2] = 0;
+        if (to[1] < 0) (a = to[1]) < 256 ? (to[1] = a) : (to[1] = 256);
+        else (a = to[1]) > 128 ? (to[1] = a) : (to[1] = 128);
+        if (to[0] < 0) (a = to[0]) < -128 ? (to[0] = a) : (to[0] = -128);
+        else (a = to[0]) > 128 ? (to[0] = a) : (to[0] = 128);
+        to[1] += fixed_mul(128, SINE(t->lean_x));
+        to[0] += fixed_mul(64, -SINE(t->lean_y));
+        to[1] += 256;
+        to[2] += 128;
+        break;
+    }
 }
 
 /* where the dragon is drawn, and how it's turned */
@@ -320,19 +391,18 @@ void place_last_eye(char *to, Eyes *e, short now, Eyed *t)
 void stay_on_way(Flier *t)
 {
     Limited *d = (Limited *)&t->how;
-    volatile long limit;
+    long limit, a;
 
     switch (d->how) {
     case 12:
         break;
     default:
-        AT_LEAST(&d->at[0], t->way->left)
-        AT_MOST(&d->at[1], t->way->right)
-        AT_MOST(&d->at[0], t->way->bottom)
-        AT_LEAST(&d->at[1], t->way->top)
-        break;
+        (a = d->at[0]) > (limit = t->way->side.left) ? (d->at[0] = a) : (d->at[0] = limit);
+        (a = d->at[1]) < (limit = t->way->side.top) ? (d->at[1] = a) : (d->at[1] = limit);
+        (a = d->at[0]) < (limit = t->way->side.right) ? (d->at[0] = a) : (d->at[0] = limit);
+        (a = d->at[1]) > (limit = t->way->side.bottom) ? (d->at[1] = a) : (d->at[1] = limit);
     case 10:
-        break;
+        ;
     }
 }
 
@@ -565,5 +635,77 @@ void warn_06010E28(Task *t)
 
     if (b->unknown_86 == 0) {
         if (b->time == 20 || b->time == 21) play_sound(5);
+    }
+}
+
+/* 06010E80: the dragon goes down at the end of a flight: it levels off, waits, falls and is gone */
+#define TURN_TO(angle, to, step) { \
+    if (DIFFERENCE(to, angle) < 0) { \
+        if (DIFFERENCE(to + step, angle) >= 0) angle = to; \
+        else angle -= step; \
+    } else { \
+        if (DIFFERENCE(to - step, angle) <= 0) angle = to; \
+        else angle += step; \
+    } \
+}
+#define KEEP_WAY(n) { b->way = n; b->flags = b->flags & ~1; }
+#define TAKE_WAY(n) { b->way = n; b->flags |= 1; }
+typedef struct {
+    short how, unknown_02[2], stage, time;      /* 00 */
+    short unknown_0a[10], lean;                 /* 1E */
+    char unknown_20[72];
+    short turn_x[1], turn_y[1], turn_z[1];
+    char unknown_6e[20];
+    short flags, way, last_way;                 /* 82 */
+    char unknown_88[66];
+    short unknown_ca, unknown_cc, unknown_ce, unknown_d0;       /* CA */
+} Falling;
+typedef struct { char unknown_00[72]; short flags; long speed; } Ground;     /* 48 */
+extern Ground ram_0607CF48;
+extern long ram_06084BE4;       /* the dragon is gone */
+
+void fall_down(Task *t)
+{
+    register long d;
+    register Falling *b = (Falling *)((char *)t + 28);
+
+    switch (b->stage) {
+    case 0:
+        b->lean = 0;
+        b->time = 0;
+        b->stage++;
+    case 1:
+        KEEP_WAY(13)
+        if (b->last_way != 13) TAKE_WAY(13)
+        TURN_TO(b->turn_z[0], 0, 204)
+        TURN_TO(b->turn_y[0], 0, 145)
+        TURN_TO(b->turn_x[0], -341, 96)
+        if (++b->time >= 20) {
+            b->time = 0;
+            b->stage++;
+            TAKE_WAY(14)
+        }
+        break;
+    case 2:
+        TURN_TO(b->turn_z[0], 0, 204)
+        TURN_TO(b->turn_y[0], 0, 145)
+        TURN_TO(b->turn_x[0], -341, 96)
+        KEEP_WAY(14)
+        if (++b->time >= 25) {
+            b->stage++;
+            b->time = 0;
+            b->unknown_ca = 15;
+            b->unknown_cc = 15;
+            b->unknown_d0 = 0;
+            b->how = 11;
+            TAKE_WAY(15)
+        }
+        break;
+    case 3:
+        KEEP_WAY(15)
+        ram_0607CF48.flags |= 4;
+        ram_0607CF48.speed = 0;
+        if (++b->time >= 20) ram_06084BE4 = 1;
+        break;
     }
 }

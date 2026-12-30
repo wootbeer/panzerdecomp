@@ -50,6 +50,7 @@
 060299A6 set_display_1
 06034924 DMA_ScuMemCopy
 06034A54 DMA_ScuResult
+0600F718 find_eye
 0600FB40 place_flier
 0601042C stay_on_way
 060202BC find_turn              ; (to, matrix): the three angles of a matrix
@@ -893,10 +894,10 @@
 060081E4 step_060081E4
 0600697E ram_0600697E
 06010710 tell_places
-06010E80 ram_06010E80
+06010E80 fall_down
 06011330 limit_06011330
 0601136C move_wings
-06011E92 ram_06011E92
+06011E92 lean_rider
 06013FD8 set_colours_06013FD8
 0601400E set_0601400E
 0601B328 is_reached_0601B328
@@ -977,7 +978,7 @@
 06015DE0 end_06015DE0
 06015DE6 step_06015DE6
 06015E10 ram_06015E10
-0601AB6A ram_0601AB6A
+0601AB6A move_by_orders
 0601AF9C follow_orders
 0601B3F0 step_0601B3F0
 0601B4C8 step_0601B4C8

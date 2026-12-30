@@ -313,10 +313,10 @@ void draw_0601D788(Shape *s, unsigned short control, unsigned short mode, unsign
 {
     long at[3];
     Pixel to[2];
-    Pixel by;
-    short *q;
-    Drawn *d;
-    Command *c;
+    register Pixel by;
+    register short *q;
+    register Drawn *d;
+    register Command *c;
 
     GET_PLACE(at)
     if (at[2] > 0x7d000 || at[2] < 128) return;

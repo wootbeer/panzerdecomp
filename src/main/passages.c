@@ -208,7 +208,7 @@ void stop_0602BDF4(void)
 }
 
 /* 0602BE14: what goes on until a button is pressed: movies, the title, and rounds that play themselves */
-void step_opening(Passage *t)
+void step_opening(register Passage *t)
 {
     Order o;
 

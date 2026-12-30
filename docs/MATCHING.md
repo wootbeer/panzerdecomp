@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-585 routines of `main` so far: **414 have the game's code**, 300 of them also the constants in the same places. The other places depend on the
+589 routines of `main` so far: **414 have the game's code**, 301 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -32,7 +32,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 16 |
 | `text.c` | text on a scroll plane | 8 of 14 |
 | `files.c` | reading files, the queue of them, and the disc's music | 5 of 7 |
-| `state.c` | what something does, and what it does next | 10 of 10 |
+| `state.c` | what something does, and what it does next | 10 of 11 |
 | `puff.c` | small tasks: moving pictures that go by themselves | 6 of 9 |
 | `round.c` | odds and ends of a round | 6 of 8 |
 | `area.c` | the area of a flat shape | 0 of 3 |
@@ -49,8 +49,8 @@ routines before them in the file, and so does the order of a few instructions, s
 | `reel.c` | reels of pictures | 2 of 2 |
 | `shape.c` | pictures that stand upright, as big as they are far, and lines of light | 4 of 11 |
 | `fade.c` | windows for the sprites, the shifts of the colours | 1 of 4 |
-| `script.c` | lists of orders that tasks follow | 0 of 1 |
-| `flight.c` | the dragon's matrix, the eye and its ways | 4 of 12 |
+| `script.c` | lists of orders that tasks follow | 0 of 2 |
+| `flight.c` | the dragon's matrix, the eye and its ways | 4 of 14 |
 | `settings.c` | the settings at the start, and the files that stay loaded | 1 of 1 |
 | `title.c` | the movies before the title | 1 of 2 |
 | `programs.c` | the files that a program needs | 1 of 1 |
@@ -85,6 +85,9 @@ don't belong there. Sorting the sources that way gave 28 routines their bytes, a
 
 ### What a last difference often came from
 - helpers that never existed: in the tests of what hits what and in the angles, every sum is written out, `fixed_mul(v[0], v[0]) + fixed_mul(v[2], v[2])` and not an inlined `square`. The argument of an inlined routine gets a place of its own, and that alone moves the registers
+- a limit with a store in each branch: `(a = to[0]) > most ? (to[0] = most) : (to[0] = a);` keeps the value in a variable and gives the game's code where `to[0] = to[0] > most ? most : to[0]` does not (`stay_on_way` went from 0.74 to 0.93, `find_eye` from 0.78 to 0.92)
+- `register`: `fall_down` went from 0.51 to 0.86 with it on its pointer and its difference. Tried on every other unfinished routine it helped in three and made most of the rest worse, so it is a word for single routines and not a habit of the source
+- a rectangle or the like inside another struct is reached through a pointer set in the same expression: `(r = &way->side, (r->left + r->right) / 2)`
 - no loop at all: a `bra` to the next instruction with a `nop` only goes around the constants that stand there
 - `if (x) return; ... goto draw;` where a `break` would do: the jump goes straight to the end instead of to a second jump (`step_06028B1E`)
 - a block in braces, as a macro makes it, instead of an inlined routine or variables of the whole routine; only one level is inlined
