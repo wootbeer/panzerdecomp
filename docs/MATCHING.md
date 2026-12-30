@@ -97,6 +97,12 @@ are macros, with local pointers of their own; and `draw_0601D34A` has a local va
   names in it. Of the 1,029 pieces of code found in its main program, 809 have the same instructions as one in the American release, 39 of those at a
   place that differs by 2 modulo 4. It is a second sample of what the compiler makes of the same C at another address. The weapons are an earlier,
   smaller edition: `make_target_data` and `shot_normal_disp` are as in the release, `DragonShot` has 306 instructions instead of 325.
+- Preview for Japan (version 0.511, 31 January 1995), three rounds: 969 of the 1,053 pieces of its main program have the same instructions as one of the
+  release, 161 of them new since the preview above. The weapons are on their way: `DragonRay2` is 0.95 like the release's, the others less.
+- Sampler for America (version 0.901, 23 March 1995), three rounds: 1,046 of 1,059, and its rounds and title but for seven routines. What it lacks is
+  mostly the hidden codes and what follows the end of the game.
+- Some routines have the same instructions in another order in these, when they lie 2 bytes off a multiple of 4: `limit_06011330`, `in_sight_turned`,
+  `step_06011A12`, `step_0601BCC8`. The two orders together narrow down what the compiler had before it put them in order.
 - PC (Windows 95, 1996): optimised, no names. A program for each round, so it can tell which round a routine of the Xbox's is from:
   its R0 to R5 are ours, R6 is `round8`, R7 probably `round10`.
 - PlayStation 2 (Sega Ages 2500): the rounds' code follows ours closely, with the same field offsets, and keeps 24 names (docs/NAMES.md).

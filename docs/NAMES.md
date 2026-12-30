@@ -61,6 +61,10 @@ For naming routines, so that they are called what Sega called things. Sources, a
 The hero is カイル・フリューゲ, Kyle. `ROUND5.PRG` also names the parts of its boss, at `060B59B8`: BossAll, Boss0, Boss1, Pod_L,
 Pod_R, Joint, Mech, Pod_b0, Pod_b1, Canon, TowAll, Tow_l, Tow_m, Tow_t.
 
+`ROUND3.PRG` has its boss's at `060B7740`: Na_weak, A_weak1, A_weak2, A_body, A_hane1 to A_hane6 (*hane* is a wing), B_body1, Nb_weak, B_weak1, B_weak2,
+B_joint, Nb_left, B_left1 to 3, Nb_right, B_right1 to 3, Nb_back, B_back1 to 3. `ROUND4.PRG` at `060B29C4`: boss, boss4_0, boss4_1, body_l_0 to 2,
+neck_t_0, neck_t_1, hand_r_u_0 and 1, hand_r_l_0 and 1, hand_l_u_0 and 1, hand_l_l_0 and 1.
+
 ## Buttons and options (manual)
 X, Y, Z: flight view STANDARD, DYNAMIC, LONG RANGE. A, B, C: fire, hold to lock on (up to eight). L, R: look around.
 Options: UP/DOWN (NORMAL/REVERSE), CONTROLLER SETTING, VIEW CHANGE, SOUND MODE, SOUND BALANCE, MUSIC.
