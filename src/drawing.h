@@ -25,6 +25,7 @@ typedef struct {
     short count;                        /* 1C: of entries */
     short unknown_1e;
     Entry *next;                        /* 20 */
+    Entry entries[1024];
 } Drawn;                                /* by one processor */
 
 typedef struct { unsigned short size, address; } Picture;

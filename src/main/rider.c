@@ -62,7 +62,7 @@ void translate_top_by(long x, long y, long z);
 void rotate_top_x(int angle);
 void rotate_top_y(int angle);
 void rotate_top_z(int angle);
-void draw_0602374C(Bone *bone, Move **move, int now, Part **parts, long ***places, short **depths);
+void draw_0602374C(Bone *bone, Move **move, short now, Part **parts, long ***places, short **depths);
 int ram_06026980(int far, int near);
 int share_06023388(Model *m);
 void draw_06013C0C(Task *t);

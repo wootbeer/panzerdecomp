@@ -31,6 +31,26 @@ typedef struct {
 } Wings;
 
 typedef struct { short how, unknown_02[21]; long at[3]; } Limited;
+typedef struct { short x, y, z; } Turn;
+typedef struct { char unknown_00[76]; long at[3]; } Placed;
+typedef struct { short unknown_00[65], flags, way; } Seer;          /* 82 */
+typedef struct {
+    long unknown_00[2];
+    long (*from)[3];                    /* 08 */
+    long (*at)[3];                      /* 0C */
+    short *lean;                        /* 10 */
+} Eyes;
+extern Turn ram_0607FB58;
+extern long ram_0607FB4C[3], ram_0607FB7C[3], ram_0607CFB4[], ram_0607FD10[], ram_0607FCE0[], ram_06046154[];
+void init_matrices(long *stack);
+void rotate_top_x(short a);
+void rotate_top_y(short a);
+void rotate_top_z(short a);
+void translate_top_x(long x);
+void translate_top_y(long y);
+void translate_top_z(long z);
+int angles_of(long *v, short *angles);
+int angles_from(long *v, short *angles);
 extern long ram_0607FBC0[];
 extern short ram_0603F7E0, ram_0603F7E2;
 void copy_matrix(long *from, long *to);
@@ -106,4 +126,90 @@ void move_wings(char *t)
     {
         long *volatile what = w->what;
     }
+}
+
+/* 060105F4: the matrix from the dragon's side, and back */
+#pragma inline(flip)
+static void flip(long *m)
+{
+    m[6] = -m[6];
+    m[7] = -m[7];
+    m[8] = -m[8];
+}
+
+void make_flier_matrices(Flier *t)
+{
+    long *m;
+
+    init_matrices(ram_0607CFB4);
+    rotate_top_z(-t->whole_turn[2]);
+    rotate_top_x(-t->whole_turn[0]);
+    rotate_top_y(-t->whole_turn[1]);
+    translate_top_x(-t->moved[0]);
+    translate_top_y(-t->moved[1]);
+    translate_top_z(-t->moved[2]);
+    copy_matrix(ram_0607FD10, ram_0607FCE0);
+    copy_matrix(ram_06046154, ram_0607FD10);
+    translate_z(t->moved[2], ram_0607FD10);
+    translate_y(t->moved[1], ram_0607FD10);
+    translate_x(t->moved[0], ram_0607FD10);
+    rotate_y(t->whole_turn[1], ram_0607FD10);
+    rotate_x(t->whole_turn[0], ram_0607FD10);
+    rotate_z(t->whole_turn[2], ram_0607FD10);
+    flip(ram_0607FD10);
+}
+
+/* 06010D3C: which quarter of the way round something is */
+void look_at_06010D3C(Seer *t, Placed *o)
+{
+    short a[3];
+    long d[3];
+
+    d[0] = o->at[0] - ram_0607FB7C[0];
+    d[1] = o->at[1] - ram_0607FB7C[1];
+    d[2] = o->at[2] - ram_0607FB7C[2];
+    angles_of(d, a);
+    a[1] += 0x200;
+    a[1] = 4095 & a[1];
+    if (a[1] < 0x400) {
+        t->way = 9;
+        t->flags |= 1;
+    } else if (a[1] < 0x800) {
+        t->way = 12;
+        t->flags |= 1;
+    } else if (a[1] < 0xc00) {
+        t->way = 10;
+        t->flags |= 1;
+    } else {
+        t->way = 11;
+        t->flags |= 1;
+    }
+}
+
+/* 060114A0: where the eye is, and what it looks at */
+void place_eye(Eyes *t, int n)
+{
+    long d[3];
+    short a[3];
+    Turn *to;
+
+    if (t->at) {
+        d[0] = t->at[n][0];
+        d[1] = t->at[n][1];
+        d[2] = t->at[n][2];
+    } else {
+        d[0] = d[1] = d[2] = 0;
+    }
+    d[0] -= t->from[n][0];
+    d[1] -= t->from[n][1];
+    d[2] -= t->from[n][2];
+    angles_from(d, a);
+    ram_0607FB4C[0] = t->from[n][0];
+    ram_0607FB4C[1] = t->from[n][1];
+    ram_0607FB4C[2] = t->from[n][2];
+    to = &ram_0607FB58;
+    to->x = a[0];
+    to->y = a[1];
+    if (t->lean) to->z = t->lean[n];
+    else to->z = 0;
 }

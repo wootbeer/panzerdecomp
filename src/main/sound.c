@@ -7,15 +7,24 @@ typedef unsigned short Word;
 typedef struct { void *a; short *flags; void *b, *d; long at[3]; } Target;
 typedef struct { long a, b, c, d; } Command;                    /* only the first two are used */
 typedef struct { void *data; short f4; char voices, f7; } Song;
-typedef struct { short what, how; } Entry;
+typedef struct { short what; char how, value; } Entry;
 
 typedef struct { short x, y; } Point;
 typedef struct { short left, top, right, bottom; } Frame;
 
-typedef struct { char track, last, unknown[2]; } Track;
+typedef struct { char track, last, unknown_02, unknown_03; } Track;
 
 typedef struct { void (*routine)(long, long, long, long); long with[4]; } Job;
 extern Job job;
+
+#define COMMAND (*(volatile unsigned char *)0x2010001f)
+#define BUSY (*(volatile unsigned char *)0x20100063)
+extern unsigned char smpc_memory[4];
+extern char ram_06048AC8[];
+extern long ram_06048AC0[2];
+void load_file(char *name, void *to);
+void set_sound_mode(int mode);
+void clear_commands(void);
 
 extern Target targets[256], *last_target;
 int see_point(long *at, short *on_screen);
@@ -27,15 +36,20 @@ extern short last_sound, first_sound;
 extern Song *song;
 extern void *ram_06086C54;
 extern char ram_06086D18, ram_06086D19, ram_06086D1A, ram_06086D1B, ram_06086D1C, ram_06086D1D;
+typedef struct { char what, unknown_01, f2, f3, f4, f5, f6, f7; long rest[2]; } ByteCommand;
+extern short place_states[8];
+extern char free_places[7], free_place_count;
+void read_sound_status(long *status);
+char find_playing(short what);
 void fatal(int a, int b);
 void add_command(Command *c);
 void run_second_processor(void);
 void silence_song(void);
 void ram_0602F720(void);
 void ram_0602F84A(void);
-void ram_0602FAE8(void);
-void ram_0602FBAC(void);
-void ram_0602FC96(void);
+void find_free_places(void);
+void play_sounds(void);
+void change_sound(void);
 
 /* the first one that is seen within the frame; the list is empty after that */
 Target *find_target(Frame *frame)
@@ -128,6 +142,42 @@ void purge_cache(unsigned long at, int n)
     } while (at < end);
 }
 
+/* 0602F3AC: the driver is put into the sound processor's memory, and started */
+void load_sound_driver(void)
+{
+    long *p;
+    int n;
+
+    while (BUSY & 1) ;
+    BUSY = 1;
+    COMMAND = 7;
+    *(volatile char *)0x25b00400 = 2;
+    p = (long *)0x25a00000;
+    n = 11264;
+    while (n) {
+        *p++ = 0;
+        *p++ = 0;
+        n -= 2;
+    }
+    load_file(ram_06048AC8, (void *)0x25a00000);
+    while (BUSY & 1) ;
+    BUSY = 1;
+    COMMAND = 6;
+    n = (smpc_memory[2] & 2) >> 1;
+    set_sound_mode(ram_06048AC0[n]);
+    clear_commands();
+    last_sound = 0;
+    first_sound = 31;
+    sounds[0].what = -1;
+    sounds[first_sound].what = -1;
+    song = 0;
+    ram_06086D19 = 0;
+    ram_06086D1A = 1;
+    ram_06086D1B = 0;
+    ram_06086D18 = 0;
+    ram_06086D1D = 0;
+}
+
 int start_song(int n, int how)
 {
     Song *s = (Song *)0x26c5ec + n;
@@ -152,6 +202,7 @@ int ask_06086D1B(char what)
     return 1;
 }
 
+#pragma inline(wait)
 void set_sound_mode(int mode)
 {
     struct { char f0, f1, f2, f3, f4, f5, f6, f7; long rest[2]; } c;
@@ -169,7 +220,6 @@ void set_sound_mode(int mode)
     }
 }
 
-#pragma inline(wait)
 void wait(void)
 {
     volatile int n = 60;
@@ -252,9 +302,9 @@ void set_volume(int volume)
 
 void init_sound_lists(void)
 {
-    ram_0602FAE8();
-    ram_0602FBAC();
-    ram_0602FC96();
+    find_free_places();
+    play_sounds();
+    change_sound();
     last_sound = 0;
     first_sound = 31;
     sounds[0].what = -1;
@@ -269,6 +319,120 @@ void add_command(Command *c)
     commands[next].a = c->a;
     commands[next].b = c->b;
     command_last = next;
+}
+
+/* 0602FAE8: which of the seven places have come to their end */
+void find_free_places(void)
+{
+    ByteCommand c;
+    int i, first = 0, last = 6;
+
+    read_sound_status((long *)place_states);
+    i = 0;
+    do {
+        if (place_states[i] == 0) {
+            playing[i].what = -1;
+            free_places[first++] = i;
+        } else {
+            free_places[last--] = i;
+            if ((unsigned char)place_states[i]) {
+                c.what = 2;
+                c.f2 = i;
+                c.f3 = 0;
+                c.f4 = 0;
+                c.f5 = 0;
+                c.f6 = 0;
+                c.f7 = 0;
+                add_command((Command *)&c);
+            }
+        }
+    } while (++i < 7);
+    free_place_count = first;
+}
+
+/* 0602FBAC: the sounds that wait are played, as long as a place is free */
+void play_sounds(void)
+{
+    ByteCommand c;
+    int left = free_place_count;
+    Entry *s = sounds;
+    int i;
+    Track *t;
+
+    while (s->what != -1) {
+        if (left == 0) return;
+        i = find_playing(s->what);
+        if (i == -1) {
+            i = free_places[--left];
+        }
+        if (s->value != playing[i].value) {
+            c.what = 5;
+            c.f2 = i;
+            c.f3 = s->value;
+            c.f4 = 0;
+            c.f5 = 0;
+            c.f6 = 0;
+            c.f7 = 0;
+            add_command((Command *)&c);
+        }
+        t = (Track *)ram_06086C54 + s->what;
+        c.what = 1;
+        c.f2 = i;
+        c.f3 = t->track;
+        c.f4 = t->last;
+        c.f5 = t->unknown_02;
+        c.f6 = 0;
+        c.f7 = 0;
+        add_command((Command *)&c);
+        playing[i].what = s->what;
+        s++;
+    }
+}
+
+/* 0602FC96: the last wish about a sound that is playing */
+void change_sound(void)
+{
+    union { ByteCommand b; struct { short what, to, value; } w; } c;
+    Entry *w = &sounds[31];
+    int i;
+
+    while (w->what != -1) {
+        i = find_playing(w->what);
+        if (i != -1) {
+            switch (w->how) {
+            case 2:
+            case 3:
+            case 4:
+                c.b.what = w->how;
+                c.b.f2 = i;
+                c.b.f3 = 0;
+                c.b.f4 = 0;
+                c.b.f5 = 0;
+                c.b.f6 = 0;
+                c.b.f7 = 0;
+                add_command((Command *)&c);
+                break;
+            case 5:
+                c.b.what = 5;
+                c.b.f2 = i;
+                c.b.f3 = w->value;
+                c.b.f4 = 0;
+                c.b.f5 = 0;
+                c.b.f6 = 0;
+                c.b.f7 = 0;
+                add_command((Command *)&c);
+                break;
+            case 7:
+                c.w.what = 0x700;
+                c.w.to = i << 16;
+                c.w.value = w->value;
+                add_command((Command *)&c);
+                break;
+            }
+            return;
+        }
+        w--;
+    }
 }
 
 char find_playing(short what)

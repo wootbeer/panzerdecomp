@@ -71,6 +71,33 @@
 0601E54C init_game
 0601E708 end_frame              ; an interrupt calls it
 0601E7EC start_frame            ; an interrupt calls it
+060309AC draw_letters
+06030A6C draw_number_06030A6C
+0602FAE8 find_free_places
+0602FBAC play_sounds
+0602FC96 change_sound
+0602F3AC load_sound_driver
+06086D04 place_states
+06086C58 free_places
+06086C5F free_place_count
+06005C64 sphere_and_sphere
+0602A7D6 make_ground_lines
+06082610 ground_lines
+0602AD3C set_turning_options
+0602AE0E set_second_turning_options
+0602B158 turn_rotation
+0602B388 update_rotation
+0601B13C draw_shown
+0601B22C draw_shown_by_shapes
+0601BF1C aim_0601BF1C
+060105F4 make_flier_matrices
+06010D3C look_at_06010D3C
+060114A0 place_eye
+06006850 start_part
+0607CFA8 parts
+0603010A sort_drawn
+06027D5E put_hex
+06024FB2 step_06024FB2
 0601E0E0 load_file             ; (name, to): kind 1 in a program's list of files
 0601E1A0 queue_file            ; (name, to): kind 2 in the list: ? put in a queue of 8
 0602BD18 init_game_settings    ; every hidden setting off, 3 frames a picture; loads COMMON.*
@@ -785,7 +812,6 @@
 06015AC8 step_06015AC8
 06015B26 step_06015B26
 06015C7C add_06015C7C
-0601B13C draw_0601B13C
 0601CF54 step_0601CF54
 0601CFB4 count_0601CFB4
 0601CFEE step_0601CFEE
@@ -819,7 +845,6 @@
 060081E4 step_060081E4
 0600697E ram_0600697E
 060104AC ram_060104AC
-060105F4 ram_060105F4
 06010710 ram_06010710
 06010E80 ram_06010E80
 06011330 limit_06011330
@@ -846,7 +871,6 @@
 0601E6CA init_loader
 0601E8AC load_pictures
 06032E9A ram_06032E9A
-0602F3AC ram_0602F3AC
 06045BC4 ram_06045BC4
 06045C44 ram_06045C44
 06048B08 ram_06048B08

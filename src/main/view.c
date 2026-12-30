@@ -11,6 +11,7 @@ typedef struct {
     long x0, y0, zoom_x0, zoom_y0;                      /* 70 */
     long x1, y1, zoom_x1, zoom_y1;                      /* 80 */
     short x2, y2, x3, y3;                               /* 90 */
+    short unknown_98[13], table_b2, table_b4;           /* B2 */
 } View;
 
 extern View *registers;
@@ -20,12 +21,15 @@ typedef struct { long xx, xy, xz, yx, yy, yz, zx, zy, zz, x, y, z; } PlaneMatrix
 extern PlaneMatrix plane_matrix;
 typedef struct { char which, turns_x, turns_z; } Turning;
 extern Turning turning;
+extern long *ground_lines[2];
 typedef struct { long sines[1024], cosines[4096]; } Sines;
 #define SINES ((Sines *)0x200000)       /* 4096 to a turn, and a quarter more for the cosines */
 typedef struct {
-    char unknown_00[28];
+    long xst, yst, zst, dxst, dyst, dx, dy;             /* 00 */
     long xx, xy, xz, yx, yy, yz;        /* 1C */
-    long unknown_34[4], x, y, unknown_4c[9];
+    long unknown_34[2];
+    short px, py, unknown_40[2];
+    long x, y, unknown_4c[2], table, table_down, table_across, unknown_60[4];
 } Rotation;       /* the table that the display turns a plane by */
 extern Rotation ram_060829A4[4];
 extern char which;
@@ -35,6 +39,8 @@ long fixed_mul(long a, long b);
 long fixed_div(long a, long b);
 extern long *tables_06082608[];
 void init_plane_matrix(void);
+void ram_0602B928(int first, int last);
+void add_frame_copy(int n);
 void set_double_frame_copy(int n, void *from, void *other, void *to, short count);
 void copy_words(void *from, void *to, int size);
 void unpack_0601DEB4(void *from, void *to);
@@ -95,6 +101,25 @@ void lean_plane(short a)
     while (i--) {
         n += step;
         *to++ = n;
+    }
+}
+
+/* 0602A7D6: for each line, how far away the ground is there, and how much of it goes by */
+void make_ground_lines(short a)
+{
+    long *to = ground_lines[which];
+    long r;
+    int i = a & 4095;
+    long far;
+    long *sines;
+    int n;
+
+    sines = (long *)0x200000;
+    far = sines[i + 1024] * 191;
+    for (n = 112; n > -112; n--) {
+        r = fixed_div(far, sines[i] * n + far);
+        *to++ = (0x10000 - r) * 160;
+        *to++ = r;
     }
 }
 
@@ -345,6 +370,53 @@ void set_rotation(void)
     r->y = m->y;
 }
 
+/* 0602B388: what the display turns a plane by, for this picture */
+void update_rotation(void)
+{
+    short i = turning.which * 2 + which;
+    Rotation *r = &ram_060829A4[i];
+    Turning *t = &turning;
+
+    switch (t->turns_z) {
+    case 0:
+        r->xst = 0;
+        r->yst = 0;
+        r->zst = 0;
+        r->dxst = 0;
+        r->dyst = 0x10000;
+        r->dx = 0x10000;
+        r->dy = 0;
+        break;
+    case 1:
+        r->xst = 0;
+        r->yst = 0;
+        r->zst = 0;
+        r->dxst = 0;
+        r->dyst = 0x10000;
+        r->dx = 0x10000;
+        r->dy = 0;
+        if (t->turns_x) {
+            r->table = r->xst + ram_06076E28;
+            r->table_down = 0;
+            r->table_across = 0x10000;
+            ram_0602B928(0, 322);
+        } else {
+            r->table = r->yst + ram_06076E28;
+            r->table_down = 0x10000;
+            r->table_across = 0;
+            ram_0602B928(0, 226);
+        }
+        break;
+    case 2:
+        if (t->turns_x) ram_0602B928(-35, 389);
+        else ram_0602B928(-100, 324);
+        break;
+    }
+    set_rotation();
+    if (t->which == 0) add_frame_copy(4);
+    else if (t->which == 1) add_frame_copy(5);
+}
+
 void init_rotation(Rotation *r);
 void init_rotations(int n, char *to)
 {
@@ -366,6 +438,118 @@ void init_rotations(int n, char *to)
         set_double_frame_copy(4, ram_060829A4, &ram_060829A4[1], to, 6);
         break;
     }
+}
+
+/* 0602AD3C: how the display reads the first table of a turned plane; by number and value */
+void set_turning_options(long *options)
+{
+    View *r = registers;
+    long code, v;
+
+    while ((code = *options++) != 0) {
+        v = *options++;
+        switch (code) {
+        case 31:
+            r->table_b4 = r->table_b4 & ~0x1 | v;
+            changed = 1;
+            break;
+        case 29:
+            r->table_b4 = r->table_b4 & ~0xc | v << 2;
+            changed = 1;
+            break;
+        case 28:
+            r->table_b4 = r->table_b4 & ~0x10 | v << 4;
+            changed = 1;
+            break;
+        case 30:
+            r->table_b4 = r->table_b4 & ~0x2 | v << 1;
+            changed = 1;
+            break;
+        case 24:
+            r->table_b2 = r->table_b2 & ~0x1 | v;
+            changed = 1;
+            break;
+        case 25:
+            r->table_b2 = r->table_b2 & ~0x2 | v << 1;
+            changed = 1;
+            break;
+        case 26:
+            r->table_b2 = r->table_b2 & ~0x4 | v << 2;
+            changed = 1;
+            break;
+        }
+    }
+}
+
+/* and the second */
+void set_second_turning_options(long *options)
+{
+    View *r = registers;
+    long code, v;
+
+    while ((code = *options++) != 0) {
+        v = *options++;
+        switch (code) {
+        case 31:
+            r->table_b4 = r->table_b4 & ~0x100 | v << 8;
+            changed = 1;
+            break;
+        case 29:
+            r->table_b4 = r->table_b4 & ~0xc00 | v << 10;
+            changed = 1;
+            break;
+        case 28:
+            r->table_b4 = r->table_b4 & ~0x1000 | v << 12;
+            changed = 1;
+            break;
+        case 30:
+            r->table_b4 = r->table_b4 & ~0x200 | v << 9;
+            changed = 1;
+            break;
+        case 24:
+            r->table_b2 = r->table_b2 & ~0x100 | v << 8;
+            changed = 1;
+            break;
+        case 25:
+            r->table_b2 = r->table_b2 & ~0x200 | v << 9;
+            changed = 1;
+            break;
+        case 26:
+            r->table_b2 = r->table_b2 & ~0x400 | v << 10;
+            changed = 1;
+            break;
+        }
+    }
+}
+
+/* 0602B158: turned about the middle */
+void turn_rotation(short a)
+{
+    Turning *t = &turning;
+    short i = t->which * 2 + which;
+    Rotation *r = &ram_060829A4[i];
+    long c, s;
+    int n;
+
+    n = a & 4095;
+    c = SINES->cosines[n];
+    s = SINES->sines[n];
+    r->xst = -(c * r->px) + s * r->py + (r->px << 16);
+    r->yst = -(s * r->px) - c * r->py + (r->py << 16);
+    r->dxst = -s;
+    r->dyst = c;
+    r->dx = c;
+    r->dy = s;
+    if (t->turns_x) {
+        r->table = r->xst + ram_06076E28 + 0x230000;
+        r->table_down = -s;
+        r->table_across = c;
+    } else {
+        r->table = r->yst + ram_06076E28 + 0x640000;
+        r->table_down = c;
+        r->table_across = s;
+    }
+    t->turns_z = 2;
 }
 
 void init_rotation(Rotation *r)

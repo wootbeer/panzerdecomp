@@ -401,6 +401,8 @@ static long squared(long *v)
     return v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
 }
 
+long dot3(long *a, long *b);
+
 typedef struct { long at[3], radius; } Sphere;
 typedef struct { Line line; long radius; } ThickLine;
 
@@ -436,6 +438,40 @@ int line_and_thick_line(Body *a, Body *b)
         a->size[12] = b->size[12] = line->at[0] + fixed_mul(along, line->step[0]);
         a->size[13] = b->size[13] = line->at[1] + fixed_mul(along, line->step[1]);
         a->size[14] = b->size[14] = line->at[2] + fixed_mul(along, line->step[2]);
+        return 1;
+    }
+    return 0;
+}
+
+#pragma inline(square)
+static long square(long x)
+{
+    long *p = &x;
+
+    return fixed_mul(*p, *p);
+}
+
+/* 06005C64: two spheres; both get the middle */
+int sphere_and_sphere(Body *a, Body *b)
+{
+    Sphere *p = (Sphere *)a->size;
+    Sphere *q = (Sphere *)b->size;
+    long d[3];
+    long n, radius;
+    long *at, *other;
+
+    d[0] = p->at[0] - q->at[0];
+    d[1] = p->at[1] - q->at[1];
+    d[2] = p->at[2] - q->at[2];
+    if (POSITIVE(d[1]) > 16384) return 0;
+    n = dot3(d, d);
+    radius = p->radius + q->radius;
+    if (n <= square(radius)) {
+        at = &a->size[12];
+        other = &b->size[12];
+        at[0] = other[0] = (p->at[0] + q->at[0]) / 2;
+        at[1] = other[1] = (p->at[1] + q->at[1]) / 2;
+        at[2] = other[2] = (p->at[2] + q->at[2]) / 2;
         return 1;
     }
     return 0;

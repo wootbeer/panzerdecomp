@@ -14,6 +14,7 @@ typedef struct {
 extern long text_x, text_y;
 extern unsigned short text_base;        /* the number of the first letter */
 extern char text_off;
+extern char ram_06046406[], ram_06046417[];
 extern long ram_060462B4[], ram_060463B4[];
 
 void show_06029D8A(void *a);
@@ -107,6 +108,49 @@ int print_high(char *s)
         }
     }
     return n;
+}
+
+/* 06027D5E: a number by its digits of 16, small letters or large */
+void put_hex(unsigned long v, int large, Format *f)
+{
+    char *digits;
+    char text[16];
+    char *p;
+    int n = 0;
+    char blank;
+    char c;
+
+    if (large) digits = ram_06046406;
+    else digits = ram_06046417;
+    blank = f->blanks == 0 ? '0' : ' ';
+    p = &text[14];
+    *p-- = 0;
+    if (v) {
+        while (v) {
+            *p-- = digits[v & 15];
+            v >>= 4;
+            n++;
+        }
+        if ((f->width -= n) > 0) {
+            while (f->width--) {
+                *f->to++ = blank;
+                f->count++;
+            }
+        }
+        while ((c = *++p) != 0) {
+            *f->to++ = c;
+            f->count++;
+        }
+    } else {
+        if (--f->width > 0) {
+            while (f->width--) {
+                *f->to++ = blank;
+                f->count++;
+            }
+        }
+        *f->to++ = '0';
+        f->count++;
+    }
 }
 
 void clear_format(Format *f)

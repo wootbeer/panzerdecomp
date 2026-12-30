@@ -53,7 +53,7 @@ void translate(long *v, long *m);
 void mul_top(long *m);
 void translate_top(long *v);
 void add_06015C7C(Task *t, void *a);
-void draw_0601B13C(Task *t);
+void draw_shown(Task *t);
 void ram_06028FBE(long *at, int n);
 
 /* the moments are a local of whoever starts it */
@@ -178,7 +178,7 @@ void draw_0601F14E(Creature *t)
     draw_06030D2C(&t->moving, 0);
     next_picture(&t->moving);
     pop_matrix();
-    draw_0601B13C((Task *)t);
+    draw_shown((Task *)t);
 }
 
 void draw_0601F1A8(Creature *t)
@@ -192,5 +192,5 @@ void draw_0601F1A8(Creature *t)
     draw_06030D2C(&t->moving, 0);
     next_picture(&t->moving);
     pop_matrix();
-    draw_0601B13C((Task *)t);
+    draw_shown((Task *)t);
 }

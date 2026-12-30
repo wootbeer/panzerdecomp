@@ -84,7 +84,7 @@ void init_interrupts(void);
 void init_display(void);
 void init_files_too(void);
 void init_input(void);
-void ram_0602F3AC(void);
+void load_sound_driver(void);
 void init_game_settings(void);
 void load_file(char *name, void *to);
 int copy_later(void *from, void *to, int n);
@@ -110,7 +110,7 @@ void init_all(void)
     init_display();
     init_files_too();
     init_input();
-    ram_0602F3AC();
+    load_sound_driver();
     init_game_settings();
     {
         long *p = (long *)&ram_06082940;

@@ -182,6 +182,62 @@ void draw_line_of(Sprite *s)
     add_entry(d, 0);
 }
 
+/* a line of letters, eight dots each */
+void draw_letters(short *at, unsigned char *s, unsigned short colour)
+{
+    unsigned short x = 0;
+    unsigned short letter;
+    Drawn *d = &drawn;
+    Command *c;
+    Picture *p;
+
+    while ((letter = *s++) != 0) {
+        c = d->command++;
+        c->control = 0x1000;
+        c->mode = 0;
+        c->colour = colour;
+        p = &pictures[letter - 32];
+        c->address = p->address;
+        c->size = p->size;
+        c->xa = at[0] + x - 176;
+        c->ya = at[1] - 111;
+        d->last = ((long)c - COMMANDS) >> 3;
+        d->commands++;
+        add_entry(d, 0);
+        x += 8;
+    }
+}
+
+/* a number, by its eight digits of 16 */
+void draw_number_06030A6C(short *at, unsigned long value)
+{
+    char digits[17] = "0123456789ABCDEF";
+    short x = 0;
+    unsigned short letter;
+    Drawn *d = &drawn;
+    Command *c;
+    Picture *p;
+    int n;
+
+    for (n = 8; n != 0; n--) {
+        c = d->command++;
+        letter = (unsigned char)digits[(value & 0xf0000000) >> 28];
+        value <<= 4;
+        c->control = 0x1000;
+        c->mode = 0x80;
+        c->colour = 0x70;
+        p = &pictures[letter - 32];
+        c->address = p->address;
+        c->size = p->size;
+        c->xa = at[0] + x - 111;
+        c->ya = at[1] - 176;
+        d->last = ((long)c - COMMANDS) >> 3;
+        d->commands++;
+        add_entry(d, 0);
+        x += 8;
+    }
+}
+
 /* between two corners */
 void draw_stretched(Look *l, int picture, short *at)
 {
