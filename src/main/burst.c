@@ -63,6 +63,23 @@ extern Ground ram_0607CF48;
 extern Ten ram_0604562C[12], ram_060456BC[12], ram_0604574C[12];
 extern short ram_060456A4[12], ram_06045734[12], ram_060457C4[12];
 
+typedef struct { long by[3]; short wait; char kind, unknown_0f; } NextBurst;
+
+typedef struct {
+    TaskRoutine routine;
+    Task *next;
+    void *memory;
+    char unknown_0c, step, unknown_0e[2];
+    Task *parent;
+    long wait;                  /* 14: until the next */
+    long left;                  /* 18: how many */
+    NextBurst *next_one;        /* 1C */
+    long *from;                 /* 20 */
+} Bursts;
+
+void step_0601B3F0(Burst *t);
+void step_0601B4C8(Burst *t);
+void step_0601B5A0(Burst *t);
 Task *add_task(void *parent, void *routine);
 void push_matrix(void);
 void pop_matrix(void);
@@ -71,6 +88,42 @@ void rotate_top_z(int angle);
 void share_06023208(void *shape);
 void draw_0601D4E8(Ten *a, long b, long c, long d, long e);
 void draw_0601D788(Ten *a, long b, long c, long d, long e);
+
+/* what a list says goes off, one after the other */
+void step_0601B340(Bursts *t)
+{
+    Burst *b;
+
+    if (t->parent->routine == 0) {
+        t->routine = 0;
+        return;
+    }
+    if (t->left <= 0) {
+        t->routine = 0;
+        return;
+    }
+    while (t->wait == 0) {
+        switch (t->next_one->kind) {
+        case 0:
+            b = (Burst *)add_task(t, step_0601B3F0);
+            break;
+        case 1:
+            b = (Burst *)add_task(t, step_0601B4C8);
+            break;
+        case 2:
+            b = (Burst *)add_task(t, step_0601B5A0);
+            break;
+        }
+        b->from = t->from;
+        b->by[0] = t->next_one->by[0];
+        b->by[1] = t->next_one->by[1];
+        b->by[2] = t->next_one->by[2];
+        if (--t->left <= 0) break;
+        t->next_one++;
+        t->wait = t->next_one->wait;
+    }
+    t->wait--;
+}
 
 void step_0601B3F0(Burst *t)
 {

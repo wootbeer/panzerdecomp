@@ -41,7 +41,7 @@ void ram_0600697E(Task *t);
 void ram_06010E80(Task *t);
 void limit_06011330(Task *t);
 void ram_060104AC(Task *t);
-void ram_0601136C(Task *t);
+void move_wings(Task *t);
 void ram_060105F4(Task *t);
 void ram_06010710(Task *t);
 void ram_06011E92(Task *t);
@@ -167,7 +167,7 @@ void step_060081E4(Task *t)
     ram_06010E80(t);
     limit_06011330(t);
     ram_060104AC(t);
-    ram_0601136C(t);
+    move_wings(t);
     ram_060105F4(t);
     ram_06010710(t);
     ram_06011E92(t);

@@ -43,6 +43,7 @@ int next_picture(Moving *m);
 void draw_06030F18(Moving *m, long *at);
 void draw_06030D2C(Moving *m, long depth);
 void ram_06011A12(Task *t);
+void ram_06015C98(Task *t);
 void step_06011CD0(Task *t);
 void push_matrix(void);
 void pop_matrix(void);
@@ -143,6 +144,14 @@ void step_06015B26(Task *t)
         q[1] -= 2;
         q[7] += 2;
     }
+}
+
+Task *add_06015C7C(Task *parent, long n)
+{
+    Task *t = add_task(parent, ram_06015C98);
+
+    LONG(t, 20) = n;
+    return t;
 }
 
 void step_0601CF54(Task *t)

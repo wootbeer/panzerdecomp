@@ -10,7 +10,9 @@ typedef struct {
 } Pad;
 
 typedef struct {
-    char unknown_00[32];
+    char c0, c1, c2, c3, c4, c5, c6, c7, c8;
+    long buttons_12, buttons_16;        /* 0C */
+    long unknown_14, unknown_18, unknown_1c;
     long unknown_20;
     long time;                          /* 24: the fire button's */
     long both_time;                     /* 28: since one of the two was pressed, or minus that */
@@ -32,7 +34,19 @@ typedef struct {
     unsigned char unknown_00[25], memory_0, gap_1, memory_1, gap_2, memory_2, gap_3, memory_3;
 } FromSmpc;
 
+typedef struct { unsigned char unknown_00[9], b9, gap_10, b11, gap_12, b13, gap_14, b15; } Smpc70;
+#define SMPC_70 ((Smpc70 *)0x20100070)
+
+typedef struct {
+    char unknown_00[32];
+    long line, kind, unknown_28, sound, unknown_30, unknown_34, unknown_38;     /* 20 */
+    long buttons[8];                    /* 3C */
+} Settings;
+
 extern Input input;
+extern long ram_06082358[15], ram_060823B8;
+extern char ram_06081D1E;
+extern long ram_00237EF0[], ram_00237F00[], ram_00237F0C[], ram_00237F2C[];
 extern unsigned char smpc_memory[4];
 
 void ask_smpc_memory(void);
@@ -247,4 +261,64 @@ void take_back_buttons(void)
         to++;
         from++;
     } while (--n);
+}
+
+/* what of the controllers isn't known yet, or not held */
+void clear_input_06025E24(void)
+{
+    Input *in = &input;
+    long *p = ram_06082358;
+    long *repeats, *fast_repeats, *taps, *holds;
+    int n;
+
+    SMPC_70->b9 = 0;
+    SMPC_70->b11 = 0;
+    SMPC_70->b15 = 0;
+    SMPC_70->b13 = 0;
+    in->c0 = in->c1 = 0;
+    in->c2 = in->c3 = 0;
+    in->c4 = in->c5 = 0;
+    in->buttons_12 = in->buttons_16 = -1;
+    in->c6 = in->c7 = in->c8 = 0;
+    p[0] = p[1] = p[2] = p[3] = p[4] = p[5] = p[6] = p[7] = p[8] = p[9] = p[10] = 0;
+    p[11] = p[12] = p[13] = 0;
+    p[14] = 0;
+    repeats = in->repeats;
+    fast_repeats = in->fast_repeats;
+    taps = in->taps;
+    holds = in->holds;
+    n = 32;
+    do {
+        *repeats++ = 20;
+        *fast_repeats++ = *taps++ = *holds++ = 0;
+    } while (--n);
+    in->time = 0;
+    in->both_time = 0;
+    in->unknown_14 = 0;
+    in->unknown_18 = 0;
+    ram_060823B8 = 0;
+}
+
+/* where the menu of the settings stands: which line each of them is on now */
+void find_settings(Settings *t)
+{
+    unsigned long i, n;
+    long mask;
+
+    t->line = 0;
+    i = 0;
+    while (input.unknown_20 != ram_00237EF0[i]) i++;
+    t->kind = i;
+    t->sound = (smpc_memory[2] & 2) >> 1;
+    i = 0;
+    while (ram_06081D1E != ram_00237F00[i]) i++;
+    t->unknown_30 = i;
+    t->unknown_34 = 0;
+    for (n = 0; n < 8; n++) {
+        mask = ram_00237F0C[n];
+        for (i = 0; i < 6; i++) {
+            if (input.buttons[ram_00237F2C[i]] & mask) break;
+        }
+        t->buttons[n] = i;
+    }
 }

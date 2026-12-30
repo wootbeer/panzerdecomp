@@ -1,4 +1,6 @@
 /* 0602F1D0: what can be aimed at; starting the second processor, and talking to the sound driver through its memory. */
+#include "machine.h"
+
 typedef unsigned char Byte;
 typedef unsigned short Word;
 
@@ -12,6 +14,9 @@ typedef struct { short left, top, right, bottom; } Frame;
 
 typedef struct { char track, last, unknown[2]; } Track;
 
+typedef struct { void (*routine)(long, long, long, long); long with[4]; } Job;
+extern Job job;
+
 extern Target targets[256], *last_target;
 int see_point(long *at, short *on_screen);
 extern short command_last, command_first;
@@ -24,8 +29,10 @@ extern void *ram_06086C54;
 extern char ram_06086D18, ram_06086D19, ram_06086D1A, ram_06086D1B, ram_06086D1C, ram_06086D1D;
 void fatal(int a, int b);
 void add_command(Command *c);
-void ram_0602F308(void);
+void run_second_processor(void);
 void silence_song(void);
+void ram_0602F720(void);
+void ram_0602F84A(void);
 void ram_0602FAE8(void);
 void ram_0602FBAC(void);
 void ram_0602FC96(void);
@@ -77,10 +84,34 @@ void start_second_processor(void)
     while (*(volatile Byte *)0x20100063 & 1) ;
     *(Byte *)0x20100063 = 1;
     *(volatile char *)0x2010001f = 3;
-    (*(void (**)(int, void (*)(void)))0x06000310)(0x94, ram_0602F308);
+    (*(void (**)(int, void (*)(void)))0x06000310)(0x94, run_second_processor);
     while (*(volatile Byte *)0x20100063 & 1) ;
     *(Byte *)0x20100063 = 1;
     *(volatile char *)0x2010001f = 2;
+}
+
+/* what the second processor does: it waits for a job, and does it */
+void run_second_processor(void)
+{
+    Job *j = (Job *)((long)&job | 0x20000000);
+    volatile unsigned char *flags = (volatile unsigned char *)0xfffffe11;
+    unsigned char c;
+
+    set_imask(15);
+    *(volatile char *)0xfffffe10 = 1;
+    c = *flags;
+    *flags = 0;
+    *(volatile unsigned short *)0x21800000 = 0xffff;
+    while (1) {
+        long *a;
+
+        if ((*flags & 0x80) == 0x80) {
+            *flags = 0;
+        } else continue;
+        a = j->with;
+        j->routine(a[0], a[1], a[2], a[3]);
+        *(volatile unsigned short *)0x21800000 = 0xffff;
+    }
 }
 
 /* what the cache holds of this memory is forgotten */
@@ -145,6 +176,38 @@ void wait(void)
 
     while (n--) ;
 }
+/* 0602F65A: for each picture: at most seven commands go to the sound driver, unless it is being started */
+void send_commands(void)
+{
+    long *to;
+    Command *c;
+    int n;
+
+    if (ram_06086D19) {
+        command_first = command_last;
+        ram_0602F720();
+        return;
+    }
+    if (ram_06086D1B) {
+        command_first = command_last;
+        ram_0602F84A();
+        return;
+    }
+    to = (long *)0x25a00704;
+    c = &commands[command_first];
+    n = 7;
+    while (command_first != command_last) {
+        if (--n < 0) return;
+        if ((command_first = command_first + 1 & 63) == 0) c = commands;
+        else c++;
+        *to-- = c->b;
+        wait();
+        *to = c->a;
+        wait();
+        to += 5;
+    }
+}
+
 void read_sound_status(long *status)
 {
     long *to = status, *from = (long *)0x25a00780;

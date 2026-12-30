@@ -1,6 +1,15 @@
 /* What can be hit, and by what. 06005100 */
 #include "collide.h"
 
+/* 06005098: ? the same is at 060050A8 */
+void test_collisions_06005098(void)
+{
+    test_layers();
+    do {
+        clear_layers();
+    } while (0);
+}
+
 /* 060050A8: once for each picture */
 void test_collisions(void)
 {
@@ -392,6 +401,9 @@ static long squared(long *v)
     return v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
 }
 
+typedef struct { long at[3], radius; } Sphere;
+typedef struct { Line line; long radius; } ThickLine;
+
 #define POSITIVE(x) ((x) > 0 ? (x) : -(x))
 #define FAR 0x7fffffff
 
@@ -399,11 +411,11 @@ static long squared(long *v)
 int line_and_sphere(Body *a, Body *b)
 {
     Line *line = (Line *)a->size;
-    long *sphere = b->size;
+    Sphere *sphere = (Sphere *)b->size;
     long along;
     long radius;
 
-    if (point_to_line(sphere, line, &along) <= (radius = sphere[3], radius * radius)) {
+    if (point_to_line(sphere->at, line, &along) <= (radius = sphere->radius, radius * radius)) {
         a->size[12] = b->size[12] = line->at[0] + fixed_mul(along, line->step[0]);
         a->size[13] = b->size[13] = line->at[1] + fixed_mul(along, line->step[1]);
         a->size[14] = b->size[14] = line->at[2] + fixed_mul(along, line->step[2]);
@@ -415,12 +427,54 @@ int line_and_sphere(Body *a, Body *b)
 /* 06005A20: a line and a thick one */
 int line_and_thick_line(Body *a, Body *b)
 {
-    long *thick = b->size;
+    ThickLine *thick = (ThickLine *)b->size;
     Line *line = (Line *)a->size;
     long along, along_thick;
     long radius;
 
-    if (line_to_line(line, (Line *)thick, &along, &along_thick) <= (radius = thick[6], radius * radius)) {
+    if (line_to_line(line, &thick->line, &along, &along_thick) <= (radius = thick->radius, radius * radius)) {
+        a->size[12] = b->size[12] = line->at[0] + fixed_mul(along, line->step[0]);
+        a->size[13] = b->size[13] = line->at[1] + fixed_mul(along, line->step[1]);
+        a->size[14] = b->size[14] = line->at[2] + fixed_mul(along, line->step[2]);
+        return 1;
+    }
+    return 0;
+}
+
+/* 06005D1E: a sphere and a thick line */
+int sphere_and_thick_line(Body *a, Body *b)
+{
+    Sphere *sphere = (Sphere *)a->size;
+    ThickLine *thick = (ThickLine *)b->size;
+    Line *line = &thick->line;
+    long along;
+    long radius;
+
+    if (point_to_line(sphere->at, line, &along) <= (radius = sphere->radius + thick->radius, radius * radius)) {
+        a->size[12] = b->size[12] = line->at[0] + fixed_mul(along, line->step[0]);
+        a->size[13] = b->size[13] = line->at[1] + fixed_mul(along, line->step[1]);
+        a->size[14] = b->size[14] = line->at[2] + fixed_mul(along, line->step[2]);
+        return 1;
+    }
+    return 0;
+}
+
+/* these two never touch */
+int never_touch_060060F2(void)
+{
+    return 0;
+}
+
+/* 060060F6: two thick lines */
+int thick_line_and_thick_line(Body *a, Body *b)
+{
+    ThickLine *thick = (ThickLine *)a->size;
+    ThickLine *other = (ThickLine *)b->size;
+    Line *line = &thick->line;
+    long along, along_other;
+    long radius;
+
+    if (line_to_line(line, &other->line, &along, &along_other) <= (radius = thick->radius + other->radius, radius * radius)) {
         a->size[12] = b->size[12] = line->at[0] + fixed_mul(along, line->step[0]);
         a->size[13] = b->size[13] = line->at[1] + fixed_mul(along, line->step[1]);
         a->size[14] = b->size[14] = line->at[2] + fixed_mul(along, line->step[2]);

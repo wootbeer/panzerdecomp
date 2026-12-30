@@ -39,6 +39,38 @@
 06076AB8 layer_pair_count
 06006F3C fatal                 ; (number, number): ? what a full table calls
 # The game's own: files, title menu, hidden codes (docs/NAMES.md). These names are ours, from what the code does
+06004A8C step_06004A8C
+06004AA0 init_display_06004AA0
+06004B8C init_display_06004B8C
+06004CB4 open_stream            ; (stream, name): a file whose sound is played while it is read
+06004E68 init_movie_display
+06004F30 show_movie             ; a picture of the movie goes to the screen, if there is one
+06029624 set_display            ; (list): options of the display, each a number and a value; 0: the end
+06034924 DMA_ScuMemCopy
+06034A54 DMA_ScuResult
+0600FB40 place_flier
+0601042C stay_on_way
+060202BC find_turn              ; (to, matrix): the three angles of a matrix
+06024F48 step_06024F48
+0602B0B0 set_plane_angles_0602B0B0
+0602E93C step_0602E93C
+0602EA9C init_display_0602EA9C
+0603146C see_corners
+06031508 see_corners_deep
+06005094 nothing_06005094
+06005098 test_collisions_06005098
+06005D1E sphere_and_thick_line
+060060F2 never_touch_060060F2
+060060F6 thick_line_and_thick_line
+0601B340 step_0601B340
+06025E24 clear_input_06025E24
+060252A4 find_settings
+06028310 clear_fades
+0602F65A send_commands
+06015B80 init_display_06015B80
+0601E54C init_game
+0601E708 end_frame              ; an interrupt calls it
+0601E7EC start_frame            ; an interrupt calls it
 0601E0E0 load_file             ; (name, to): kind 1 in a program's list of files
 0601E1A0 queue_file            ; (name, to): kind 2 in the list: ? put in a queue of 8
 0602BD18 init_game_settings    ; every hidden setting off, 3 frames a picture; loads COMMON.*
@@ -505,6 +537,7 @@
 0602F1D0 find_target
 0602F270 add_target
 0602F2B4 start_second_processor
+0602F308 run_second_processor
 0602F390 purge_cache
 0602F4B4 start_song
 0602F50A ask_06086D1B
@@ -790,7 +823,7 @@
 06010710 ram_06010710
 06010E80 ram_06010E80
 06011330 limit_06011330
-0601136C ram_0601136C
+0601136C move_wings
 06011E92 ram_06011E92
 06013FD8 set_colours_06013FD8
 0601400E set_0601400E

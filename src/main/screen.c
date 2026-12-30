@@ -19,7 +19,8 @@ typedef struct {
     char c0[0x16];
     short priority_d6;                          /* D6 */
     long table_d8, table_dc;                    /* D8 */
-    char e0[0x40];
+    char e0[0x30];
+    short colour_shift[8];                       /* 110: which planes, which of the two; red, green, blue of each */
 } Registers;                                    /* 288 bytes */
 
 typedef struct Transfer Transfer;
@@ -37,7 +38,7 @@ extern Registers *registers;
 extern Transfer transfers[14], *first_transfer, *last_transfer;
 extern char which, changed;
 extern long ram_06076E20, ram_06076E24;
-void ram_06028310(void);
+void clear_fades(void);
 void copy_words(void *from, void *to, int count);
 void init_registers(void);
 void clear_colours(void);
@@ -53,7 +54,7 @@ void do_transfers(void);
 void init_screen(void)
 {
     init_registers();
-    ram_06028310();
+    clear_fades();
 }
 
 void init_registers(void)

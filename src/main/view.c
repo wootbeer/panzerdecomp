@@ -248,6 +248,29 @@ void set_plane_angles(short a, short b)
     t->turns_z = 1;
 }
 
+void set_plane_angles_0602B0B0(short a, short b)
+{
+    Turning *t = &turning;
+    PlaneMatrix *m = &plane_matrix;
+    long sa, ca, sb, cb;
+
+    sa = SINES->sines[a & 4095];
+    ca = SINES->cosines[a & 4095];
+    sb = SINES->sines[b & 4095];
+    cb = SINES->cosines[b & 4095];
+    m->xx = fixed_mul(ca, cb);
+    m->xy = -sb;
+    m->xz = fixed_mul(sa, cb);
+    m->yx = fixed_mul(ca, sb);
+    m->yy = cb;
+    m->yz = fixed_mul(sa, sb);
+    m->zx = -sa;
+    m->zy = 0;
+    m->zz = ca;
+    t->turns_x = 1;
+    t->turns_z = 1;
+}
+
 void move_plane(long x, long y)
 {
     PlaneMatrix *m = &plane_matrix;
