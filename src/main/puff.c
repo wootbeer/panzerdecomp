@@ -28,7 +28,7 @@ typedef struct {
 
 typedef struct { short x0, y0, x1, y1, x2, y2, x3, y3; } Corners;
 extern Moment ram_060401F8[], ram_060403D8[][8];
-extern unsigned long ram_0604AF20;
+extern unsigned long ram_0604AF20[];
 extern char ram_06045B14[];
 typedef struct { char c[10]; } Ten;
 extern Ten ram_06045B24[], ram_06045B56[], ram_06045B92[];
@@ -149,10 +149,10 @@ void step_0601CF54(Task *t)
 {
     switch (t->step) {
     case 0:
-        ram_0604AF20 = 0;
+        ram_0604AF20[0] = 0;
         t->step++;
     case 1:
-        if (ram_0604AF20 >= 1023) {
+        if (ram_0604AF20[0] >= 1023) {
             text_x = 15;
             text_y = 20;
             print_060274F4(ram_06045B14);
@@ -162,10 +162,10 @@ void step_0601CF54(Task *t)
 
 long count_0601CFB4(long n)
 {
-    long first = ram_0604AF20 + 1;
+    long first = ram_0604AF20[0] + 1;
 
-    ram_0604AF20 += n;
-    if (ram_0604AF20 >= 1023) {
+    ram_0604AF20[0] += n;
+    if (ram_0604AF20[0] >= 1023) {
         text_x = 15;
         text_y = 20;
         print_060274F4(ram_06045B14);
