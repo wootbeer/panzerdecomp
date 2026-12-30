@@ -165,6 +165,23 @@ void draw_edge_of(Sprite *s)
     add_entry(d, 0);
 }
 
+void draw_line_of(Sprite *s)
+{
+    Drawn *d = &drawn;
+    Command *c = d->command++;
+
+    c->control = 0x1006;
+    c->mode = 192;
+    c->colour = s->colour;
+    c->xa = s->at[0];
+    c->ya = -s->at[1];
+    c->xb = s->at[2];
+    c->yb = -s->at[3];
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    add_entry(d, 0);
+}
+
 /* between two corners */
 void draw_stretched(Look *l, int picture, short *at)
 {
@@ -207,23 +224,6 @@ void draw_scaled(Look *l, int picture, short *at)
     c->yb = q[3];
     drawn.last = ((long)c - COMMANDS) >> 3;
     drawn.commands++;
-}
-
-void draw_line_of(Sprite *s)
-{
-    Drawn *d = &drawn;
-    Command *c = d->command++;
-
-    c->control = 0x1006;
-    c->mode = 192;
-    c->colour = s->colour;
-    c->xa = s->at[0];
-    c->ya = -s->at[1];
-    c->xb = s->at[2];
-    c->yb = -s->at[3];
-    d->last = ((long)c - COMMANDS) >> 3;
-    d->commands++;
-    add_entry(d, 0);
 }
 
 int next_picture(Moving *m)

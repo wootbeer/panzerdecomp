@@ -165,6 +165,13 @@ void draw_060207E8(Model *m)
     }
 }
 
+/* the points of a model alone */
+#pragma inline(draw_points)
+void draw_points(Model *m)
+{
+    see_points(m->points, m->count, seen);
+}
+
 void draw_0602098C(Model *m)
 {
     Extra x;
@@ -1251,19 +1258,8 @@ void second_06022F4E(Model *m, long a, long b)
 }
 
 #pragma inline(set_light, set_dark)
-void set_light(long red, long green, long blue)
-{
-    light.red = red;
-    light.green = green;
-    light.blue = blue;
-}
-
-void set_dark(long red, long green, long blue)
-{
-    light.dark_red = red;
-    light.dark_green = green;
-    light.dark_blue = blue;
-}
+void set_light(long red, long green, long blue);
+void set_dark(long red, long green, long blue);
 
 void set_usual_light(void)
 {
@@ -1272,13 +1268,7 @@ void set_usual_light(void)
     set_light_from(&ram_060461B4);
 }
 
-/* the points of a model alone */
-#pragma inline(draw_points)
-void draw_points(Model *m)
-{
-    see_points(m->points, m->count, seen);
-}
-
+/* the points of a model alone, by the second processor if it is free */
 int share_points(Model *m)
 {
     Job *j;
@@ -1531,11 +1521,25 @@ void set_light_colour(unsigned short c)
     light.blue = c >> 10 & 31;
 }
 
+void set_light(long red, long green, long blue)
+{
+    light.red = red;
+    light.green = green;
+    light.blue = blue;
+}
+
 void set_dark_colour(unsigned short c)
 {
     light.dark_red = c & 31;
     light.dark_green = c >> 5 & 31;
     light.dark_blue = c >> 10 & 31;
+}
+
+void set_dark(long red, long green, long blue)
+{
+    light.dark_red = red;
+    light.dark_green = green;
+    light.dark_blue = blue;
 }
 
 void see_points(Point *p, int n, Seen *to)

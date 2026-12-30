@@ -37,10 +37,10 @@ int copy_later(void *from, void *to, int n);
 /* 0601E4B6 */
 void end_if_open(void)
 {
-    unsigned char status[12];
+    struct { unsigned char state, rest[11]; } status;
 
-    ram_06032E9A(status);
-    if (status[0] == 38) TO_CD_PLAYER();
+    ram_06032E9A(&status);
+    if ((&status)->state == 38) TO_CD_PLAYER();
 }
 
 void to_cd_player(void)

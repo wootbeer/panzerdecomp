@@ -344,20 +344,6 @@ int find_cell(Vector at, Node *n)
     return 0;
 }
 
-void set_box(Body *b, Vector from, Vector to, long width)
-{
-    long *p = b->size;
-
-    b->place.shape = 2;
-    p[0] = from[0];
-    p[1] = from[1];
-    p[2] = from[2];
-    p[3] = to[0] - from[0];
-    p[4] = to[1] - from[1];
-    p[5] = to[2] - from[2];
-    p[6] = width;
-}
-
 void set_line(Body *b, Vector from, Vector to)
 {
     long *p = b->size;
@@ -382,18 +368,18 @@ void set_sphere(Body *b, Vector at, long radius)
     p[3] = radius;
 }
 
-void count_free_bodies(void)
+void set_box(Body *b, Vector from, Vector to, long width)
 {
-    Body *b;
-    int n;
+    long *p = b->size;
 
-    free_body_count = 0;
-    b = &bodies[127];
-    n = 127;
-    while (n--) {
-        if (b->is_free == 0) free_body_count++;
-        b--;
-    }
+    b->place.shape = 2;
+    p[0] = from[0];
+    p[1] = from[1];
+    p[2] = from[2];
+    p[3] = to[0] - from[0];
+    p[4] = to[1] - from[1];
+    p[5] = to[2] - from[2];
+    p[6] = width;
 }
 
 #pragma inline(dot, squared)
@@ -474,4 +460,18 @@ long point_to_line(long *at, Line *line, long *along)
     }
     if (n < 0) n = FAR;
     return n;
+}
+
+void count_free_bodies(void)
+{
+    Body *b;
+    int n;
+
+    free_body_count = 0;
+    b = &bodies[127];
+    n = 127;
+    while (n--) {
+        if (b->is_free == 0) free_body_count++;
+        b--;
+    }
 }

@@ -225,26 +225,6 @@ void reset_transfers(void)
     }
 }
 
-void clear_transfers(void)
-{
-    Transfer *t = transfers;
-    int n = 14;
-
-    while (n--) {
-        t->waiting = 0;
-        t++;
-    }
-}
-
-void empty_transfers(void)
-{
-    Transfer *t = transfers;
-
-    first_transfer = t;
-    last_transfer = t;
-    t->next = 0;
-}
-
 void set_frame_copy(int n, void *from, void *to, short count)
 {
     Transfer *t = &transfers[(short)n];
@@ -282,6 +262,26 @@ void add_frame_copy(short n)
         last->next = 0;
         last_transfer = last;
     }
+}
+
+void clear_transfers(void)
+{
+    Transfer *t = transfers;
+    int n = 14;
+
+    while (n--) {
+        t->waiting = 0;
+        t++;
+    }
+}
+
+void empty_transfers(void)
+{
+    Transfer *t = transfers;
+
+    first_transfer = t;
+    last_transfer = t;
+    t->next = 0;
 }
 
 void update_screen(void)

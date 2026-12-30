@@ -24,7 +24,7 @@ typedef struct {
     short unknown_1a, unknown_1c, unknown_1e;
     short hits;                         /* 20 */
     char unknown_22[110];
-    Point from;                         /* 90 */
+    long from[3];                       /* 90 */
     char unknown_9c[84];
     long at[3];                         /* F0 */
     char unknown_fc[44];
@@ -93,10 +93,10 @@ void step_0601EF6C(Creature *t)
     b = &t->body;
     b->place.c = 9;
     b->place.d = 32;
-    if (&t->from) {
-        b->place.at[0] = t->from.x;
-        b->place.at[1] = t->from.y;
-        b->place.at[2] = t->from.z;
+    if (t->from) {
+        b->place.at[0] = t->from[0];
+        b->place.at[1] = t->from[1];
+        b->place.at[2] = t->from[2];
     } else {
         b->place.at[0] = 0;
         b->place.at[1] = 0;

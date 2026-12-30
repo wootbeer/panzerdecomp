@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants and addresses. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-442 routines of `main` so far: **337 have the game's code**, 176 of them also the constants in the same places. The other places depend on the
+442 routines of `main` so far: **342 have the game's code**, 185 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -26,10 +26,10 @@ routines before them in the file, and so does the order of a few instructions, s
 | `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 9 |
 | `angle.c` | the nearest of four directions | 4 of 4 |
 | `codes.c` | the hidden codes | 14 of 17 |
-| `view.c` | the scroll planes: place, size, loading, turning | 20 of 24 |
+| `view.c` | the scroll planes: place, size, loading, turning | 21 of 24 |
 | `memory.c` | memory by the piece | 5 of 5 |
 | `main.c` | parts of the start, the film stream | 6 of 6 |
-| `draw.c` | drawing shapes on either processor, the light | 39 of 68 |
+| `draw.c` | drawing shapes on either processor, the light | 40 of 68 |
 | `sort.c` | what is drawn, sorted by depth | 4 of 5 |
 | `sprite.c` | sprites, moving pictures, what is on the screen | 16 of 17 |
 | `line.c` | lines, plain, clear and shaded | 9 of 9 |
@@ -38,15 +38,15 @@ routines before them in the file, and so does the order of a few instructions, s
 | `files.c` | reading files, and the queue of them | 3 of 4 |
 | `state.c` | what something does, and what it does next | 6 of 6 |
 | `puff.c` | small tasks: moving pictures that go by themselves | 3 of 8 |
-| `round.c` | odds and ends of a round | 13 of 19 |
+| `round.c` | odds and ends of a round | 14 of 19 |
 | `area.c` | the area of a flat shape | 0 of 2 |
 | `rider.c` | drawing the dragon and its rider, in each way of moving | 11 of 20 |
 | `burst.c` | what bursts | 3 of 7 |
 | `picture.c` | pictures on the screen | 4 of 4 |
-| `start.c` | the start of a program | 2 of 3 |
+| `start.c` | the start of a program | 3 of 3 |
 | `unpack.c` | unpacking | 3 of 3 |
 | `machine.c` | the processor's own registers | 3 of 3 |
-| `creature.c` | what flies along a path | 7 of 9 |
+| `creature.c` | what flies along a path | 8 of 9 |
 | `random.c` | random numbers | 0 of 1 |
 | `empty.c` | routines that do nothing | 7 of 7 |
 | `aim.c` | aiming | 1 of 1 |
@@ -66,6 +66,8 @@ anything. Their names are ours.
 - `if (++n >= 20)` in one, not two statements; `x = p->q - 1; p->q = x;` instead of `x = --p->q`
 - one variable that holds a constant twice; the order of the declarations is the order of their constants
 - the address of a local array passed as it is, or through a pointer variable of its own
+- the routines of a file not in the order of their addresses, or one of them missing
+- `if (t->from)` where `from` is an array: its address is tested, always true, and the compiler leaves the test in
 
 How the C of the game was written, and what it showed about its compiler: `docs/RULES.md` there. The settings are the profile `panzer`.
 

@@ -127,6 +127,33 @@ void tap_buttons(Input *in, Pad *p)
     p->tapped = out;
 }
 
+/* a second press within 12 pictures after the first is known by its bit, and as long as it is held */
+void hold_buttons(Input *in, Pad *p)
+{
+    long *t = in->holds;
+    int n = 32;
+    long pressed = p->pressed, let_go = p->let_go, out = 0, twice = 0, bit = 1;
+
+    do {
+        if (*t == 0) {
+            if (pressed & bit) *t = 12;
+        } else if (*t > 0) {
+            if (pressed & bit) {
+                out |= bit;
+                twice |= bit;
+                *t = -1;
+            } else (*t)--;
+        } else {
+            if (let_go & bit) *t = 0;
+            else out |= bit;
+        }
+        bit <<= 1;
+        t++;
+    } while (--n);
+    p->held_on = out;
+    p->tapped_twice = twice;
+}
+
 /* the fire button held for 30 frames, until it's let go */
 void press_long(Input *in, Pad *p)
 {
@@ -151,6 +178,34 @@ void press_long(Input *in, Pad *p)
     p->long_press = now;
     p->long_let_go = end;
     in->time = time;
+}
+
+/* two buttons pressed within three pictures of each other */
+void press_both(Input *in, Pad *p)
+{
+    long out = 0;
+    long time = in->both_time;
+
+    if (time > 0) {
+        if (p->let_go & input.buttons[11]) time = 0;
+        else if (p->pressed & input.buttons[15]) {
+            out = -1;
+            time = 0;
+        } else time--;
+    } else if (time < 0) {
+        if (p->let_go & input.buttons[15]) time = 0;
+        else if (p->pressed & input.buttons[11]) {
+            out = -1;
+            time = 0;
+        } else time++;
+    } else {
+        if (p->pressed & input.buttons[11]) {
+            if (p->pressed & input.buttons[15]) out = -1;
+            else time = 3;
+        } else if (p->pressed & input.buttons[15]) time = -3;
+    }
+    p->both_pressed = out;
+    in->both_time = time;
 }
 
 void usual_buttons(void)
@@ -192,59 +247,4 @@ void take_back_buttons(void)
         to++;
         from++;
     } while (--n);
-}
-
-/* a second press within 12 pictures after the first is known by its bit, and as long as it is held */
-void hold_buttons(Input *in, Pad *p)
-{
-    long *t = in->holds;
-    int n = 32;
-    long pressed = p->pressed, let_go = p->let_go, out = 0, twice = 0, bit = 1;
-
-    do {
-        if (*t == 0) {
-            if (pressed & bit) *t = 12;
-        } else if (*t > 0) {
-            if (pressed & bit) {
-                out |= bit;
-                twice |= bit;
-                *t = -1;
-            } else (*t)--;
-        } else {
-            if (let_go & bit) *t = 0;
-            else out |= bit;
-        }
-        bit <<= 1;
-        t++;
-    } while (--n);
-    p->held_on = out;
-    p->tapped_twice = twice;
-}
-
-/* two buttons pressed within three pictures of each other */
-void press_both(Input *in, Pad *p)
-{
-    long out = 0;
-    long time = in->both_time;
-
-    if (time > 0) {
-        if (p->let_go & input.buttons[11]) time = 0;
-        else if (p->pressed & input.buttons[15]) {
-            out = -1;
-            time = 0;
-        } else time--;
-    } else if (time < 0) {
-        if (p->let_go & input.buttons[15]) time = 0;
-        else if (p->pressed & input.buttons[11]) {
-            out = -1;
-            time = 0;
-        } else time++;
-    } else {
-        if (p->pressed & input.buttons[11]) {
-            if (p->pressed & input.buttons[15]) out = -1;
-            else time = 3;
-        } else if (p->pressed & input.buttons[15]) time = -3;
-    }
-    p->both_pressed = out;
-    in->both_time = time;
 }

@@ -69,10 +69,33 @@ void set_plane_zoom(long x, long y)
 
 void set_plane_map(int number, long at)
 {
-    int high = (at - 0x25e00000) >> 17 & 7;
+    unsigned long n = (short)((at - 0x25e00000) >> 17 & 7);
+    short high = n;
 
     if (!number) registers->map_high = registers->map_high & 0xfff0 | high;
     else if (number == 1) registers->map_high = registers->map_high & 0xff0f | high << 4;
+}
+
+/* 0602A71A: every line of a plane a bit further to the side, so that it leans by an angle */
+void lean_plane(short a)
+{
+    long *to = tables_06082608[which];
+    long step, n;
+    int i = 45;
+
+    if (a < 2048) a = -a;
+    else a = 4096 - a;
+    if (a > 170) a = 170;
+    else if (a < -170) a = -170;
+    step = fixed_div(SINES->sines[a & 4095], SINES->cosines[a & 4095]);
+    n = -(step * 172);
+    step *= 8;
+    *to = n;
+    to++;
+    while (i--) {
+        n += step;
+        *to++ = n;
+    }
 }
 
 void copy_large_pages(void **from, char *to)
@@ -202,6 +225,29 @@ void turn_plane_z(short a)
     t->turns_z = 0;
 }
 
+/* 0602B010: a plane turned by two angles */
+void set_plane_angles(short a, short b)
+{
+    Turning *t = &turning;
+    PlaneMatrix *m = &plane_matrix;
+    long sa, ca, sb, cb;
+
+    sa = SINES->sines[a & 4095];
+    ca = SINES->cosines[a & 4095];
+    sb = SINES->sines[b & 4095];
+    cb = SINES->cosines[b & 4095];
+    m->xx = cb;
+    m->xy = fixed_mul(-ca, sb);
+    m->xz = fixed_mul(sa, sb);
+    m->yx = sb;
+    m->yy = fixed_mul(ca, cb);
+    m->yz = fixed_mul(-sa, cb);
+    m->zx = 0;
+    m->zy = sa;
+    m->zz = ca;
+    t->turns_z = 1;
+}
+
 void move_plane(long x, long y)
 {
     PlaneMatrix *m = &plane_matrix;
@@ -277,7 +323,6 @@ void set_rotation(void)
 }
 
 void init_rotation(Rotation *r);
-
 void init_rotations(int n, char *to)
 {
     Rotation *r;
@@ -334,7 +379,6 @@ void init_rotation(Rotation *r)
 }
 
 void init_factors(long *a, long *b, int n);
-
 void set_factors(int n, long *a, long *b, void *to, int count)
 {
     set_double_frame_copy(n, a, b, to, count);
@@ -358,49 +402,4 @@ void init_factors(long *a, long *b, int n)
         *p++ = 65536;
         *q++ = 65536;
     }
-}
-
-/* 0602A71A: every line of a plane a bit further to the side, so that it leans by an angle */
-void lean_plane(short a)
-{
-    long *to = tables_06082608[which];
-    long step, n;
-    int i = 45;
-
-    if (a < 2048) a = -a;
-    else a = 4096 - a;
-    if (a > 170) a = 170;
-    else if (a < -170) a = -170;
-    step = fixed_div(SINES->sines[a & 4095], SINES->cosines[a & 4095]);
-    n = -(step * 172);
-    step *= 8;
-    *to = n;
-    to++;
-    while (i--) {
-        n += step;
-        *to++ = n;
-    }
-}
-
-/* 0602B010: a plane turned by two angles */
-void set_plane_angles(short a, short b)
-{
-    Turning *t = &turning;
-    PlaneMatrix *m = &plane_matrix;
-    long sa, ca, sb, cb;
-
-    sa = SINES->sines[a & 4095];
-    ca = SINES->cosines[a & 4095];
-    sb = SINES->sines[b & 4095];
-    cb = SINES->cosines[b & 4095];
-    m->xx = cb;
-    m->xy = fixed_mul(-ca, sb);
-    m->xz = fixed_mul(sa, sb);
-    m->yx = sb;
-    m->yy = fixed_mul(ca, cb);
-    m->yz = fixed_mul(-sa, cb);
-    m->zx = 0;
-    m->zy = sa;
-    m->zz = ca;
-    t->turns_z = 1;
 }

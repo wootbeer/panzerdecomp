@@ -145,7 +145,6 @@ void wait(void)
 
     while (n--) ;
 }
-
 void read_sound_status(long *status)
 {
     long *to = status, *from = (long *)0x25a00780;
@@ -160,27 +159,6 @@ void read_sound_status(long *status)
     to++;
     wait();
     *to = *from;
-}
-
-void init_sound_lists(void)
-{
-    ram_0602FAE8();
-    ram_0602FBAC();
-    ram_0602FC96();
-    last_sound = 0;
-    first_sound = 31;
-    sounds[0].what = -1;
-    sounds[first_sound].what = -1;
-}
-
-void add_command(Command *c)
-{
-    int next = command_last + 1 & 63;
-
-    if (next == command_first) fatal(0, 0);
-    commands[next].a = c->a;
-    commands[next].b = c->b;
-    command_last = next;
 }
 
 /* of all eight */
@@ -209,18 +187,25 @@ void set_volume(int volume)
     add_command((Command *)&c);
 }
 
-void play_track(short n)
+void init_sound_lists(void)
 {
-    Track *t;
-
-    t = (Track *)ram_06086C54 + n, ram_06086D1D = 2;
-    *(long *)0x25a00774 = t->last << 24;
-    *(long *)0x25a00770 = t->track | 0x1000700;
+    ram_0602FAE8();
+    ram_0602FBAC();
+    ram_0602FC96();
+    last_sound = 0;
+    first_sound = 31;
+    sounds[0].what = -1;
+    sounds[first_sound].what = -1;
 }
 
-void stop_track(void)
+void add_command(Command *c)
 {
-    ram_06086D1D = 1;
+    int next = command_last + 1 & 63;
+
+    if (next == command_first) fatal(0, 0);
+    commands[next].a = c->a;
+    commands[next].b = c->b;
+    command_last = next;
 }
 
 char find_playing(short what)
@@ -326,4 +311,18 @@ void step_06086D1D(void)
             break;
         }
     }
+}
+
+void play_track(short n)
+{
+    Track *t;
+
+    t = (Track *)ram_06086C54 + n, ram_06086D1D = 2;
+    *(long *)0x25a00774 = t->last << 24;
+    *(long *)0x25a00770 = t->track | 0x1000700;
+}
+
+void stop_track(void)
+{
+    ram_06086D1D = 1;
 }

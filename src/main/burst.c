@@ -153,27 +153,6 @@ void step_0601B678(Burst *t)
     }
 }
 
-void step_0601BCC8(Showing *t)
-{
-    Film *film = t->film;
-
-    switch (t->step) {
-    case 0:
-        t->now = 0;
-        t->step++;
-    case 1:
-        t->at[0] += ram_0607CF48.speed[0];
-        t->at[1] += ram_0607CF48.speed[1];
-        t->at[2] += ram_0607CF48.speed[2];
-        push_matrix();
-        translate_top(t->at);
-        draw_0601D788(&film->pictures[t->now], 4096, film->modes[t->now], film->colours[t->now], 0);
-        pop_matrix();
-        if (++t->now >= film->count) t->routine = 0;
-        break;
-    }
-}
-
 /* four parts where it was, and it is gone */
 void break_0601B748(Falling *t)
 {
@@ -220,6 +199,27 @@ void step_0601B7A0(Falling *t)
         rotate_top_z(t->angle[2]);
         share_06023208(t->piece->shape);
         pop_matrix();
+        break;
+    }
+}
+
+void step_0601BCC8(Showing *t)
+{
+    Film *film = t->film;
+
+    switch (t->step) {
+    case 0:
+        t->now = 0;
+        t->step++;
+    case 1:
+        t->at[0] += ram_0607CF48.speed[0];
+        t->at[1] += ram_0607CF48.speed[1];
+        t->at[2] += ram_0607CF48.speed[2];
+        push_matrix();
+        translate_top(t->at);
+        draw_0601D788(&film->pictures[t->now], 4096, film->modes[t->now], film->colours[t->now], 0);
+        pop_matrix();
+        if (++t->now >= film->count) t->routine = 0;
         break;
     }
 }
