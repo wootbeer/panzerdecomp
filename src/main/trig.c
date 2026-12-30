@@ -156,12 +156,6 @@ long square_root(long x)
     return root;
 }
 
-#pragma inline(square)
-long square(long x)
-{
-    return fixed_mul(x, x);
-}
-
 /* how far up and around a direction is */
 int angles_of(long *v, short *angles)
 {
@@ -172,7 +166,7 @@ int angles_of(long *v, short *angles)
         else angles[0] = -0x400;
         return 1;
     }
-    flat = square_root(square(v[0]) + square(v[2]));
+    flat = square_root(fixed_mul(v[0], v[0]) + fixed_mul(v[2], v[2]));
     if (v[1] >= 0) angles[0] = arctangent(v[1], flat);
     else angles[0] = -arctangent(-v[1], flat);
     angles[1] = arctangent(v[0], v[2]);
@@ -194,7 +188,7 @@ int angles_from(long *v, short *angles)
         }
         return 1;
     }
-    flat = square_root(square(v[0]) + square(v[2]));
+    flat = square_root(fixed_mul(v[0], v[0]) + fixed_mul(v[2], v[2]));
     if (v[1] >= 0) angles[0] = arctangent(v[1], flat);
     else angles[0] = -arctangent(-v[1], flat);
     angles[1] = arctangent(-v[0], -v[2]);

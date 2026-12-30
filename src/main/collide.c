@@ -377,28 +377,20 @@ void set_sphere(Body *b, Vector at, long radius)
     p[3] = radius;
 }
 
+typedef struct { Line line; long radius; } Thick;
 void set_box(Body *b, Vector from, Vector to, long width)
 {
-    long *p = b->size;
+    Thick *t = (Thick *)b->size;
+    Line *l = &t->line;
 
     b->place.shape = 2;
-    p[0] = from[0];
-    p[1] = from[1];
-    p[2] = from[2];
-    p[3] = to[0] - from[0];
-    p[4] = to[1] - from[1];
-    p[5] = to[2] - from[2];
-    p[6] = width;
-}
-
-#pragma inline(dot, squared)
-static long dot(long *a, long *b)
-{
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-static long squared(long *v)
-{
-    return v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+    l->at[0] = from[0];
+    l->at[1] = from[1];
+    l->at[2] = from[2];
+    l->step[0] = to[0] - from[0];
+    l->step[1] = to[1] - from[1];
+    l->step[2] = to[2] - from[2];
+    t->radius = width;
 }
 
 long dot3(long *a, long *b);
@@ -412,53 +404,30 @@ void find_in_triangle(long *at, Triangle *t, long *along, long *along_second);
 #define POSITIVE(x) ((x) > 0 ? (x) : -(x))
 #define FAR 0x7fffffff
 
-#pragma inline(across_x, across_y, across_z, squared_length, divide)
-static long across_x(long *a, long *b)
-{
-    return a[1] * b[2] - a[2] * b[1] >> 16;
-}
-static long across_y(long *a, long *b)
-{
-    return a[2] * b[0] - a[0] * b[2] >> 16;
-}
-static long across_z(long *a, long *b)
-{
-    return a[0] * b[1] - a[1] * b[0] >> 16;
-}
-static long squared_length(long *v)
-{
-    long x = v[0], y = v[1], z = v[2];
-
-    return x * x + y * y + z * z;
-}
-static void divide(long *v, long by)
-{
-    *v = fixed_div(*v, by);
-}
-
 /* 06005858: by its three corners; and which way it faces */
 void set_triangle(Body *b, Vector p0, Vector p1, Vector p2)
 {
-    long *p = b->size;
+    Triangle *p = (Triangle *)b->size;
     long size;
 
     b->place.shape = 3;
-    p[0] = p0[0];
-    p[1] = p0[1];
-    p[2] = p0[2];
-    p[3] = p1[0] - p0[0];
-    p[4] = p1[1] - p0[1];
-    p[5] = p1[2] - p0[2];
-    p[6] = p2[0] - p0[0];
-    p[7] = p2[1] - p0[1];
-    p[8] = p2[2] - p0[2];
-    p[9] = across_x(&p[3], &p[6]);
-    p[10] = across_y(&p[3], &p[6]);
-    p[11] = across_z(&p[3], &p[6]);
-    size = square_root(squared_length(&p[9]));
-    divide(&p[9], size);
-    divide(&p[10], size);
-    divide(&p[11], size);
+    p->at[0] = p0[0];
+    p->at[1] = p0[1];
+    p->at[2] = p0[2];
+    p->side[0] = p1[0] - p0[0];
+    p->side[1] = p1[1] - p0[1];
+    p->side[2] = p1[2] - p0[2];
+    p->second[0] = p2[0] - p0[0];
+    p->second[1] = p2[1] - p0[1];
+    p->second[2] = p2[2] - p0[2];
+    p->normal[0] = p->side[1] * p->second[2] - p->side[2] * p->second[1] >> 16;
+    p->normal[1] = p->side[2] * p->second[0] - p->side[0] * p->second[2] >> 16;
+    p->normal[2] = p->side[0] * p->second[1] - p->side[1] * p->second[0] >> 16;
+    size = p->normal[0] * p->normal[0] + p->normal[1] * p->normal[1] + p->normal[2] * p->normal[2];
+    size = square_root(size);
+    p->normal[0] = fixed_div(p->normal[0], size);
+    p->normal[1] = fixed_div(p->normal[1], size);
+    p->normal[2] = fixed_div(p->normal[2], size);
 }
 
 /* 06005980: a line and a sphere; both get the place where */
@@ -527,14 +496,6 @@ leave:
     return 0;
 }
 
-#pragma inline(square)
-static long square(long x)
-{
-    long *p = &x;
-
-    return fixed_mul(*p, *p);
-}
-
 /* 06005C64: two spheres; both get the middle */
 int sphere_and_sphere(Body *a, Body *b)
 {
@@ -548,9 +509,7 @@ int sphere_and_sphere(Body *a, Body *b)
     d[1] = p->at[1] - q->at[1];
     d[2] = p->at[2] - q->at[2];
     if (POSITIVE(d[1]) > 16384) return 0;
-    n = dot3(d, d);
-    radius = p->radius + q->radius;
-    if (n <= square(radius)) {
+    if (dot3(d, d) <= fixed_mul(p->radius + q->radius, p->radius + q->radius)) {
         at = &a->size[12];
         other = &b->size[12];
         at[0] = other[0] = (p->at[0] + q->at[0]) / 2;
@@ -596,16 +555,15 @@ int sphere_and_triangle(Body *a, Body *b)
     long length, away, n, sum, difference;
     long radius;
 
-    { long x, y, z; long *v = triangle->normal; length = (x = v[0], x * x) + (y = v[1], y * y) + (z = v[2], z * z) >> 8; }
+    length = triangle->normal[0] * triangle->normal[0] + triangle->normal[1] * triangle->normal[1] + triangle->normal[2] * triangle->normal[2] >> 8;
     d[0] = triangle->at[0] - sphere->at[0];
     d[1] = triangle->at[1] - sphere->at[1];
     d[2] = triangle->at[2] - sphere->at[2];
     if (POSITIVE(d[1]) > 16384) return 0;
-    { long *v = triangle->normal; long s; s = d[0] * v[0] >> 8; s += d[1] * v[1] >> 8; away = s + (d[2] * v[2] >> 8); }
+    away = (triangle->normal[0] * d[0] >> 8) + (triangle->normal[1] * d[1] >> 8) + (triangle->normal[2] * d[2] >> 8);
     n = away * away;
     if (n < 0) return 0;
-    radius = sphere->radius;
-    if (n >= (radius * radius >> 8) * length) return 0;
+    if (n >= (sphere->radius * sphere->radius >> 8) * length) return 0;
     along = fixed_div(away, length);
     at[0] = fixed_mul(along, triangle->normal[0]) + sphere->at[0];
     at[1] = fixed_mul(along, triangle->normal[1]) + sphere->at[1];
@@ -696,13 +654,11 @@ long line_to_line(Line *a, Line *b, long *along_a, long *along_b)
     d[1] = b->at[1] - a->at[1];
     d[2] = b->at[2] - a->at[2];
     if (POSITIVE(d[1]) > 16384) return FAR;
-    p = a->step;
-    length_a = (ax = p[0], ax * ax) + (ay = p[1], ay * ay) + (az = p[2], az * az);
-    p = b->step;
-    length_b = (bx = p[0], bx * bx) + (by = p[1], by * by) + (bz = p[2], bz * bz);
-    both = bx * ax + by * ay + bz * az;
-    to_b = bx * (dx = d[0]) + by * (dy = d[1]) + bz * (dz = d[2]);
-    to_a = dx * ax + dy * ay + dz * az;
+    length_a = a->step[0] * a->step[0] + a->step[1] * a->step[1] + a->step[2] * a->step[2];
+    length_b = b->step[0] * b->step[0] + b->step[1] * b->step[1] + b->step[2] * b->step[2];
+    both = b->step[0] * a->step[0] + b->step[1] * a->step[1] + b->step[2] * a->step[2];
+    to_b = b->step[0] * d[0] + b->step[1] * d[1] + b->step[2] * d[2];
+    to_a = d[0] * a->step[0] + d[1] * a->step[1] + d[2] * a->step[2];
     v[0][0] = length_b;
     v[0][1] = both;
     v[1][0] = to_a;
@@ -817,9 +773,7 @@ long point_to_line(long *at, Line *line, long *along)
         *along = 0;
         n = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
     } else {
-        long *v = line->step;
-
-        length = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+        length = line->step[0] * line->step[0] + line->step[1] * line->step[1] + line->step[2] * line->step[2];
         if (across > length) {
             d[0] -= line->step[0];
             d[1] -= line->step[1];
