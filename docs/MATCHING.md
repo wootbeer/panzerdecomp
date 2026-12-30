@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-514 routines of `main` so far: **377 have the game's code**, 217 of them also the constants in the same places. The other places depend on the
+514 routines of `main` so far: **382 have the game's code**, 218 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -17,7 +17,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `collide.c` | bodies, layers and cells, what hits what | 25 of 37 |
 | `matrix.c` | matrices and their stack | 36 of 39 |
 | `transform.c` | points and directions through a matrix | 13 of 15 |
-| `screen.c` | the display's registers, transfers in the blanking time | 15 of 20 |
+| `screen.c` | the display's registers, transfers in the blanking time | 17 of 20 |
 | `sound.c` | the sound driver's side, the second processor, what can be aimed at | 16 of 30 |
 | `step.c` | counters, by kind | 9 of 9 |
 | `copy.c` | copying, copies put off | 8 of 8 |
@@ -26,7 +26,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 9 |
 | `angle.c` | the nearest of four directions | 4 of 4 |
 | `codes.c` | the hidden codes | 14 of 17 |
-| `view.c` | the scroll planes: place, size, loading, turning | 22 of 33 |
+| `view.c` | the scroll planes: place, size, loading, turning | 24 of 33 |
 | `memory.c` | memory by the piece | 5 of 5 |
 | `main.c` | parts of the start, the displays of the logos and the movie, the film stream | 8 of 12 |
 | `draw.c` | drawing shapes on either processor, the light | 42 of 69 |
@@ -55,7 +55,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `corner.c` | where the corners of a flat thing are on the screen | 2 of 2 |
 | `fade.c` | the shifts of the colours | 0 of 2 |
 | `flight.c` | the dragon's matrix, how far it may go from the way, its wings | 5 of 7 |
-| `settings.c` | the settings at the start, and the files that stay loaded | 0 of 1 |
+| `settings.c` | the settings at the start, and the files that stay loaded | 1 of 1 |
 | `title.c` | the title: its display, words that come and go, the movie before it | 4 of 5 |
 | `programs.c` | the files that a program needs | 1 of 1 |
 | `begin.c` | VDP1 and the lists of what is drawn, at the start | 0 of 1 |
@@ -68,6 +68,10 @@ Nearly all of the others have the right instructions and differ in the register 
 A call within a file is `bsr` where it reaches, one to another file always `jsr`. So `jsr` to something near proves a boundary between the two, and
 `bsr` that there is none: 725 near calls and 117 far ones, without a contradiction. That is how the sources here are grouped where it says
 anything. Their names are ours.
+
+Some routines are right and don't show it yet, because routines that belong between them and what they call aren't in C. `second_06022AC4`,
+`draw_0602098C`, `in_sight_turned` and `step_060081E4` give the game's code when what they call is as far away as in the game. They count as not
+matching until the file is whole.
 
 ### What a last difference often came from
 - `return x; else if (...)` instead of a second `if`: it decides between r2 and r3 for what is tested
