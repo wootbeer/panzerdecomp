@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-527 routines of `main` so far: **393 have the game's code**, 237 of them also the constants in the same places. The other places depend on the
+533 routines of `main` so far: **395 have the game's code**, 239 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -25,7 +25,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `ring.c` | pairs waiting in a ring | 3 of 3 |
 | `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 9 |
 | `angle.c` | the nearest of four directions | 4 of 4 |
-| `codes.c` | the hidden codes | 14 of 17 |
+| `codes.c` | the hidden codes | 15 of 17 |
 | `view.c` | the scroll planes: place, size, loading, turning | 24 of 33 |
 | `memory.c` | memory by the piece | 5 of 5 |
 | `main.c` | parts of the start, the displays of the logos and the movie, the film stream | 8 of 12 |
@@ -37,7 +37,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `text.c` | text on a scroll plane | 8 of 12 |
 | `files.c` | reading files, and the queue of them | 3 of 4 |
 | `state.c` | what something does, and what it does next | 6 of 6 |
-| `puff.c` | small tasks: moving pictures that go by themselves | 7 of 9 |
+| `puff.c` | small tasks: moving pictures that go by themselves | 5 of 9 |
 | `round.c` | odds and ends of a round | 13 of 20 |
 | `area.c` | the area of a flat shape | 0 of 3 |
 | `rider.c` | drawing the dragon and its rider, in each way of moving | 18 of 20 |
@@ -51,16 +51,17 @@ routines before them in the file, and so does the order of a few instructions, s
 | `empty.c` | routines that do nothing | 7 of 7 |
 | `aim.c` | aiming | 1 of 2 |
 | `reel.c` | reels of pictures | 2 of 2 |
-| `shape.c` | pictures that stand upright, as big as they are far | 3 of 6 |
+| `shape.c` | pictures that stand upright, as big as they are far | 3 of 7 |
 | `corner.c` | where the corners of a flat thing are on the screen | 2 of 2 |
 | `fade.c` | the shifts of the colours | 0 of 3 |
 | `flight.c` | the dragon's matrix, how far it may go from the way, its wings | 5 of 7 |
 | `settings.c` | the settings at the start, and the files that stay loaded | 1 of 1 |
-| `title.c` | the title: its display, words that come and go, the movie before it | 4 of 5 |
+| `title.c` | the title: its display, words that come and go, the movie before it | 3 of 4 |
 | `programs.c` | the files that a program needs | 1 of 1 |
 | `begin.c` | VDP1 and the lists of what is drawn, at the start | 0 of 1 |
 | `eye.c` | the eye that goes with the dragon | 0 of 1 |
 | `gauge.c` | the life that is left, the enemy's, and the radar | 4 of 7 |
+| `ending.c` | the endings: the movies, and the pictures and names after them | 4 of 6 |
 
 Nearly all of the others have the right instructions and differ in the register or the place of a few; `python tools/match.py FILE` lists them.
 

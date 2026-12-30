@@ -149,23 +149,3 @@ void init_display_0602EA9C(void)
     registers->planes_fa = 0x700;
     registers->planes_fc = 0, changed = 1;
 }
-
-void init_display_06015B80(void)
-{
-    init_registers();
-    registers->ramctl = registers->ramctl & ~0x300, changed = 1;
-    registers->cycle_a0 = 0x0fffffff, changed = 1;
-    (&registers->cycle_a0)[2] = 0x44ffffff, changed = 1;
-    set_display(ram_060455F8);
-    ram_060299A6(ram_060455F8);
-    unpack_later((void *)0x2864c6, (void *)0x25e00000);
-    unpack_later((void *)0x280000, (void *)0x25e40000);
-    copy_later(ram_0604530C, (void *)0x25f00000, 256);
-    registers->order_f0 = 0x707;
-    registers->order_f2 = 0x707;
-    registers->order_f4 = 0x707;
-    registers->order_f6 = 0x707, changed = 1;
-    registers->planes_f8 = 7;
-    registers->planes_fa = 0;
-    registers->planes_fc = 0, changed = 1;
-}

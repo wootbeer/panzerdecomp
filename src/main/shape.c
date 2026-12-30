@@ -50,6 +50,7 @@ extern char ram_06045B24[], ram_06045B56[], ram_06045B92[];     /* Shapes, ten b
 
 extern long *top_matrix;
 int project(long *v, Pixel *to);
+void draw_edge(void *shape, long depth, unsigned short colour);
 void push_matrix(void);
 void pop_matrix(void);
 void translate_top(long *v);
@@ -206,4 +207,35 @@ void draw_0601D4E8(Shape *s, unsigned short control, unsigned short mode, unsign
     drawn.last = ((long)c - COMMANDS) >> 3;
     drawn.commands++;
     ADD_ENTRY(at[2])
+}
+
+/* 0601DC8C: the edge of a square around a place, so many units to each side */
+#pragma inline(sq)
+static void sq(short *s, short *ax, short *ay, short *bx, short *by)
+{
+        s[0] = *ax - *bx / 2;
+        s[1] = *ay + *by / 2;
+        s[2] = *ax + *bx / 2;
+        s[3] = *ay + *by / 2;
+        s[4] = *ax + *bx / 2;
+        s[5] = *ay - *by / 2;
+        s[6] = *ax - *bx / 2;
+        s[7] = *ay - *by / 2;
+}
+void draw_square_around(long *place, long size)
+{
+    struct { short at[8]; } s;
+    struct { Pixel a, b; } to;
+    long at[3];
+
+    if (place[2] > 0x7d000 || place[2] < 128) return;
+    project(place, &to.a);
+    if (OFF_SCREEN(to.a)) return;
+    at[0] = size;
+    at[1] = size;
+    at[2] = place[2];
+    project(at, &to.b);
+    if (OFF_SCREEN(to.b)) return;
+    sq(s.at, &to.a.x, &to.a.y, &to.b.x, &to.b.y);
+    draw_edge(&s, at[2], 0xffff);
 }

@@ -139,6 +139,10 @@
 0602EEF2 code_rider_only_italian
 0602EF40 check_hidden_codes
 0602EFF8 episode_select
+060156A2 show_names
+06015C98 run_06015C98
+0601DC8C draw_square_around
+06011B68 step_06011B68
 060151B0 play_ending
 06015312 play_hard_ending
 06011A90 pick_held_extra_xyz   ; which of X, Y, Z is held: 1, 2, 3 or 0
