@@ -93,6 +93,10 @@ shows one. You supply `PD1.xbe`. What it told first: reading the place out of a 
 are macros, with local pointers of their own; and `draw_0601D34A` has a local variable that nothing uses. What draws models differs there.
 
 ## The other versions
+- Preview for Japan (GS-9015, version 0.100, made on 6 January 1995): an earlier state of the same source, compiled for the Saturn; two rounds, no
+  names in it. Of the 1,029 pieces of code found in its main program, 809 have the same instructions as one in the American release, 39 of those at a
+  place that differs by 2 modulo 4. It is a second sample of what the compiler makes of the same C at another address. The weapons are an earlier,
+  smaller edition: `make_target_data` and `shot_normal_disp` are as in the release, `DragonShot` has 306 instructions instead of 325.
 - PC (Windows 95, 1996): optimised, no names. A program for each round, so it can tell which round a routine of the Xbox's is from:
   its R0 to R5 are ours, R6 is `round8`, R7 probably `round10`.
 - PlayStation 2 (Sega Ages 2500): the rounds' code follows ours closely, with the same field offsets, and keeps 24 names (docs/NAMES.md).
