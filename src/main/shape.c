@@ -1,15 +1,12 @@
 /* 0601CFEE: a picture is drawn upright, so big as it's far, at a place or where the matrix is; and small tasks that draw one so. */
 
 #include "drawing.h"
-
 typedef struct {
     short x, y;                         /* 00: of its first corner, from the place */
     short width, height;                /* 04 */
     unsigned short picture;             /* 08 */
 } Shape;
-
 typedef struct { short x, y; } Pixel;
-
 typedef struct {
     void *task[3];
     long unknown_0c[16];
@@ -18,12 +15,9 @@ typedef struct {
     long to[3];                         /* 68 */
     short now;                          /* 74 */
 } Puff;
-
 extern char ram_06045B24[], ram_06045B56[], ram_06045B92[];     /* Shapes, ten bytes each */
-
 #define IS_OFF(x, y) ((x) < -512 || (x) > 512 || (y) < -512 || (y) > 512)
 #define OFF_SCREEN(p) ((p).x < -512 || (p).x > 512 || (p).y < -512 || (p).y > 512)
-
 /* where the matrix is */
 #define GET_PLACE(v) { \
     Matrix *m = top_matrix; \
@@ -31,16 +25,13 @@ extern char ram_06045B24[], ram_06045B56[], ram_06045B92[];     /* Shapes, ten b
     v[1] = (*m)[10]; \
     v[2] = (*m)[11]; \
 }
-
 #define SINES ((long *)0x200000)
 #define COSINES ((long *)0x201000)
-
 #define SET_PICTURE(c, n) { \
     Picture *p = &pictures[n]; \
     c->address = p->address; \
     c->size = p->size; \
 }
-
 /* the last command is sorted by its depth */
 #define ADD_ENTRY(drawn, z) { \
     Drawn *e = drawn; \
@@ -51,7 +42,6 @@ extern char ram_06045B24[], ram_06045B56[], ram_06045B92[];     /* Shapes, ten b
     e->next++; \
     e->count++; \
 }
-
 typedef long Matrix[12];
 extern Matrix *top_matrix;
 int project(long *v, Pixel *to);
@@ -64,6 +54,53 @@ void pop_matrix(void);
 void translate_top(long *v);
 void draw_0601D114(long *place, Shape *s, unsigned short control, unsigned short mode, unsigned short colour, Shades *shades);
 void draw_0601D4E8(Shape *s, unsigned short control, unsigned short mode, unsigned short colour, Shades *shades);
+/* 0601DC8C: the edge of a square around a place, so many units to each side */
+#pragma inline(sq)
+#include "task.h"
+extern unsigned long ram_0604AF20[];
+extern char ram_06045B14[];
+extern long text_x, text_y;
+void print_060274F4(char *s, ...);
+
+static void sq(short *s, short *ax, short *ay, short *bx, short *by)
+{
+        s[0] = *ax - *bx / 2;
+        s[1] = *ay + *by / 2;
+        s[2] = *ax + *bx / 2;
+        s[3] = *ay + *by / 2;
+        s[4] = *ax + *bx / 2;
+        s[5] = *ay - *by / 2;
+        s[6] = *ax - *bx / 2;
+        s[7] = *ay - *by / 2;
+}
+
+void step_0601CF54(Task *t)
+{
+    switch (t->step) {
+    case 0:
+        ram_0604AF20[0] = 0;
+        t->step++;
+    case 1:
+        if (ram_0604AF20[0] >= 1023) {
+            text_x = 15;
+            text_y = 20;
+            print_060274F4(ram_06045B14);
+        }
+    }
+}
+
+long count_0601CFB4(long n)
+{
+    long first = ram_0604AF20[0] + 1;
+
+    ram_0604AF20[0] += n;
+    if (ram_0604AF20[0] >= 1023) {
+        text_x = 15;
+        text_y = 20;
+        print_060274F4(ram_06045B14);
+    }
+    return first;
+}
 
 void step_0601CFEE(Puff *t)
 {
@@ -378,19 +415,6 @@ void draw_0601D938(long *from, long *to, Shape *s, unsigned short control, unsig
     ADD_ENTRY(d, from[2] + to[2] >> 1)
 }
 
-/* 0601DC8C: the edge of a square around a place, so many units to each side */
-#pragma inline(sq)
-static void sq(short *s, short *ax, short *ay, short *bx, short *by)
-{
-        s[0] = *ax - *bx / 2;
-        s[1] = *ay + *by / 2;
-        s[2] = *ax + *bx / 2;
-        s[3] = *ay + *by / 2;
-        s[4] = *ax + *bx / 2;
-        s[5] = *ay - *by / 2;
-        s[6] = *ax - *bx / 2;
-        s[7] = *ay - *by / 2;
-}
 void draw_square_around(long *place, long size)
 {
     struct { short at[8]; } s;

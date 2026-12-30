@@ -9,7 +9,6 @@ typedef struct {
     void *pcm;                  /* of Sega's sound library */
     long samples;
 } Stream;
-
 typedef struct {
     short tvmd, unknown_02[6], ramctl;
     long cycle_a0, cycle_a1, cycle_b0, cycle_b1;        /* 10 */
@@ -25,7 +24,6 @@ typedef struct {
     short mix_01;               /* 108: how much shows through two planes */
     char unknown_10a[0x16];
 } Registers;
-
 /* what the sound library wants to know */
 typedef struct {
     void *work;
@@ -35,7 +33,6 @@ typedef struct {
     void *sound;
     long sound_size;
 } Creation;
-
 extern Loader ram_06081D84;
 typedef struct {
     long over;                  /* a picture is there */
@@ -77,13 +74,11 @@ void init_text(int plane);
 void stop_text(void);
 void set_plane_map(int number, long at);
 void set_display(long *options);
-
 extern Registers register_sets[2], *registers;
 extern char changed;
 extern char files;
 extern long ram_0603E7BC[], ram_0603E7D0[], ram_0603E7E4[];
 void *open_file(char *name);
-
 /* who may read the picture memory, and when: of both sets and of the chip */
 #define SET_CYCLES(a, b) { \
     register_sets[0].cycle_a0 = a; \
@@ -93,10 +88,7 @@ void *open_file(char *name);
     (&register_sets[1].cycle_a0)[2] = b; \
     *(long *)0x25f80018 = b; \
 }
-
-
 void wait_for_loader(void);
-
 /* 06004000: the whole game */
 typedef struct { void (*routine)(); long a, b, c, d; } Job;
 typedef struct { short what; char side, volume; } Sound;
@@ -104,7 +96,6 @@ typedef struct { char c[8]; long unknown_08[2]; } Order;
 typedef struct {
     long paused, hidden, pressed, can_pause, may_pause, again;
 } Pause;
-
 extern Job job;
 extern Sound sounds[32];
 extern short last_sound;
@@ -130,7 +121,6 @@ void init_sound_lists(void);
 void end_if_open(void);
 void purge_cache(unsigned long at, int n);
 void add_command(Order *o);
-
 #define TIMER_STATUS (*(volatile unsigned char *)0xfffffe11)    /* 128: the second processor waits */
 #define TAKE_SECOND() ((TIMER_STATUS & 128) == 128 ? (TIMER_STATUS = 0, 1) : 0)
 #define CALL_SECOND (*(volatile unsigned short *)0x21000000)
@@ -145,8 +135,27 @@ void add_command(Order *o);
     j->d = z; \
     CALL_SECOND = 0xffff; \
 }
-
 #pragma inline(play_sound)
+/* 06004778: a picture over another: the first shows ever more through, then the second */
+typedef struct {
+    char unknown_00[13], step, unknown_0e[6];
+    long wait;                          /* 14 */
+    short first, second;                /* 18 */
+} Mixing;
+extern long ram_0603E740[], ram_0603E784[], ram_0603E794[];
+extern char ram_060825BC[];
+void set_display_1(long *options);
+void set_display_2(long *options);
+int copy_later(void *from, void *to, int n);
+void unpack_0601DEB4(void *from, void *to);
+void unpack_small_pages(void *from, void *to);
+void set_maps(int number, long a, long b, long c, long d);
+void fade_06028050(void *to, unsigned short from, unsigned short colour, int n);
+#define SHOW(n) registers->shown |= (n), changed = 1
+#define HIDE(n) registers->shown = registers->shown & ~(n), changed = 1
+void init_display_06004AA0(void);
+#include "task.h"
+
 static void play_sound(int what)
 {
     Sound *s = &sounds[last_sound++];
@@ -260,24 +269,11 @@ void init_display(void)
     *(long *)0x25f80000 = 0x80010000;
 }
 
-/* 06004778: a picture over another: the first shows ever more through, then the second */
-typedef struct {
-    char unknown_00[13], step, unknown_0e[6];
-    long wait;                          /* 14 */
-    short first, second;                /* 18 */
-} Mixing;
-extern long ram_0603E740[], ram_0603E784[], ram_0603E794[];
-extern char ram_060825BC[];
-void set_display_1(long *options);
-void set_display_2(long *options);
-int copy_later(void *from, void *to, int n);
-void unpack_0601DEB4(void *from, void *to);
-void unpack_small_pages(void *from, void *to);
-void set_maps(int number, long a, long b, long c, long d);
-void fade_06028050(void *to, unsigned short from, unsigned short colour, int n);
+/* Routines that do nothing: likely what is left of help for finding mistakes. */
 
-#define SHOW(n) registers->shown |= (n), changed = 1
-#define HIDE(n) registers->shown = registers->shown & ~(n), changed = 1
+void nothing_06004770(void)
+{
+}
 
 void step_06004778(Mixing *t)
 {
@@ -344,7 +340,17 @@ void step_06004778(Mixing *t)
     }
 }
 
-void init_display_06004AA0(void);
+/* 06004A06: a sign of three by five letters */
+void draw_sign_06004A06(int x, int y, short n)
+{
+    unsigned short *from = (unsigned short *)(0x207218 + (short)(n * 30)), *to = (unsigned short *)0x25e06000 + (x + y * 64);
+
+    *to = *from++; to++; *to = *from++; to++; *to = *from++; to += 62;
+    *to = *from++; to++; *to = *from++; to++; *to = *from++; to += 62;
+    *to = *from++; to++; *to = *from++; to++; *to = *from++; to += 62;
+    *to = *from++; to++; *to = *from++; to++; *to = *from++; to += 62;
+    *to = *from++; to++; *to = *from++; to++; *to = *from;
+}
 
 void step_06004A8C(long *t)
 {

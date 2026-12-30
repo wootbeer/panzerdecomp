@@ -447,7 +447,7 @@
 # the compiler's own: copying a structure
 060295CC _slow_mvn
 060295F6 _quick_mvn
-# copying memory (src/main/copy.c), directions (src/main/angle.c)
+# copying memory (src/main/copy.c), directions (src/main/steer.c)
 060076F4 copy_bytes
 0600770C copy_words
 06007724 copy_longs

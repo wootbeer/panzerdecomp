@@ -9,53 +9,48 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-595 routines of `main` so far: **417 have the game's code**, 276 of them also the constants in the same places. The other places depend on the
+580 routines of `main` so far: **410 have the game's code**, 299 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
 |---|---|---|
 | `collide.c` | bodies, layers and cells, what hits what | 27 of 39 |
-| `matrix.c` | matrices and their stack | 37 of 42 |
-| `transform.c` | points and directions through a matrix | 13 of 15 |
+| `matrix.c` | points and directions through a matrix; matrices and their stack | 47 of 51 |
 | `screen.c` | the display's registers, transfers in the blanking time | 17 of 20 |
-| `sound.c` | the sound driver's side, the second processor, what can be aimed at | 16 of 30 |
-| `step.c` | counters, by kind | 9 of 9 |
+| `sound.c` | the sound driver's side, the second processor, what can be aimed at | 16 of 29 |
 | `copy.c` | copying, copies put off | 8 of 8 |
 | `task.c` | the list of tasks | 6 of 8 |
-| `ring.c` | pairs waiting in a ring | 3 of 3 |
-| `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 9 |
-| `angle.c` | the nearest of four directions | 4 of 4 |
-| `codes.c` | the hidden codes | 15 of 18 |
-| `view.c` | the scroll planes: place, size, loading, turning | 25 of 35 |
+| `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 8 |
+| `codes.c` | the hidden codes | 13 of 15 |
+| `view.c` | how the scroll planes are shown, where they stand and how large; planes in files; turning them | 29 of 41 |
 | `memory.c` | memory by the piece | 5 of 5 |
-| `main.c` | the main loop with the pause; parts of the start, the displays of the logos and the movie, the film stream | 8 of 14 |
+| `main.c` | the main loop with the pause; parts of the start, the displays of the logos and the movie, the film stream | 9 of 16 |
 | `draw.c` | drawing shapes on either processor, the light | 49 of 71 |
 | `sort.c` | what is drawn, sorted by depth | 4 of 6 |
-| `sprite.c` | sprites, moving pictures, what is on the screen | 18 of 25 |
+| `sprite.c` | sprites, moving pictures, what is on the screen; the corners of a flat thing, or of a band | 20 of 28 |
 | `line.c` | lines, plain, clear and shaded | 9 of 9 |
 | `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 16 |
 | `text.c` | text on a scroll plane | 8 of 12 |
-| `files.c` | reading files, the queue of them, and the disc's music | 3 of 5 |
-| `state.c` | what something does, and what it does next | 6 of 6 |
-| `puff.c` | small tasks: moving pictures that go by themselves | 5 of 9 |
-| `round.c` | odds and ends of a round | 10 of 17 |
+| `files.c` | reading files, the queue of them, and the disc's music | 5 of 7 |
+| `state.c` | what something does, and what it does next | 10 of 10 |
+| `puff.c` | small tasks: moving pictures that go by themselves | 6 of 9 |
+| `round.c` | odds and ends of a round | 6 of 8 |
 | `area.c` | the area of a flat shape | 0 of 3 |
 | `rider.c` | drawing the dragon and its rider, in each way of moving | 18 of 21 |
-| `burst.c` | what bursts | 6 of 9 |
-| `start.c` | the start of a program, and what is done at the end and the start of each picture | 4 of 6 |
+| `burst.c` | what bursts | 4 of 7 |
+| `start.c` | the start of the game | 1 of 2 |
 | `unpack.c` | unpacking | 3 of 3 |
-| `machine.c` | the processor's own registers | 3 of 3 |
+| `machine.c` | the processor's own registers | 2 of 2 |
 | `creature.c` | what flies along a path | 8 of 9 |
 | `random.c` | random numbers | 0 of 1 |
-| `empty.c` | routines that do nothing | 7 of 7 |
+| `empty.c` | routines that do nothing | 3 of 3 |
 | `aim.c` | aiming | 1 of 1 |
 | `shot.c` | the enemies' shots, and how they aim | 9 of 13 |
 | `reel.c` | reels of pictures | 2 of 2 |
-| `shape.c` | pictures that stand upright, as big as they are far, and lines of light | 3 of 9 |
-| `corner.c` | where the corners of a flat thing, or of a band, are on the screen | 2 of 3 |
+| `shape.c` | pictures that stand upright, as big as they are far, and lines of light | 4 of 11 |
 | `fade.c` | windows for the sprites, the shifts of the colours | 1 of 4 |
 | `script.c` | lists of orders that tasks follow | 0 of 1 |
-| `flight.c` | the dragon's matrix, how far it may go from the way, its wings; the eye and its ways; the sight, and firing | 4 of 14 |
+| `flight.c` | the dragon's matrix, the eye and its ways | 4 of 11 |
 | `settings.c` | the settings at the start, and the files that stay loaded | 1 of 1 |
 | `title.c` | the movies before the title | 1 of 2 |
 | `programs.c` | the files that a program needs | 1 of 1 |
@@ -64,9 +59,12 @@ routines before them in the file, and so does the order of a few instructions, s
 | `ending.c` | the endings: the movies, and the pictures and names after them | 4 of 6 |
 | `words.c` | the words over the movies, and before the game | 1 of 2 |
 | `options.c` | the menus of the settings and the buttons, and lists of pictures | 6 of 8 |
-| `display.c` | lists of settings for VDP2 | 3 of 5 |
-| `steer.c` | how the dragon leans and turns its nose as the pad is pushed; rolling | 0 of 4 |
+| `steer.c` | the nearest of four directions; how the dragon leans and turns its nose as the pad is pushed; rolling | 6 of 9 |
 | `passages.c` | from one part of the game to the next: the title, a round from start to end, what comes after | 7 of 14 |
+| `frame.c` | what is done at the end and the start of each picture | 2 of 3 |
+| `project.c` | a point through the matrix, and to the screen; clipping | 4 of 6 |
+| `shown.c` | a thing in its place, turned | 3 of 3 |
+| `sight.c` | how far the dragon may go from the way, its wings; the eye's place; the sight, and firing | 3 of 7 |
 
 Nearly all of the others have the right instructions and differ in the register or the place of a few; `python tools/match.py FILE` lists them.
 
@@ -79,6 +77,11 @@ anything. Their names are ours.
 Some routines are right and don't show it yet, because routines that belong between them and what they call aren't in C.
 `second_06022AC4` came right that way. `draw_0602098C`, `in_sight_turned` and `step_060081E4` give the game's code when what they call is as far away as in the game. They count as not
 matching until the file is whole.
+
+The constant pools show it as well. The compiler puts one where the way back to the oldest constant gets long, and what it counts goes on from routine
+to routine through a file. So if the first pool of a routine comes too early or too late in ours, routines before it are missing from the file, or
+don't belong there. Sorting the sources that way gave 28 routines their bytes, and 2 their code, without a word of C changed (`steer.c`, `view.c`,
+`sprite.c`, `sight.c`, `shown.c`). What isn't in C yet, or isn't right, still spoils the places after it.
 
 ### What a last difference often came from
 - `if (x) return; ... goto draw;` where a `break` would do: the jump goes straight to the end instead of to a second jump (`step_06028B1E`)

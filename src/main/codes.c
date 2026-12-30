@@ -1,8 +1,6 @@
 /* 0602EB06: the hidden codes of the title and the menu. Each plays a sound when it is entered. */
 #include "task.h"
-
 typedef struct { short what; char side, volume; } Sound;
-
 extern Sound sounds[32];        /* waiting to be played; what -1: no more */
 extern short last_sound;
 extern long invincible, round, frames_per_picture, rolling_mode, logo_a, logo_b, extra_weapons_abc, extra_weapons_xyz, dragon_only_open, rider_only;
@@ -11,13 +9,28 @@ extern short dragon_only;
 extern unsigned char language;
 typedef struct { int length; unsigned short *buttons; void (*routine)(Task *, Task *); } Code;
 extern Code hidden_codes[];
-extern long ram_06082358;       /* the buttons that are held */
 extern long ram_0608235C;       /* the buttons that were pressed just now */
 void episode_select(Task *t);
 void play_ending(Task *t);
 void play_hard_ending(Task *t);
-
 #pragma inline(play_sound)
+typedef struct {                /* a task, with this for its data */
+    char task[20];
+    long next;                  /* the place for the next one */
+    unsigned short pressed[16];
+} Watcher;
+/* 0602EFF8: which episode to begin with; left and right, or up and down, go through them */
+typedef struct { char *name; char x, y, unknown_06[2]; } Choice;
+typedef struct { void (*routine)(); long unknown_04[2]; char unknown_0c, step, unknown_0e[2]; Task *parent; long unknown_14[2]; unsigned long now; } Menu;
+typedef struct { long unknown_00[6]; long unknown_18; } Watched;
+extern Choice episode_menu[7];
+extern long text_x, text_y;
+extern unsigned short text_base;
+extern long ram_06082364;       /* the buttons that are pressed, or held so long that they repeat */
+extern char ram_0604878C[], ram_0604879C[], ram_060487A0[];
+void clear_text(void);
+int print_line(char *s);
+
 void play_sound(int what)
 {
     Sound *s = &sounds[last_sound++];
@@ -26,45 +39,6 @@ void play_sound(int what)
     s->side = 0;
     s->volume = 127;
     sounds[last_sound].what = -1;
-}
-
-/* which of the extra weapons is asked for by the button held; each language could have had its own */
-int pick_held_extra_xyz(void)
-{
-    switch (language & 15) {
-    default:
-        break;
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-        break;
-    }
-    if (ram_06082358 & 16384) return 1;
-    else if (ram_06082358 & 8192) return 2;
-    else if (ram_06082358 & 4096) return 3;
-    return 0;
-}
-
-int pick_held_extra_abc(void)
-{
-    switch (language & 15) {
-    default:
-        break;
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-        break;
-    }
-    if (ram_06082358 & 4) return 1;
-    if (ram_06082358 & 1) return 2;
-    if (ram_06082358 & 2) return 3;
-    return 0;
 }
 
 void code_episode_select(Task *t, Task *menu)
@@ -172,12 +146,6 @@ void code_rider_only_italian(void)
     }
 }
 
-typedef struct {                /* a task, with this for its data */
-    char task[20];
-    long next;                  /* the place for the next one */
-    unsigned short pressed[16];
-} Watcher;
-
 /* the task that watches for them: keeps the last 16 presses, and looks whether they end in a code */
 void check_hidden_codes(Task *t)
 {
@@ -222,18 +190,6 @@ void check_hidden_codes(Task *t)
         break;
     }
 }
-
-/* 0602EFF8: which episode to begin with; left and right, or up and down, go through them */
-typedef struct { char *name; char x, y, unknown_06[2]; } Choice;
-typedef struct { void (*routine)(); long unknown_04[2]; char unknown_0c, step, unknown_0e[2]; Task *parent; long unknown_14[2]; unsigned long now; } Menu;
-typedef struct { long unknown_00[6]; long unknown_18; } Watched;
-extern Choice episode_menu[7];
-extern long text_x, text_y;
-extern unsigned short text_base;
-extern long ram_06082364;       /* the buttons that are pressed, or held so long that they repeat */
-extern char ram_0604878C[], ram_0604879C[], ram_060487A0[];
-void clear_text(void);
-int print_line(char *s);
 
 void episode_select(Task *task)
 {

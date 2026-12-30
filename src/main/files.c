@@ -5,7 +5,6 @@ typedef struct {
     void *to;
     void *file;                         /* once it is open */
 } Request;
-
 typedef struct {
     char state;                         /* 00: 1: reading; 2: reading the queue; 3: music plays; 4: music stands still; 5: sound from a file */
     char track, still;                  /* 01: of the music that is to start; it is to stop */
@@ -14,21 +13,17 @@ typedef struct {
     long at_once;                       /* 08: sectors */
     Request queue[8];                   /* 0C */
 } Files;
-
 typedef struct {
     long type;                          /* 1: with the files' names */
     long count;
     void *entries;
 } Directory;
-
 #define FAIL() ((*(void (**)(void))0x0600026c)())
-
 extern Files files;
 extern Directory directory;
 extern char directory_entries[];
 extern long file_work[];
 extern long ram_06086D88;
-
 int GFS_Init(int open, void *work, Directory *d);
 int GFS_NameToId(char *name);
 void *GFS_Open(int id);
@@ -43,6 +38,24 @@ int GFS_NwFread(void *f, long count, void *to, long size);
 int GFS_NwExecServer(void *status);
 int GFS_NwIsComplete(void *f);
 void init_files(void);
+/* for the CD player: where on the disc, and from where to where it plays */
+typedef struct { long type; char track; unsigned char index; } Place;
+typedef struct { Place from, to; unsigned char mode; } Play;
+typedef struct { char c[8]; long unknown_08[2]; } Order;
+extern char ram_06045BB0[];             /* how often each track is played */
+int ram_06033208(Play *p);
+int ram_060332C6(Place *p);
+void add_command(Order *o);
+
+#include "machine.h"
+typedef void (*Routine)();
+/* the machine's own routines, called through its table */
+#define SYSTEM(n) (*(Routine *)(0x06000000 + (n)))
+#define TO_CD_PLAYER SYSTEM(0x26c)
+void step_files(void);
+void ram_06032E9A(unsigned char *status);
+void init_files_too(void);
+void load_file(char *name, void *to);
 
 void init_files_too(void)
 {
@@ -115,15 +128,6 @@ int queue_file(char *name, void *to)
     }
     return 0;
 }
-
-/* for the CD player: where on the disc, and from where to where it plays */
-typedef struct { long type; char track; unsigned char index; } Place;
-typedef struct { Place from, to; unsigned char mode; } Play;
-typedef struct { char c[8]; long unknown_08[2]; } Order;
-extern char ram_06045BB0[];             /* how often each track is played */
-int ram_06033208(Play *p);
-int ram_060332C6(Place *p);
-void add_command(Order *o);
 
 /* 0601E1E0: a step of all that has to do with the disc */
 void step_files(void)
@@ -217,4 +221,18 @@ void step_files(void)
         (&p)->mode = 255;
         ram_06033208(&p);
     }
+}
+
+/* 0601E4B6 */
+void end_if_open(void)
+{
+    struct { unsigned char state, rest[11]; } status;
+
+    ram_06032E9A(&status);
+    if ((&status)->state == 38) TO_CD_PLAYER();
+}
+
+void to_cd_player(void)
+{
+    TO_CD_PLAYER();
 }

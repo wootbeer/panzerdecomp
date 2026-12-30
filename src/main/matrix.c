@@ -1,11 +1,8 @@
 /* Matrices: four rows of three, the last one the place; and the stack of them. All in 16.16 fixed point. */
 typedef long Matrix[12];
-
 typedef struct { long sine[0x400], cosine[0x1000]; } SineTable;     /* a turn is 1000h */
-
 extern Matrix identity, ram_06046154;
 extern Matrix *top_matrix;
-
 long fixed_mul(long a, long b);
 void copy_matrix(Matrix *from, Matrix *to);
 void mul_matrix(Matrix *a, Matrix *b, Matrix *to);
@@ -19,11 +16,84 @@ void translate_short(short *v, Matrix *m);
 void rotate_x(short a, Matrix *m);
 void rotate_y(short a, Matrix *m);
 void rotate_z(short a, Matrix *m);
+/* 060202BC: the three angles of a matrix */
+long fixed_div(long a, long b);
+long square_root(long x);
+long dot3(long *a, long *b);
+short arccosine(long x);
+short arctangent(long y, long x);
+
+void transform_0601F224(long *v, long *to, Matrix *m)
+{
+    to[0] = fixed_mul((*m)[0], v[0]) + fixed_mul((*m)[3], v[1]) + fixed_mul((*m)[6], v[2]) + (*m)[9];
+    to[1] = fixed_mul((*m)[1], v[0]) + fixed_mul((*m)[4], v[1]) + fixed_mul((*m)[7], v[2]) + (*m)[10];
+    to[2] = fixed_mul((*m)[2], v[0]) + fixed_mul((*m)[5], v[1]) + fixed_mul((*m)[8], v[2]) + (*m)[11];
+}
+
+void transform_0601F2BC(long *v, long *to, Matrix *m)
+{
+    to[0] = fixed_mul((*m)[0], v[0]) + fixed_mul((*m)[3], v[1]) + fixed_mul((*m)[6], v[2]) + (*m)[9];
+    to[1] = fixed_mul((*m)[1], v[0]) + fixed_mul((*m)[4], v[1]) + fixed_mul((*m)[7], v[2]) + (*m)[10];
+    to[2] = fixed_mul((*m)[2], v[0]) + fixed_mul((*m)[5], v[1]) + fixed_mul((*m)[8], v[2]) + (*m)[11];
+}
+
+long transform_x(long *v, Matrix *m)
+{
+    return fixed_mul((*m)[0], v[0]) + fixed_mul((*m)[3], v[1]) + fixed_mul((*m)[6], v[2]) + (*m)[9];
+}
+
+long transform_y(long *v, Matrix *m)
+{
+    return fixed_mul((*m)[1], v[0]) + fixed_mul((*m)[4], v[1]) + fixed_mul((*m)[7], v[2]) + (*m)[10];
+}
+
+long transform_z(long *v, Matrix *m)
+{
+    return fixed_mul((*m)[2], v[0]) + fixed_mul((*m)[5], v[1]) + fixed_mul((*m)[8], v[2]) + (*m)[11];
+}
+
+int transform_near(long *v, long *to, Matrix *m)
+{
+    to[2] = fixed_mul((*m)[2], v[0]) + fixed_mul((*m)[5], v[1]) + fixed_mul((*m)[8], v[2]) + (*m)[11];
+    if ((to[2] < 128) | (to[2] > 0x7d000)) return 0;
+    to[0] = fixed_mul((*m)[0], v[0]) + fixed_mul((*m)[3], v[1]) + fixed_mul((*m)[6], v[2]) + (*m)[9];
+    to[1] = fixed_mul((*m)[1], v[0]) + fixed_mul((*m)[4], v[1]) + fixed_mul((*m)[7], v[2]) + (*m)[10];
+    return 1;
+}
+
+void transform_short(short *v, long *to, Matrix *m)
+{
+    to[0] = fixed_mul((*m)[0], v[0]) + fixed_mul((*m)[3], v[1]) + fixed_mul((*m)[6], v[2]) + (*m)[9];
+    to[1] = fixed_mul((*m)[1], v[0]) + fixed_mul((*m)[4], v[1]) + fixed_mul((*m)[7], v[2]) + (*m)[10];
+    to[2] = fixed_mul((*m)[2], v[0]) + fixed_mul((*m)[5], v[1]) + fixed_mul((*m)[8], v[2]) + (*m)[11];
+}
+
+long transform_short_x(short *v, Matrix *m)
+{
+    return fixed_mul((*m)[0], v[0]) + fixed_mul((*m)[3], v[1]) + fixed_mul((*m)[6], v[2]) + (*m)[9];
+}
+
+long transform_short_y(short *v, Matrix *m)
+{
+    return fixed_mul((*m)[1], v[0]) + fixed_mul((*m)[4], v[1]) + fixed_mul((*m)[7], v[2]) + (*m)[10];
+}
+
+long transform_short_z(short *v, Matrix *m)
+{
+    return fixed_mul((*m)[2], v[0]) + fixed_mul((*m)[5], v[1]) + fixed_mul((*m)[8], v[2]) + (*m)[11];
+}
+
+void rotate_short(short *v, short *to, Matrix *m)
+{
+    to[0] = fixed_mul((*m)[0], v[0]) + fixed_mul((*m)[3], v[1]) + fixed_mul((*m)[6], v[2]);
+    to[1] = fixed_mul((*m)[1], v[0]) + fixed_mul((*m)[4], v[1]) + fixed_mul((*m)[7], v[2]);
+    to[2] = fixed_mul((*m)[2], v[0]) + fixed_mul((*m)[5], v[1]) + fixed_mul((*m)[8], v[2]);
+}
 
 void init_matrices(Matrix *stack)
 {
     top_matrix = stack;
-    copy_matrix(&identity, top_matrix);
+    copy_matrix(&identity, *(Matrix *volatile *)&top_matrix);
 }
 
 Matrix *push_matrix(void)
@@ -372,13 +442,6 @@ void turn_06020274(long *v, short *angles, long *to)
     transform_0601F224(v, to, m);
 }
 
-/* 060202BC: the three angles of a matrix */
-long fixed_div(long a, long b);
-long square_root(long x);
-long dot3(long *a, long *b);
-short arccosine(long x);
-short arctangent(long y, long x);
-
 void find_turn(short *to, Matrix *m)
 {
     long v[3], w[3];
@@ -437,46 +500,4 @@ void invert_060204A0(Matrix *m)
     to[5] = ((*m)[6] * (*m)[1] - (*m)[7] * (*m)[0]) / by;
     to[8] = ((*m)[4] * (*m)[0] - (*m)[3] * (*m)[1]) / by;
     to[11] = 0;
-}
-
-/* 06026A0C: are the four corners all where the first processor can draw them? */
-typedef struct { short at[8]; } Corners;
-int fits_06026A0C(short *q)
-{
-    short *p;
-
-    if (*(p = q) > -512 && *p < 511 && p[1] > -512 && p[1] < 511 && p[2] > -512 && p[2] < 511 && p[3] > -512 && p[3] < 511 && p[4] > -512 && p[4] < 511 && p[5] > -512 && p[5] < 511 && p[6] > -512 && p[6] < 511 && p[7] > -512 && p[7] < 511) return 1;
-    return 0;
-}
-
-/* 06026AA8: the four corners are brought to where they can be drawn. 0: one of them isn't on the screen */
-int clip_06026AA8(short (*p)[2])
-{
-    int out = 0;
-    int i = 3;
-
-    do {
-        if (p[i][0] < -512 || p[i][0] > 511) {
-            if (p[i][0] > 176) {
-                out |= 1;
-                if (p[i][0] > 511) p[i][0] = 511;
-            }
-            if (p[i][0] < -176) {
-                out |= 1;
-                if (p[i][0] < -512) p[i][0] = -512;
-            }
-        }
-        if (p[i][1] < -512 || p[i][1] > 511) {
-            if (p[i][1] < -112) {
-                out |= 1;
-                if (p[i][1] < -512) p[i][1] = -512;
-            }
-            if (p[i][1] > 112) {
-                out |= 1;
-                if (p[i][1] > 511) p[i][1] = 511;
-            }
-        }
-    } while (--i >= 0);
-    if (out == 0) return 1;
-    return 0;
 }

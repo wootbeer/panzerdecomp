@@ -1,7 +1,6 @@
 /* 06030334, 060310E4: sprites, their moving pictures, and whether points and boxes are on the screen. */
 
 #include "drawing.h"
-
 typedef struct {
     char unknown_00[4];
     short picture;                      /* 04 */
@@ -14,22 +13,18 @@ typedef struct {
     short at[8];                        /* 1A: up to four corners */
     long place[3], second[3];           /* 2C */
 } Sprite;
-
 typedef struct {
     char unknown_00[6];
     unsigned short mode, colour;        /* 06 */
 } Look;
-
 typedef struct {                        /* a picture is made of pieces */
     short x, y, width, height;          /* its first corner, from the place */
     unsigned short picture;
 } Piece;
-
 typedef struct {
     signed char time, count, unknown_02[2];
     Piece *pieces;                      /* 04 */
 } Moment;
-
 typedef struct {
     signed char state;                  /* 00: 1: it starts again; 2: the next picture; 4: too near or far to be seen */
     signed char mirrored;               /* 01: 1 across, 2 upside down */
@@ -39,15 +34,12 @@ typedef struct {
     char unknown_0a[2];
     Moment *moments;                    /* 0C */
 } Moving;
-
 typedef long Matrix[12];
 extern long *top_matrix;
 int see_point(long *p, short *to);
 int project(long *p, short *to);
+void draw_stretched(Look *l, int picture, short *at);
 void transform_0601F2BC(long *from, long *to, long *m);
-
-typedef struct { short x, y; } Spot;
-
 /* where the matrix is */
 #define GET_PLACE(v) { \
     Matrix *m = (Matrix *)top_matrix; \
@@ -55,7 +47,6 @@ typedef struct { short x, y; } Spot;
     v[1] = (*m)[10]; \
     v[2] = (*m)[11]; \
 }
-
 /* the last command is sorted by its depth */
 #define ADD_ENTRY(drawn, z) { \
     Drawn *e = drawn; \
@@ -66,8 +57,20 @@ typedef struct { short x, y; } Spot;
     e->next++; \
     e->count++; \
 }
-
 #pragma inline(add_entry)
+/* 06031830: the corners of a square that is turned: its middle, how large it is, the angle */
+typedef struct { long sine[0x400], cosine[0x1000]; } SineTable;
+#define SINES ((SineTable *)0x200000)
+#define TURN_CORNER(n, w, h) \
+    by[0] = w; \
+    by[1] = h; \
+    to[n * 2] = fixed_mul(by[0], cosine) - fixed_mul(by[1], sine); \
+    to[n * 2 + 1] = fixed_mul(by[0], sine) + fixed_mul(by[1], cosine); \
+    to[n * 2] += at[0]; \
+    to[n * 2 + 1] += at[1];
+short arctangent(long y, long x);
+long fixed_mul(long a, long b);
+
 static void add_entry(Drawn *d, long depth)
 {
     Entry *n = d->next;
@@ -371,151 +374,6 @@ void draw_number_06030A6C(short *at, unsigned long value)
     }
 }
 
-/* between two corners */
-void draw_stretched(Look *l, int picture, short *at)
-{
-    Command *c = drawn.command++;
-    Picture *p;
-    short *q;
-
-    c->control = 0x1001;
-    c->mode = l->mode;
-    c->colour = l->colour;
-    p = &pictures[picture];
-    c->address = p->address;
-    c->size = p->size;
-    q = at;
-    c->xa = at[0];
-    c->ya = -q[1];
-    c->xc = q[2];
-    c->yc = -q[3];
-    drawn.last = ((long)c - COMMANDS) >> 3;
-    drawn.commands++;
-}
-
-/* around a middle, so wide and so high */
-void draw_scaled(Look *l, int picture, short *at)
-{
-    Command *c = drawn.command++;
-    Picture *p;
-    short *q;
-
-    c->control = 0x1a01;
-    c->mode = l->mode;
-    c->colour = l->colour;
-    p = &pictures[picture];
-    c->address = p->address;
-    c->size = p->size;
-    q = at;
-    c->xa = at[0];
-    c->ya = -q[1];
-    c->xb = q[2];
-    c->yb = q[3];
-    drawn.last = ((long)c - COMMANDS) >> 3;
-    drawn.commands++;
-}
-
-int next_picture(Moving *m)
-{
-    m->state = 0;
-    if (--m->left == 0) {
-        m->state = 2;
-        if (++m->now == m->count) {
-            m->now = 0;
-            m->state = 1;
-        }
-        m->left = m->moments[m->now].time;
-    }
-    return m->state;
-}
-
-int is_seen(long *p, short *to)
-{
-    if (see_point(p, to)) return 1;
-    return 0;
-}
-
-int is_seen_by(long *p, long *m, short *to)
-{
-    long a[3];
-
-    transform_0601F2BC(p, a, m);
-    if (see_point(a, to)) return 1;
-    return 0;
-}
-
-int is_point_seen(long *p, short *to, long *depth)
-{
-    long a[3];
-    long *m = top_matrix;
-
-    transform_0601F2BC(p, a, m);
-    if (see_point(a, to)) {
-        *depth = a[2];
-        return 1;
-    }
-    return 0;
-}
-
-/* to gets the middle and how far the box goes from there */
-int is_box_seen(long *p, long *size, short *to)
-{
-    long b[3];
-
-    b[0] = size[0];
-    b[1] = size[1];
-    b[2] = p[2];
-    if (see_point(p, to)) {
-        project(b, to + 2);
-        return 1;
-    }
-    return 0;
-}
-
-int is_box_seen_by(long *p, long *size, long *m, short *to)
-{
-    long a[3], b[3];
-
-    transform_0601F2BC(p, a, m);
-    b[0] = size[0];
-    b[1] = size[1];
-    b[2] = a[2];
-    if (see_point(a, to)) {
-        project(b, to + 2);
-        return 1;
-    }
-    return 0;
-}
-
-int is_box_at_seen(long *p, long *size, short *to, long *depth)
-{
-    long a[3], b[3];
-    long *m = top_matrix;
-
-    transform_0601F2BC(p, a, m);
-    b[0] = size[0];
-    b[1] = size[1];
-    b[2] = a[2];
-    if (see_point(a, to)) {
-        project(b, to + 2);
-        *depth = a[2];
-        return 1;
-    }
-    return 0;
-}
-
-int are_two_seen(long p[2][3], short to[2][2])
-{
-    if (see_point(&p[0][0], &to[0][0]) && see_point(&p[1][0], &to[1][0])) return 1;
-    return 0;
-}
-
-int are_four_seen(long p[4][3], short to[4][2])
-{
-    if (see_point(p[0], to[0]) && see_point(p[1], to[1]) && see_point(p[2], to[2]) && see_point(p[3], to[3])) return 1;
-    return 0;
-}
-
 /* 06030B64: the picture that it is at, upright, where the matrix is */
 int draw_moving(Moving *m)
 {
@@ -667,17 +525,232 @@ int draw_moving_at(Moving *m, long *place)
     return m->state;
 }
 
-/* 06031830: the corners of a square that is turned: its middle, how large it is, the angle */
-typedef struct { long sine[0x400], cosine[0x1000]; } SineTable;
-#define SINES ((SineTable *)0x200000)
+/* between two corners */
+void draw_stretched(Look *l, int picture, short *at)
+{
+    Command *c = drawn.command++;
+    Picture *p;
+    short *q;
 
-#define TURN_CORNER(n, w, h) \
-    by[0] = w; \
-    by[1] = h; \
-    to[n * 2] = fixed_mul(by[0], cosine) - fixed_mul(by[1], sine); \
-    to[n * 2 + 1] = fixed_mul(by[0], sine) + fixed_mul(by[1], cosine); \
-    to[n * 2] += at[0]; \
-    to[n * 2 + 1] += at[1];
+    c->control = 0x1001;
+    c->mode = l->mode;
+    c->colour = l->colour;
+    p = &pictures[picture];
+    c->address = p->address;
+    c->size = p->size;
+    q = at;
+    c->xa = at[0];
+    c->ya = -q[1];
+    c->xc = q[2];
+    c->yc = -q[3];
+    drawn.last = ((long)c - COMMANDS) >> 3;
+    drawn.commands++;
+}
+
+/* around a middle, so wide and so high */
+void draw_scaled(Look *l, int picture, short *at)
+{
+    Command *c = drawn.command++;
+    Picture *p;
+    short *q;
+
+    c->control = 0x1a01;
+    c->mode = l->mode;
+    c->colour = l->colour;
+    p = &pictures[picture];
+    c->address = p->address;
+    c->size = p->size;
+    q = at;
+    c->xa = at[0];
+    c->ya = -q[1];
+    c->xb = q[2];
+    c->yb = q[3];
+    drawn.last = ((long)c - COMMANDS) >> 3;
+    drawn.commands++;
+}
+
+int next_picture(Moving *m)
+{
+    m->state = 0;
+    if (--m->left == 0) {
+        m->state = 2;
+        if (++m->now == m->count) {
+            m->now = 0;
+            m->state = 1;
+        }
+        m->left = m->moments[m->now].time;
+    }
+    return m->state;
+}
+
+int is_seen(long *p, short *to)
+{
+    if (see_point(p, to)) return 1;
+    return 0;
+}
+
+int is_seen_by(long *p, long *m, short *to)
+{
+    long a[3];
+
+    transform_0601F2BC(p, a, m);
+    if (see_point(a, to)) return 1;
+    return 0;
+}
+
+int is_point_seen(long *p, short *to, long *depth)
+{
+    long a[3];
+    long *m = top_matrix;
+
+    transform_0601F2BC(p, a, m);
+    if (see_point(a, to)) {
+        *depth = a[2];
+        return 1;
+    }
+    return 0;
+}
+
+/* to gets the middle and how far the box goes from there */
+int is_box_seen(long *p, long *size, short *to)
+{
+    long b[3];
+
+    b[0] = size[0];
+    b[1] = size[1];
+    b[2] = p[2];
+    if (see_point(p, to)) {
+        project(b, to + 2);
+        return 1;
+    }
+    return 0;
+}
+
+int is_box_seen_by(long *p, long *size, long *m, short *to)
+{
+    long a[3], b[3];
+
+    transform_0601F2BC(p, a, m);
+    b[0] = size[0];
+    b[1] = size[1];
+    b[2] = a[2];
+    if (see_point(a, to)) {
+        project(b, to + 2);
+        return 1;
+    }
+    return 0;
+}
+
+int is_box_at_seen(long *p, long *size, short *to, long *depth)
+{
+    long a[3], b[3];
+    long *m = top_matrix;
+
+    transform_0601F2BC(p, a, m);
+    b[0] = size[0];
+    b[1] = size[1];
+    b[2] = a[2];
+    if (see_point(a, to)) {
+        project(b, to + 2);
+        *depth = a[2];
+        return 1;
+    }
+    return 0;
+}
+
+int are_two_seen(long p[2][3], short to[2][2])
+{
+    if (see_point(&p[0][0], &to[0][0]) && see_point(&p[1][0], &to[1][0])) return 1;
+    return 0;
+}
+
+int are_four_seen(long p[4][3], short to[4][2])
+{
+    if (see_point(p[0], to[0]) && see_point(p[1], to[1]) && see_point(p[2], to[2]) && see_point(p[3], to[3])) return 1;
+    return 0;
+}
+
+/* 0: one of them can't be seen */
+int see_corners(long v[4][3], Matrix *m, short to[4][2])
+{
+    long at[4][3];
+
+    transform_0601F2BC(v[0], *at, (long *)m);
+    transform_0601F2BC(v[1], at[1], (long *)m);
+    transform_0601F2BC(v[2], at[2], (long *)m);
+    transform_0601F2BC(v[3], at[3], (long *)m);
+    if (see_point(*at, to[0]) && see_point(at[1], to[1]) && see_point(at[2], to[2]) && see_point(at[3], to[3])) return 1;
+    return 0;
+}
+
+/* the same with the matrix that is in use; and how far the middle is */
+int see_corners_deep(long v[4][3], short to[4][2], long *depth)
+{
+    long at[4][3];
+    Matrix *m = (Matrix *)top_matrix;
+
+    transform_0601F2BC(v[0], at[0], (long *)m);
+    transform_0601F2BC(v[1], at[1], (long *)m);
+    transform_0601F2BC(v[2], at[2], (long *)m);
+    transform_0601F2BC(v[3], at[3], (long *)m);
+    if (see_point(at[0], to[0]) && see_point(at[1], to[1]) && see_point(at[2], to[2]) && see_point(at[3], to[3])) {
+        *depth = at[0][2] + at[1][2] + at[2][2] + at[3][2] >> 2;
+        return 1;
+    }
+    return 0;
+}
+
+/* 060315C0: a line as wide as it is, seen from the camera: its four corners, and how far its middle is. 0: an end can't be seen */
+int see_band(long line[2][3], long *width, short to[4][2], long *depth)
+{
+    long at[2][3];
+    long v[3];
+    short size[2][2];
+    short across[2], down[2];
+    Matrix *m = (Matrix *)top_matrix;
+    short a;
+    short *q;
+    struct { short x0, y0, x1, y1, x2, y2, x3, y3; } *c;
+
+    transform_0601F2BC(line[0], at[0], (long *)m);
+    transform_0601F2BC(line[1], at[1], (long *)m);
+    if (!see_point(at[0], to[0])) return 0;
+    if (!see_point(at[1], to[3])) return 0;
+    q = to[0];
+    c = (void *)q;
+    c->x1 = q[0];
+    c->y1 = q[1];
+    c->x2 = q[6];
+    c->y2 = q[7];
+    v[0] = width[0];
+    v[1] = width[1];
+    v[2] = at[0][2];
+    project(v, size[0]);
+    v[2] = at[1][2];
+    project(v, size[1]);
+    if (q[7] - q[1] == 0 && q[6] - q[0] == 0) {
+        across[0] = 0;
+        down[0] = size[0][0] / 2;
+        across[1] = 0;
+        down[1] = size[1][0] / 2;
+    } else {
+        a = arctangent(c->y3 - c->y0, c->x3 - c->x0);
+        across[0] = fixed_mul(size[0][0] / 2, SINES->sine[a & 4095]);
+        down[0] = fixed_mul(size[0][0] / 2, SINES->cosine[a & 4095]);
+        across[1] = fixed_mul(size[1][0] / 2, SINES->sine[a & 4095]);
+        down[1] = fixed_mul(size[1][0] / 2, SINES->cosine[a & 4095]);
+    }
+    c->x0 += across[0] - down[0];
+    c->y0 += -down[0] - across[0];
+    c->x1 += -across[0] - down[0];
+    c->y1 += down[0] - across[0];
+    c->x2 += down[1] - across[1];
+    c->y2 += down[1] + across[1];
+    c->x3 += across[1] + down[1];
+    c->y3 += across[1] - down[1];
+    *depth = at[0][2] + at[1][2] >> 1;
+    return 1;
+}
 
 void turn_square(short *at, short *size, short angle, short *to)
 {

@@ -1,15 +1,21 @@
-/* 0602A396: where the four scroll planes stand and how large they are drawn; planes in files; the matrix for turning a plane */
-
-#include "machine.h"
-
+/* 06029624: how the picture planes are shown, where they stand and how large they are drawn; planes in files; the matrix for turning a plane.
+   Where a register has no better name, it is that in Sega's manual of the VDP2. */
 typedef struct {
-    short unknown_00[16];
-    short shown;                /* 20: a bit for each plane */
-    short unknown_22[3];
-    short cells_01, cells_23;                           /* 28: how the planes' cells are */
-    short unknown_2c[2];
-    short names_0, names_1, names_2, names_3;           /* 30: how a cell is told */
-    short names_turning, unknown_3a;
+    char unknown_00[32];
+    short bgon;            /* 20 */
+    short mzctl;           /* 22 */
+    short sfsel;           /* 24 */
+    char unknown_26[2];
+    short chctla;          /* 28 */
+    short chctlb;          /* 2A */
+    short bmpna;           /* 2C */
+    short bmpnb;           /* 2E */
+    short pncn0;           /* 30 */
+    short pncn1;           /* 32 */
+    short pncn2;           /* 34 */
+    short pncn3;           /* 36 */
+    short pncr;            /* 38 */
+    short plsz;            /* 3A */
     short map_high;             /* 3c: the high bits of the maps' addresses, 4 bits for each plane */
     short turning_map_high;     /* 3e: the same for the two turning planes */
     short maps_0ab, maps_0cd, maps_1ab, maps_1cd, maps_2ab, maps_2cd, maps_3ab, maps_3cd;       /* 40 */
@@ -18,11 +24,34 @@ typedef struct {
     long x0, y0, zoom_x0, zoom_y0;                      /* 70 */
     long x1, y1, zoom_x1, zoom_y1;                      /* 80 */
     short x2, y2, x3, y3;                               /* 90 */
-    short unknown_98[13], table_b2, table_b4;           /* B2 */
-} View;
-
-extern View *registers;
+    short zmctl;           /* 98 */
+    short scrctl;          /* 9A */
+    char unknown_9c[20];
+    short rpmd;            /* B0 */
+    short table_b2, table_b4;
+    char unknown_b6[26];
+    short wctla;           /* D0 */
+    short wctlb;           /* D2 */
+    short wctlc;           /* D4 */
+    char unknown_d6[12];
+    short sdctl;           /* E2 */
+    short craofa;          /* E4 */
+    short craofb;          /* E6 */
+    short lnclen;          /* E8 */
+    short sfprmd;          /* EA */
+    short ccctl;           /* EC */
+    short sfccmd;          /* EE */
+    char unknown_f0[24];
+    short ccrna;           /* 108 */
+    short ccrnb;           /* 10A */
+    short ccrr;            /* 10C */
+    char unknown_10e[2];
+    short clofen;          /* 110 */
+    short clofsl;          /* 112 */
+} Registers;
+extern Registers *registers;
 extern char changed;
+#include "machine.h"
 extern char plane;              /* the one that is meant */
 typedef struct { long xx, xy, xz, yx, yy, yz, zx, zy, zz, x, y, z; } PlaneMatrix;
 extern PlaneMatrix plane_matrix;
@@ -46,6 +75,7 @@ long fixed_mul(long a, long b);
 long fixed_div(long a, long b);
 extern long *tables_06082608[];
 void init_plane_matrix(void);
+void set_rotation(void);
 void make_factors(int first, int last);
 void start_fixed_div(long a, long b);
 long end_div(void);
@@ -55,6 +85,614 @@ void add_frame_copy(int n);
 void set_double_frame_copy(int n, void *from, void *other, void *to, short count);
 void copy_words(void *from, void *to, int size);
 void unpack_0601DEB4(void *from, void *to);
+/* the four maps of a plane; how far apart they can begin depends on the size of the cells and of what tells them */
+#define MAP_AT(a) ((long)(a) - 0x25e00000)
+void init_rotation(Rotation *r);
+void init_factors(long *a, long *b, int n);
+
+/* plane 0: options, each a number and a value; 0: the end */
+void set_display(long *options)
+{
+    long kind, value;
+    Registers *r = registers;
+
+    r->bgon = r->bgon & ~1 | 1;
+    changed = 1;
+    while (kind = *options++) {
+        value = *options++;
+        switch (kind) {
+        case 1:                 /* colour 0 is shown */
+            r->bgon = r->bgon & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 2:                 /* how many colours */
+            r->chctla = r->chctla & ~0x70 | value << 4;
+            changed = 1;
+            break;
+        case 3:                 /* the bitmap's size */
+            r->chctla = r->chctla & ~0xc | value << 2;
+            changed = 1;
+            break;
+        case 4:                 /* a bitmap, no cells */
+            r->chctla = r->chctla & ~2 | value << 1;
+            changed = 1;
+            break;
+        case 5:                 /* cells of 2 by 2 */
+            r->chctla = r->chctla & ~1 | value;
+            changed = 1;
+            break;
+        case 6:                 /* one word for a cell */
+            r->pncn0 = r->pncn0 & ~0x8000 | value << 15;
+            changed = 1;
+            break;
+        case 7:                 /* more numbers, no flipping */
+            r->pncn0 = r->pncn0 & ~0x4000 | value << 14;
+            changed = 1;
+            break;
+        case 8:                 /* priority of single cells */
+            r->pncn0 = r->pncn0 & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 9:                 /* calculation of single cells */
+            r->pncn0 = r->pncn0 & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 10:                 /* palette */
+            r->pncn0 = r->pncn0 & ~0xe0 | value << 5;
+            changed = 1;
+            break;
+        case 11:                 /* higher bits of the cell numbers */
+            r->pncn0 = r->pncn0 & ~0x1f | value;
+            changed = 1;
+            break;
+        case 12:                 /* size of a page */
+            r->plsz = r->plsz & ~3 | value;
+            changed = 1;
+            break;
+        case 16:                 /* bitmap: palette */
+            r->bmpna = r->bmpna & ~7 | value;
+            changed = 1;
+            break;
+        case 14:                 /* bitmap: priority */
+            r->bmpna = r->bmpna & ~0x20 | value << 5;
+            changed = 1;
+            break;
+        case 15:                 /* bitmap: calculation */
+            r->bmpna = r->bmpna & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 17:                 /* mosaic */
+            r->mzctl = r->mzctl & ~1 | value;
+            changed = 1;
+            break;
+        case 18:                 /* may be made smaller */
+            r->zmctl = r->zmctl & ~3 | value;
+            changed = 1;
+            break;
+        case 19:                 /* lines between two of the table */
+            r->scrctl = r->scrctl & ~0x30 | value << 4;
+            changed = 1;
+            break;
+        case 20:                 /* zoom of lines */
+            r->scrctl = r->scrctl & ~8 | value << 3;
+            changed = 1;
+            break;
+        case 21:                 /* lines up and down */
+            r->scrctl = r->scrctl & ~4 | value << 2;
+            changed = 1;
+            break;
+        case 22:                 /* lines to the side */
+            r->scrctl = r->scrctl & ~2 | value << 1;
+            changed = 1;
+            break;
+        case 23:                 /* columns up and down */
+            r->scrctl = r->scrctl & ~1 | value;
+            changed = 1;
+            break;
+        case 33:                 /* windows: both or one of them */
+            r->wctla = r->wctla & ~0x80 | value << 7;
+            changed = 1;
+            break;
+        case 34:                 /* window 0 */
+            r->wctla = r->wctla & ~2 | value << 1;
+            changed = 1;
+            break;
+        case 35:                 /* window 1 */
+            r->wctla = r->wctla & ~8 | value << 3;
+            changed = 1;
+            break;
+        case 36:                 /* the sprites' window */
+            r->wctla = r->wctla & ~0x20 | value << 5;
+            changed = 1;
+            break;
+        case 37:                 /* window 0: outside */
+            r->wctla = r->wctla & ~1 | value;
+            changed = 1;
+            break;
+        case 38:                 /* window 1: outside */
+            r->wctla = r->wctla & ~4 | value << 2;
+            changed = 1;
+            break;
+        case 39:                 /* the sprites' window: outside */
+            r->wctla = r->wctla & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 40:                 /* where the colours begin */
+            r->craofa = r->craofa & ~7 | value;
+            changed = 1;
+            break;
+        case 41:                 /* which special code */
+            r->sfsel = r->sfsel & ~1 | value;
+            changed = 1;
+            break;
+        case 42:                 /* how priority is chosen */
+            r->sfprmd = r->sfprmd & ~3 | value;
+            changed = 1;
+            break;
+        case 43:                 /* the line colour */
+            r->lnclen = r->lnclen & ~1 | value;
+            changed = 1;
+            break;
+        case 44:                 /* colour calculation */
+            r->ccctl = r->ccctl & ~1 | value;
+            changed = 1;
+            break;
+        case 45:                 /* its ratio */
+            r->ccrna = r->ccrna & ~0x1f | value;
+            changed = 1;
+            break;
+        case 46:                 /* how calculation is chosen */
+            r->sfccmd = r->sfccmd & ~3 | value;
+            changed = 1;
+            break;
+        case 47:                 /* colour change */
+            r->clofen = r->clofen & ~1 | value;
+            changed = 1;
+            break;
+        case 48:                 /* which of the two */
+            r->clofsl = r->clofsl & ~1 | value;
+            changed = 1;
+            break;
+        case 49:                 /* shadow */
+            r->sdctl = r->sdctl & ~1 | value;
+            changed = 1;
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+/* plane 1 */
+void set_display_1(long *options)
+{
+    long kind, value;
+    Registers *r = registers;
+
+    r->bgon = r->bgon & ~2 | 2;
+    changed = 1;
+    while (kind = *options++) {
+        value = *options++;
+        switch (kind) {
+        case 1:
+            r->bgon = r->bgon & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 2:
+            r->chctla = r->chctla & ~0x3000 | value << 12;
+            changed = 1;
+            break;
+        case 3:
+            r->chctla = r->chctla & ~0xc00 | value << 10;
+            changed = 1;
+            break;
+        case 4:
+            r->chctla = r->chctla & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 5:
+            r->chctla = r->chctla & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 6:
+            r->pncn1 = r->pncn1 & ~0x8000 | value << 15;
+            changed = 1;
+            break;
+        case 7:
+            r->pncn1 = r->pncn1 & ~0x4000 | value << 14;
+            changed = 1;
+            break;
+        case 8:
+            r->pncn1 = r->pncn1 & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 9:
+            r->pncn1 = r->pncn1 & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 10:
+            r->pncn1 = r->pncn1 & ~0xe0 | value << 5;
+            changed = 1;
+            break;
+        case 11:
+            r->pncn1 = r->pncn1 & ~0x1f | value;
+            changed = 1;
+            break;
+        case 12:
+            r->plsz = r->plsz & ~0xc | value << 2;
+            changed = 1;
+            break;
+        case 16:
+            r->bmpna = r->bmpna & ~0x700 | value << 8;
+            changed = 1;
+            break;
+        case 14:
+            r->bmpna = r->bmpna & ~0x2000 | value << 13;
+            changed = 1;
+            break;
+        case 15:
+            r->bmpna = r->bmpna & ~0x1000 | value << 12;
+            changed = 1;
+            break;
+        case 17:
+            r->mzctl = r->mzctl & ~2 | value << 1;
+            changed = 1;
+            break;
+        case 18:
+            r->zmctl = r->zmctl & ~0x300 | value << 8;
+            changed = 1;
+            break;
+        case 19:
+            r->scrctl = r->scrctl & ~0x3000 | value << 12;
+            changed = 1;
+            break;
+        case 20:
+            r->scrctl = r->scrctl & ~0x800 | value << 11;
+            changed = 1;
+            break;
+        case 21:
+            r->scrctl = r->scrctl & ~0x400 | value << 10;
+            changed = 1;
+            break;
+        case 22:
+            r->scrctl = r->scrctl & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 23:
+            r->scrctl = r->scrctl & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 33:
+            r->wctla = r->wctla & ~0x8000 | value << 15;
+            changed = 1;
+            break;
+        case 34:
+            r->wctla = r->wctla & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 35:
+            r->wctla = r->wctla & ~0x800 | value << 11;
+            changed = 1;
+            break;
+        case 36:
+            r->wctla = r->wctla & ~0x2000 | value << 13;
+            changed = 1;
+            break;
+        case 37:
+            r->wctla = r->wctla & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 38:
+            r->wctla = r->wctla & ~0x400 | value << 10;
+            changed = 1;
+            break;
+        case 39:
+            r->wctla = r->wctla & ~0x1000 | value << 12;
+            changed = 1;
+            break;
+        case 40:
+            r->craofa = r->craofa & ~0x70 | value << 4;
+            changed = 1;
+            break;
+        case 41:
+            r->sfsel = r->sfsel & ~2 | value << 1;
+            changed = 1;
+            break;
+        case 42:
+            r->sfprmd = r->sfprmd & ~0xc | value << 2;
+            changed = 1;
+            break;
+        case 43:
+            r->lnclen = r->lnclen & ~2 | value << 1;
+            changed = 1;
+            break;
+        case 44:
+            r->ccctl = r->ccctl & ~2 | value << 1;
+            changed = 1;
+            break;
+        case 45:
+            r->ccrna = r->ccrna & ~0x1f00 | value << 8;
+            changed = 1;
+            break;
+        case 46:
+            r->sfccmd = r->sfccmd & ~0xc | value << 2;
+            changed = 1;
+            break;
+        case 47:
+            r->clofen = r->clofen & ~2 | value << 1;
+            changed = 1;
+            break;
+        case 48:
+            r->clofsl = r->clofsl & ~2 | value << 1;
+            changed = 1;
+            break;
+        case 49:
+            r->sdctl = r->sdctl & ~2 | value << 1;
+            changed = 1;
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+/* plane 2 */
+void set_display_2(long *options)
+{
+    long kind, value;
+    Registers *r = registers;
+
+    r->bgon = r->bgon & ~4 | 4;
+    changed = 1;
+    while (kind = *options++) {
+        value = *options++;
+        switch (kind) {
+        case 1:
+            r->bgon = r->bgon & ~0x400 | value << 10;
+            changed = 1;
+            break;
+        case 2:
+            r->chctlb = r->chctlb & ~2 | value << 1;
+            changed = 1;
+            break;
+        case 5:
+            r->chctlb = r->chctlb & ~1 | value;
+            changed = 1;
+            break;
+        case 6:
+            r->pncn2 = r->pncn2 & ~0x8000 | value << 15;
+            changed = 1;
+            break;
+        case 7:
+            r->pncn2 = r->pncn2 & ~0x4000 | value << 14;
+            changed = 1;
+            break;
+        case 8:
+            r->pncn2 = r->pncn2 & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 9:
+            r->pncn2 = r->pncn2 & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 10:
+            r->pncn2 = r->pncn2 & ~0xe0 | value << 5;
+            changed = 1;
+            break;
+        case 11:
+            r->pncn2 = r->pncn2 & ~0x1f | value;
+            changed = 1;
+            break;
+        case 12:
+            r->plsz = r->plsz & ~0x30 | value << 4;
+            changed = 1;
+            break;
+        case 17:
+            r->mzctl = r->mzctl & ~4 | value << 2;
+            changed = 1;
+            break;
+        case 33:
+            r->wctlb = r->wctlb & ~0x80 | value << 7;
+            changed = 1;
+            break;
+        case 34:
+            r->wctlb = r->wctlb & ~2 | value << 1;
+            changed = 1;
+            break;
+        case 35:
+            r->wctlb = r->wctlb & ~8 | value << 3;
+            changed = 1;
+            break;
+        case 36:
+            r->wctlb = r->wctlb & ~0x20 | value << 5;
+            changed = 1;
+            break;
+        case 37:
+            r->wctlb = r->wctlb & ~1 | value;
+            changed = 1;
+            break;
+        case 38:
+            r->wctlb = r->wctlb & ~4 | value << 2;
+            changed = 1;
+            break;
+        case 39:
+            r->wctlb = r->wctlb & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 40:
+            r->craofa = r->craofa & ~0x700 | value << 8;
+            changed = 1;
+            break;
+        case 41:
+            r->sfsel = r->sfsel & ~4 | value << 2;
+            changed = 1;
+            break;
+        case 42:
+            r->sfprmd = r->sfprmd & ~0x30 | value << 4;
+            changed = 1;
+            break;
+        case 43:
+            r->lnclen = r->lnclen & ~4 | value << 2;
+            changed = 1;
+            break;
+        case 44:
+            r->ccctl = r->ccctl & ~4 | value << 2;
+            changed = 1;
+            break;
+        case 45:
+            r->ccrnb = r->ccrnb & ~0x1f | value;
+            changed = 1;
+            break;
+        case 46:
+            r->sfccmd = r->sfccmd & ~0x30 | value << 4;
+            changed = 1;
+            break;
+        case 47:
+            r->clofen = r->clofen & ~4 | value << 2;
+            changed = 1;
+            break;
+        case 48:
+            r->clofsl = r->clofsl & ~4 | value << 2;
+            changed = 1;
+            break;
+        case 49:
+            r->sdctl = r->sdctl & ~4 | value << 2;
+            changed = 1;
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+/* plane 3 */
+void set_display_3(long *options)
+{
+    long kind, value;
+    Registers *r = registers;
+
+    r->bgon = r->bgon & ~8 | 8;
+    changed = 1;
+    while (kind = *options++) {
+        value = *options++;
+        switch (kind) {
+        case 1:
+            r->bgon = r->bgon & ~0x800 | value << 11;
+            changed = 1;
+            break;
+        case 2:
+            r->chctlb = r->chctlb & ~0x20 | value << 5;
+            changed = 1;
+            break;
+        case 5:
+            r->chctlb = r->chctlb & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 6:
+            r->pncn3 = r->pncn3 & ~0x8000 | value << 15;
+            changed = 1;
+            break;
+        case 7:
+            r->pncn3 = r->pncn3 & ~0x4000 | value << 14;
+            changed = 1;
+            break;
+        case 8:
+            r->pncn3 = r->pncn3 & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 9:
+            r->pncn3 = r->pncn3 & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 10:
+            r->pncn3 = r->pncn3 & ~0xe0 | value << 5;
+            changed = 1;
+            break;
+        case 11:
+            r->pncn3 = r->pncn3 & ~0x1f | value;
+            changed = 1;
+            break;
+        case 12:
+            r->plsz = r->plsz & ~0xc0 | value << 6;
+            changed = 1;
+            break;
+        case 17:
+            r->mzctl = r->mzctl & ~8 | value << 3;
+            changed = 1;
+            break;
+        case 33:
+            r->wctlb = r->wctlb & ~0x8000 | value << 15;
+            changed = 1;
+            break;
+        case 34:
+            r->wctlb = r->wctlb & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 35:
+            r->wctlb = r->wctlb & ~0x800 | value << 11;
+            changed = 1;
+            break;
+        case 36:
+            r->wctlb = r->wctlb & ~0x2000 | value << 13;
+            changed = 1;
+            break;
+        case 37:
+            r->wctlb = r->wctlb & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 38:
+            r->wctlb = r->wctlb & ~0x400 | value << 10;
+            changed = 1;
+            break;
+        case 39:
+            r->wctlb = r->wctlb & ~0x1000 | value << 12;
+            changed = 1;
+            break;
+        case 40:
+            r->craofa = r->craofa & ~0x7000 | value << 12;
+            changed = 1;
+            break;
+        case 41:
+            r->sfsel = r->sfsel & ~8 | value << 3;
+            changed = 1;
+            break;
+        case 42:
+            r->sfprmd = r->sfprmd & ~0xc0 | value << 6;
+            changed = 1;
+            break;
+        case 43:
+            r->lnclen = r->lnclen & ~8 | value << 3;
+            changed = 1;
+            break;
+        case 44:
+            r->ccctl = r->ccctl & ~8 | value << 3;
+            changed = 1;
+            break;
+        case 45:
+            r->ccrnb = r->ccrnb & ~0x1f00 | value << 8;
+            changed = 1;
+            break;
+        case 46:
+            r->sfccmd = r->sfccmd & ~0xc0 | value << 6;
+            changed = 1;
+            break;
+        case 47:
+            r->clofen = r->clofen & ~8 | value << 3;
+            changed = 1;
+            break;
+        case 48:
+            r->clofsl = r->clofsl & ~8 | value << 3;
+            changed = 1;
+            break;
+        case 49:
+            r->sdctl = r->sdctl & ~8 | value << 3;
+            changed = 1;
+            break;
+        default:
+            break;
+        }
+    }
+}
 
 void set_plane_place(long x, long y)
 {
@@ -84,25 +722,23 @@ void set_plane_zoom(long x, long y)
     }
 }
 
-/* the four maps of a plane; how far apart they can begin depends on the size of the cells and of what tells them */
-#define MAP_AT(a) ((long)(a) - 0x25e00000)
 void set_maps(int number, long a, long b, long c, long d)
 {
     short big, one, shift, high;
     long at;
 
     if (number == 0) {
-        big = registers->cells_01 & 1;
-        one = registers->names_0 & 0x8000;
+        big = registers->chctla & 1;
+        one = registers->pncn0 & 0x8000;
     } else if (number == 1) {
-        big = registers->cells_01 & 0x100;
-        one = registers->names_1 & 0x8000;
+        big = registers->chctla & 0x100;
+        one = registers->pncn1 & 0x8000;
     } else if (number == 2) {
-        big = registers->cells_23 & 1;
-        one = registers->names_2 & 0x8000;
+        big = registers->chctlb & 1;
+        one = registers->pncn2 & 0x8000;
     } else if (number == 3) {
-        big = registers->cells_23 & 16;
-        one = registers->names_3 & 0x8000;
+        big = registers->chctlb & 16;
+        one = registers->pncn3 & 0x8000;
     }
     if (one) {
         if (!big) shift = 13;
@@ -222,12 +858,251 @@ void unpack_small_pages(void **from, char *to)
     }
 }
 
+/* 0602A9AC: the plane that turns */
+void set_display_4(long *options)
+{
+    long kind, value;
+    Registers *r = registers;
+
+    r->bgon = r->bgon & ~0x10 | 0x10;
+    changed = 1;
+    while (kind = *options++) {
+        value = *options++;
+        switch (kind) {
+        case 1:                 /* colour 0 is shown */
+            r->bgon = r->bgon & ~0x1000 | value << 12;
+            changed = 1;
+            break;
+        case 2:                 /* how many colours */
+            r->chctlb = r->chctlb & ~0x7000 | value << 12;
+            changed = 1;
+            break;
+        case 3:                 /* the bitmap's size */
+            r->chctlb = r->chctlb & ~0x400 | value << 10;
+            changed = 1;
+            break;
+        case 4:                 /* a bitmap, no cells */
+            r->chctlb = r->chctlb & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 5:                 /* cells of 2 by 2 */
+            r->chctlb = r->chctlb & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 6:                 /* one word for a cell */
+            r->pncr = r->pncr & ~0x8000 | value << 15;
+            changed = 1;
+            break;
+        case 7:
+            r->pncr = r->pncr & ~0x4000 | value << 14;
+            changed = 1;
+            break;
+        case 8:
+            r->pncr = r->pncr & ~0x200 | value << 9;
+            changed = 1;
+            break;
+        case 9:
+            r->pncr = r->pncr & ~0x100 | value << 8;
+            changed = 1;
+            break;
+        case 10:
+            r->pncr = r->pncr & ~0xe0 | value << 5;
+            changed = 1;
+            break;
+        case 11:
+            r->pncr = r->pncr & ~0x1f | value;
+            changed = 1;
+            break;
+        case 12:                /* the planes' size */
+            r->plsz = r->plsz & ~0x300 | value << 8;
+            changed = 1;
+            break;
+        case 13:                /* what is beyond them */
+            r->plsz = r->plsz & ~0xc00 | value << 10;
+            changed = 1;
+            break;
+        case 16:
+            r->bmpnb = r->bmpnb & ~0x7 | value;
+            changed = 1;
+            break;
+        case 14:
+            r->bmpnb = r->bmpnb & ~0x20 | value << 5;
+            changed = 1;
+            break;
+        case 15:
+            r->bmpnb = r->bmpnb & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 17:                /* mosaic */
+            r->mzctl = r->mzctl & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 27:                /* which of the two tables turns it */
+            r->rpmd = r->rpmd & ~0x3 | value;
+            changed = 1;
+            break;
+        case 33:                /* windows */
+            r->wctlc = r->wctlc & ~0x80 | value << 7;
+            changed = 1;
+            break;
+        case 34:
+            r->wctlc = r->wctlc & ~0x2 | value << 1;
+            changed = 1;
+            break;
+        case 35:
+            r->wctlc = r->wctlc & ~0x8 | value << 3;
+            changed = 1;
+            break;
+        case 36:
+            r->wctlc = r->wctlc & ~0x20 | value << 5;
+            changed = 1;
+            break;
+        case 37:
+            r->wctlc = r->wctlc & ~0x1 | value;
+            changed = 1;
+            break;
+        case 38:
+            r->wctlc = r->wctlc & ~0x4 | value << 2;
+            changed = 1;
+            break;
+        case 39:
+            r->wctlc = r->wctlc & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 40:                /* where its colours begin */
+            r->craofb = r->craofb & ~0x7 | value;
+            changed = 1;
+            break;
+        case 41:
+            r->sfsel = r->sfsel & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 42:
+            r->sfprmd = r->sfprmd & ~0x300 | value << 8;
+            changed = 1;
+            break;
+        case 43:
+            r->lnclen = r->lnclen & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 44:                /* how it is mixed */
+            r->ccctl = r->ccctl & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 45:
+            r->ccrr = value;
+            changed = 1;
+            break;
+        case 46:
+            r->sfccmd = r->sfccmd & ~0x300 | value << 8;
+            changed = 1;
+            break;
+        case 47:                /* the shift of the colours */
+            r->clofen = r->clofen & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 48:
+            r->clofsl = r->clofsl & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        case 49:                /* shadows */
+            r->sdctl = r->sdctl & ~0x10 | value << 4;
+            changed = 1;
+            break;
+        default:
+            break;
+        }
+    }
+}
+
 void show_turning_plane(void)
 {
-    View *r = registers;
+    Registers *r = registers;
 
-    r->shown = r->shown & ~32 | 32;
+    r->bgon = r->bgon & ~32 | 32;
     changed = 1;
+}
+
+/* 0602AD3C: how the display reads the first table of a turned plane; by number and value */
+void set_turning_options(long *options)
+{
+    Registers *r = registers;
+    long code, v;
+
+    while ((code = *options++) != 0) {
+        v = *options++;
+        switch (code) {
+        case 31:
+            r->table_b4 = r->table_b4 & ~0x1 | v;
+            changed = 1;
+            break;
+        case 29:
+            r->table_b4 = r->table_b4 & ~0xc | v << 2;
+            changed = 1;
+            break;
+        case 28:
+            r->table_b4 = r->table_b4 & ~0x10 | v << 4;
+            changed = 1;
+            break;
+        case 30:
+            r->table_b4 = r->table_b4 & ~0x2 | v << 1;
+            changed = 1;
+            break;
+        case 24:
+            r->table_b2 = r->table_b2 & ~0x1 | v;
+            changed = 1;
+            break;
+        case 25:
+            r->table_b2 = r->table_b2 & ~0x2 | v << 1;
+            changed = 1;
+            break;
+        case 26:
+            r->table_b2 = r->table_b2 & ~0x4 | v << 2;
+            changed = 1;
+            break;
+        }
+    }
+}
+
+/* and the second */
+void set_second_turning_options(long *options)
+{
+    Registers *r = registers;
+    long code, v;
+
+    while ((code = *options++) != 0) {
+        v = *options++;
+        switch (code) {
+        case 31:
+            r->table_b4 = r->table_b4 & ~0x100 | v << 8;
+            changed = 1;
+            break;
+        case 29:
+            r->table_b4 = r->table_b4 & ~0xc00 | v << 10;
+            changed = 1;
+            break;
+        case 28:
+            r->table_b4 = r->table_b4 & ~0x1000 | v << 12;
+            changed = 1;
+            break;
+        case 30:
+            r->table_b4 = r->table_b4 & ~0x200 | v << 9;
+            changed = 1;
+            break;
+        case 24:
+            r->table_b2 = r->table_b2 & ~0x100 | v << 8;
+            changed = 1;
+            break;
+        case 25:
+            r->table_b2 = r->table_b2 & ~0x200 | v << 9;
+            changed = 1;
+            break;
+        case 26:
+            r->table_b2 = r->table_b2 & ~0x400 | v << 10;
+            changed = 1;
+            break;
+        }
+    }
 }
 
 void init_plane_matrix(void)
@@ -355,6 +1230,36 @@ void set_plane_angles_0602B0B0(short a, short b)
     t->turns_z = 1;
 }
 
+/* 0602B158: turned about the middle */
+void turn_rotation(short a)
+{
+    Turning *t = &turning;
+    short i = t->which * 2 + which;
+    Rotation *r = &ram_060829A4[i];
+    long c, s;
+    int n;
+
+    n = a & 4095;
+    c = SINES->cosines[n];
+    s = SINES->sines[n];
+    r->xst = -(c * r->px) + s * r->py + (r->px << 16);
+    r->yst = -(s * r->px) - c * r->py + (r->py << 16);
+    r->dxst = -s;
+    r->dyst = c;
+    r->dx = c;
+    r->dy = s;
+    if (t->turns_x) {
+        r->table = r->xst + ram_06076E28 + 0x230000;
+        r->table_down = -s;
+        r->table_across = c;
+    } else {
+        r->table = r->yst + ram_06076E28 + 0x640000;
+        r->table_down = c;
+        r->table_across = s;
+    }
+    t->turns_z = 2;
+}
+
 void move_plane(long x, long y)
 {
     PlaneMatrix *m = &plane_matrix;
@@ -413,21 +1318,6 @@ void start_turning(int how)
     else if (turning.which == 1) ram_06076E28 = ram_06076E24 << 16;
 }
 
-void set_rotation(void)
-{
-    Rotation *r = &ram_060829A4[(short)(turning.which * 2 + which)];
-    PlaneMatrix *m = &plane_matrix;
-
-    r->xx = m->xx;
-    r->xy = m->xy;
-    r->xz = m->xz;
-    r->yx = m->yx;
-    r->yy = m->yy;
-    r->yz = m->yz;
-    r->x = m->x;
-    r->y = m->y;
-}
-
 /* 0602B388: what the display turns a plane by, for this picture */
 void update_rotation(void)
 {
@@ -475,13 +1365,27 @@ void update_rotation(void)
     else if (t->which == 1) add_frame_copy(5);
 }
 
-void init_rotation(Rotation *r);
+void set_rotation(void)
+{
+    Rotation *r = &ram_060829A4[(short)(turning.which * 2 + which)];
+    PlaneMatrix *m = &plane_matrix;
+
+    r->xx = m->xx;
+    r->xy = m->xy;
+    r->xz = m->xz;
+    r->yx = m->yx;
+    r->yy = m->yy;
+    r->yz = m->yz;
+    r->x = m->x;
+    r->y = m->y;
+}
+
 /* 0602B4E8: which maps a turning plane is made of: sixteen, four across */
 void set_turning_maps(int number, long *maps)
 {
-    View *r = registers;
-    short big = r->cells_23 & 0x100;
-    short one = r->names_turning & 0x8000;
+    Registers *r = registers;
+    short big = r->chctlb & 0x100;
+    short one = r->pncr & 0x8000;
     short shift, high;
 
     if (one) {
@@ -538,118 +1442,6 @@ void init_rotations(int n, char *to)
     }
 }
 
-/* 0602AD3C: how the display reads the first table of a turned plane; by number and value */
-void set_turning_options(long *options)
-{
-    View *r = registers;
-    long code, v;
-
-    while ((code = *options++) != 0) {
-        v = *options++;
-        switch (code) {
-        case 31:
-            r->table_b4 = r->table_b4 & ~0x1 | v;
-            changed = 1;
-            break;
-        case 29:
-            r->table_b4 = r->table_b4 & ~0xc | v << 2;
-            changed = 1;
-            break;
-        case 28:
-            r->table_b4 = r->table_b4 & ~0x10 | v << 4;
-            changed = 1;
-            break;
-        case 30:
-            r->table_b4 = r->table_b4 & ~0x2 | v << 1;
-            changed = 1;
-            break;
-        case 24:
-            r->table_b2 = r->table_b2 & ~0x1 | v;
-            changed = 1;
-            break;
-        case 25:
-            r->table_b2 = r->table_b2 & ~0x2 | v << 1;
-            changed = 1;
-            break;
-        case 26:
-            r->table_b2 = r->table_b2 & ~0x4 | v << 2;
-            changed = 1;
-            break;
-        }
-    }
-}
-
-/* and the second */
-void set_second_turning_options(long *options)
-{
-    View *r = registers;
-    long code, v;
-
-    while ((code = *options++) != 0) {
-        v = *options++;
-        switch (code) {
-        case 31:
-            r->table_b4 = r->table_b4 & ~0x100 | v << 8;
-            changed = 1;
-            break;
-        case 29:
-            r->table_b4 = r->table_b4 & ~0xc00 | v << 10;
-            changed = 1;
-            break;
-        case 28:
-            r->table_b4 = r->table_b4 & ~0x1000 | v << 12;
-            changed = 1;
-            break;
-        case 30:
-            r->table_b4 = r->table_b4 & ~0x200 | v << 9;
-            changed = 1;
-            break;
-        case 24:
-            r->table_b2 = r->table_b2 & ~0x100 | v << 8;
-            changed = 1;
-            break;
-        case 25:
-            r->table_b2 = r->table_b2 & ~0x200 | v << 9;
-            changed = 1;
-            break;
-        case 26:
-            r->table_b2 = r->table_b2 & ~0x400 | v << 10;
-            changed = 1;
-            break;
-        }
-    }
-}
-
-/* 0602B158: turned about the middle */
-void turn_rotation(short a)
-{
-    Turning *t = &turning;
-    short i = t->which * 2 + which;
-    Rotation *r = &ram_060829A4[i];
-    long c, s;
-    int n;
-
-    n = a & 4095;
-    c = SINES->cosines[n];
-    s = SINES->sines[n];
-    r->xst = -(c * r->px) + s * r->py + (r->px << 16);
-    r->yst = -(s * r->px) - c * r->py + (r->py << 16);
-    r->dxst = -s;
-    r->dyst = c;
-    r->dx = c;
-    r->dy = s;
-    if (t->turns_x) {
-        r->table = r->xst + ram_06076E28 + 0x230000;
-        r->table_down = -s;
-        r->table_across = c;
-    } else {
-        r->table = r->yst + ram_06076E28 + 0x640000;
-        r->table_down = c;
-        r->table_across = s;
-    }
-    t->turns_z = 2;
-}
-
 void init_rotation(Rotation *r)
 {
     set_gbr(r);
@@ -683,7 +1475,6 @@ void init_rotation(Rotation *r)
     gbr_write_long(108, 65536);
 }
 
-void init_factors(long *a, long *b, int n);
 void set_factors(int n, long *a, long *b, void *to, int count)
 {
     set_double_frame_copy(n, a, b, to, count);
@@ -778,4 +1569,26 @@ void look_at_plane(long *at, short *angles)
     m->x = (at[0] << 8) - m->xx * s->x - m->xy * s->y - m->xz * s->z - (r->px << 16);
     m->y = (at[2] << 8) - m->yx * s->x - m->yy * s->y - m->yz * s->z - (r->py << 16);
     m->z = (at[1] << 8) - m->zx * s->x - m->zy * s->y - m->zz * s->z - (r->pz << 16);
+}
+
+/* the top byte of each: what shows how it went, up to 424 */
+int copy_0602BC9C(short *from)
+{
+    int n = 424, rest;
+    long *to = ram_06084B68[turning.which * 2 + which];
+
+    while (*to < 0) {
+        *to &= 0x80ffffff;
+        to++;
+        if (--n == 0) return 323;
+    }
+    rest = 323 - n;
+    if (from) {
+        while (n--) {
+            *to = (*from & 127) << 24 | *to & 0x80ffffff;
+            to++;
+            from++;
+        }
+    }
+    return rest;
 }

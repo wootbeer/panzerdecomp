@@ -1,12 +1,14 @@
-/* 0600BB8A: the dragon leans into a roll to one side or the other, while its nose and its neck go where they are wanted */
+/* 0600BA0C, 0600BA82: the nearest of four directions; the dragon leans into a roll to one side or the other, while its nose and its neck go where they are wanted */
 #include "task.h"
 
 typedef struct {
-    char unknown_00[14];
+    char unknown_00[10];
+    short unknown_0a, unknown_0c;       /* 0A */
     short up, across;                   /* 0E: how far the pad is pushed */
     char unknown_12[12];
     short held;                         /* 1E: 1, 2: up and down; 4, 8: to the sides */
-    char unknown_20[84];
+    char unknown_20[72];
+    short shown[3], colour[3];          /* 68 */
     short turn[3];                      /* 74 */
     short wanted[3];                    /* 7A */
 } Steering;
@@ -28,6 +30,55 @@ typedef struct {
         if (DIFFERENCE(s->wanted[i] - step, s->turn[i]) <= 0) s->turn[i] = s->wanted[i]; \
         else s->turn[i] += step; \
     }
+
+void set_colours_0600BA0C(Steered *t)
+{
+    Steering *b = &t->s;
+
+    b->colour[1] = b->unknown_0c * 512 / 1020;
+    b->colour[0] = b->unknown_0a * 341 / 1020;
+    b->colour[2] = b->colour[1] / 2;
+    b->shown[0] = b->colour[0];
+    b->shown[1] = b->colour[1];
+    b->shown[2] = b->colour[2];
+}
+
+/* the nearest of four directions, and each turned: 1000h is the full circle */
+short direction(short a)
+{
+    a = (a - 0x200) & 0xfff;
+    if (a < 0x400) return 0;
+    if (a < 0x800) return 0x400;
+    if (a < 0xc00) return 0x800;
+    return 0xc00;
+}
+
+short direction_right(short a)
+{
+    a = (a + 0x200) & 0xfff;
+    if (a < 0x400) return 0x400;
+    if (a < 0x800) return 0x800;
+    if (a < 0xc00) return 0xc00;
+    return 0;
+}
+
+short direction_left(short a)
+{
+    a = (a - 0x200) & 0xfff;
+    if (a < 0x400) return 0xc00;
+    if (a < 0x800) return 0;
+    else if (a < 0xc00) return 0x400;
+    return 0x800;
+}
+
+short direction_behind(short a)
+{
+    a = (a + 0x200) & 0xfff;
+    if (a < 0x400) return 0x800;
+    if (a < 0x800) return 0xc00;
+    else if (a < 0xc00) return 0;
+    return 0x400;
+}
 
 /* with the pad pushed far, where it is wanted moves as well */
 void steer_far(Steered *t)

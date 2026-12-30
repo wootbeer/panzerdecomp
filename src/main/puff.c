@@ -1,10 +1,8 @@
 /* 06011CD0, 06015AC8, 0601CF54: small tasks: moving pictures that go by themselves. */
 #include "task.h"
-
 typedef struct {
     signed char time, unknown_01[7];
 } Moment;
-
 typedef struct {
     signed char state, unknown_01, count, left, now, unknown_05;
     unsigned short mode, colour;        /* 06 */
@@ -12,7 +10,6 @@ typedef struct {
     Moment *moments;                    /* 0C */
     long unknown_10;
 } Moving;
-
 typedef struct {
     Task *task[3];
     char unknown_0c, step, unknown_0e[2];
@@ -25,19 +22,10 @@ typedef struct {
     short count, unknown_72;            /* 70 */
     short now;                          /* 74 */
 } Puff;
-
-typedef struct { short x0, y0, x1, y1, x2, y2, x3, y3; } Corners;
 extern Moment ram_060401F8[], ram_060403D8[][8];
-extern unsigned long ram_0604AF20[];
-extern char ram_06045B14[];
-typedef struct { char c[10]; } Ten;
-extern Ten ram_06045B24[], ram_06045B56[], ram_06045B92[];
-extern long text_x, text_y;
-
 #define BYTES(t) ((char *)(t))
 #define SHORT(t, n) (*(short *)(BYTES(t) + (n)))
 #define LONG(t, n) (*(long *)(BYTES(t) + (n)))
-
 Task *add_task(Task *parent, TaskRoutine routine);
 int next_picture(Moving *m);
 void draw_moving_at(Moving *m, long *at);
@@ -47,14 +35,7 @@ void run_06015C98();
 void step_06011CD0(Task *t);
 void push_matrix(void);
 void pop_matrix(void);
-void copy_matrix(long *from, long *to);
-void translate(long *v, long *m);
-void mul_top(long *m);
 void translate_top(long *v);
-void draw_0601D4E8(Ten *a, long b, long c, long d, long e);
-void draw_0601D114(long *at, Ten *a, long b, long c, long d, long e);
-void print_060274F4(char *s, ...);
-
 typedef struct { long x, y, z; } Place;
 extern Moment ram_0603F8E4[];
 extern char ram_0603F924[];             /* Places: 18 times ten */
@@ -72,12 +53,85 @@ typedef struct {
 } Along;
 extern long ram_0607FBF0[];
 void transform_0601F224(long *v, long *to, long *m);
+/* 06015C98: goes through a list of routines, each called for so many pictures, or until it changes the place itself */
+typedef struct {
+    short flags;                        /* 1: several routines; 2: the list goes on at another place */
+    short count;                        /* 0: at once; -1: for ever; or where it goes on */
+    void (**routine)();
+} Part;
+typedef struct {
+    short unknown_00, now, kind;
+    short unknown_06;
+    Part *parts;                        /* 08 */
+    long *at;                           /* 0C */
+    long unknown_10;
+} Script;
+typedef struct {
+    short flags, kind, all, pictures, now, unknown_0a;
+    Part *parts;                        /* 0C */
+} Run;
+typedef struct {
+    void (*routine)(Task *t);
+    long unknown_04[2];
+    char unknown_0c, step, unknown_0e[2];
+    Task *parent;
+    Script *script;                     /* 14 */
+    Run run;                            /* 18 */
+    char unknown_28[6];
+    short turn_x, turn_y, turn_z;       /* 2E */
+    long at[3];                         /* 34 */
+    long unknown_40[12];
+    long unknown_70;                    /* 70 */
+    long unknown_74[48];
+    long unknown_134;                   /* 134 */
+} Runner;
+extern unsigned char language;
+extern long ram_06082358;       /* the buttons that are held */
 
 void add_060119F8(Task *parent, short n)
 {
     Task *t = add_task(parent, ram_06011A12);
 
     SHORT(t, 20) = n;
+}
+
+/* which of the extra weapons is asked for by the button held; each language could have had its own */
+int pick_held_extra_xyz(void)
+{
+    switch (language & 15) {
+    default:
+        break;
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        break;
+    }
+    if (ram_06082358 & 16384) return 1;
+    else if (ram_06082358 & 8192) return 2;
+    else if (ram_06082358 & 4096) return 3;
+    return 0;
+}
+
+int pick_held_extra_abc(void)
+{
+    switch (language & 15) {
+    default:
+        break;
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        break;
+    }
+    if (ram_06082358 & 4) return 1;
+    if (ram_06082358 & 1) return 2;
+    if (ram_06082358 & 2) return 3;
+    return 0;
 }
 
 void add_06011B4C(Task *parent, int n)
@@ -169,42 +223,6 @@ Task *add_06015C7C(Task *parent, long n)
     return t;
 }
 
-/* 06015C98: goes through a list of routines, each called for so many pictures, or until it changes the place itself */
-typedef struct {
-    short flags;                        /* 1: several routines; 2: the list goes on at another place */
-    short count;                        /* 0: at once; -1: for ever; or where it goes on */
-    void (**routine)();
-} Part;
-
-typedef struct {
-    short unknown_00, now, kind;
-    short unknown_06;
-    Part *parts;                        /* 08 */
-    long *at;                           /* 0C */
-    long unknown_10;
-} Script;
-
-typedef struct {
-    short flags, kind, all, pictures, now, unknown_0a;
-    Part *parts;                        /* 0C */
-} Run;
-
-typedef struct {
-    void (*routine)(Task *t);
-    long unknown_04[2];
-    char unknown_0c, step, unknown_0e[2];
-    Task *parent;
-    Script *script;                     /* 14 */
-    Run run;                            /* 18 */
-    char unknown_28[6];
-    short turn_x, turn_y, turn_z;       /* 2E */
-    long at[3];                         /* 34 */
-    long unknown_40[12];
-    long unknown_70;                    /* 70 */
-    long unknown_74[48];
-    long unknown_134;                   /* 134 */
-} Runner;
-
 void run_06015C98(Runner *t)
 {
     Run *r = &t->run;
@@ -263,32 +281,3 @@ again:
         }
     }
 }
-
-void step_0601CF54(Task *t)
-{
-    switch (t->step) {
-    case 0:
-        ram_0604AF20[0] = 0;
-        t->step++;
-    case 1:
-        if (ram_0604AF20[0] >= 1023) {
-            text_x = 15;
-            text_y = 20;
-            print_060274F4(ram_06045B14);
-        }
-    }
-}
-
-long count_0601CFB4(long n)
-{
-    long first = ram_0604AF20[0] + 1;
-
-    ram_0604AF20[0] += n;
-    if (ram_0604AF20[0] >= 1023) {
-        text_x = 15;
-        text_y = 20;
-        print_060274F4(ram_06045B14);
-    }
-    return first;
-}
-
