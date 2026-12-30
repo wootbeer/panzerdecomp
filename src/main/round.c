@@ -106,10 +106,8 @@ extern Sets register_sets;
 extern char ram_060825E0[], ram_06082600;
 extern long ram_06082358;
 extern struct { long unknown_00[6], a, b; } ram_06081FD8;
-extern char ram_060450A4[];
 void fade_06028050(void *to, long colour, int from, int n);
 Task *add_task(Task *parent, TaskRoutine routine);
-void ram_06013EFC(Task *t, void *a, void *b);
 void ram_06015E10(Task *t);
 void ram_0601AB6A(Task *t);
 void ram_0601AF9C(Task *t);
@@ -182,29 +180,6 @@ void limit_06011330(Task *task)
     t->value = LOWER(t->value, t->limits->highest);
 }
 
-void set_colours_06013FD8(Coloured *t)
-{
-    int i;
-
-    for (i = 0; i < 15; i++) t->colours[i] = 0xc210;
-}
-
-void set_0601400E(Seen *t)
-{
-    *(long *)((char *)t + 84) = 0;
-    *(long *)((char *)t + 88) = 0;
-    *(long *)((char *)t + 92) = 768;
-    *(long *)((char *)t + 96) = 0;
-    *(long *)((char *)t + 100) = 0;
-    *(long *)((char *)t + 104) = 768;
-    *(long *)((char *)t + 108) = 0;
-    *(long *)((char *)t + 112) = 0;
-    *(long *)((char *)t + 116) = 768;
-    *(long *)((char *)t + 120) = 0;
-    *(long *)((char *)t + 124) = 0;
-    *(long *)((char *)t + 128) = 1280;
-}
-
 int is_reached_0601B328(void *a, int n)
 {
     if (ram_0607CF48 >= n) return 1;
@@ -214,8 +189,8 @@ int is_reached_0601B328(void *a, int n)
 /* the top byte of each: what shows how it went, up to 424 */
 int copy_0602BC9C(short *from)
 {
-    long *to = ram_06084B68[which + turning * 2];
     int n = 424, rest;
+    long *to = ram_06084B68[which + turning * 2];
 
     while (*to < 0) {
         *to &= 0x80ffffff;
@@ -313,13 +288,6 @@ void choose_060122BC(Choice *c)
     if (c->flags & 2 ? 1 : 0) c->now = c->usual;
 }
 
-void draw_06014250(Task *t)
-{
-    char *p = t->data + 8;
-
-    ram_06013EFC(t, ram_060450A4, p + 130);
-}
-
 void end_06015DE0(Task *t)
 {
     t->routine = 0;
@@ -372,11 +340,8 @@ void warn_06010E28(Task *t)
 {
     Turned *b = (Turned *)((char *)t + 28);
 
-    int time;
-
     if (b->unknown_86 == 0) {
-        time = b->time;
-        if (time == 20 || time == 21) play_sound(5);
+        if (b->time == 20 || b->time == 21) play_sound(5);
     }
 }
 
@@ -405,6 +370,7 @@ int set_06011412(short how, void *a, long b, char *from)
     case 0:
     case 1:
     case 2:
+    case 3:
         break;
     case 4:
         s->a = a;
@@ -413,8 +379,6 @@ int set_06011412(short how, void *a, long b, char *from)
     case 5:
         s->second = a;
         if (from) s->first = *(Twelve *)from;
-        break;
-    case 3:
         break;
     default:
         return 0;

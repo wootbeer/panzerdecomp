@@ -63,8 +63,8 @@ Entry *join_buckets(Bucket *b)
     while (n--) {
         b--;
         if (b->last == (Entry *)b) continue;
-        first = b->first;
         before = b;
+        first = b->first;
         break;
     }
     while (n--) {

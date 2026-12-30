@@ -1631,7 +1631,7 @@ int in_sight(Seen *points, Face *f, Extra *x)
     x->mode = 0x1000;
     x->control = x->unknown_04 = 0;
     if (flags[0] & flags[1] & flags[2] & flags[3] & 1) return 0;
-    x->mode |= 0x800;
+    else x->mode |= 0x800;
     return 1;
 }
 

@@ -90,11 +90,7 @@ void code_rolling_mode(void)
 void code_unlock_extras(void)
 {
     play_sound(3);
-    logo_b = 1;
-    logo_a = 1;
-    extra_weapons_abc = 1;
-    extra_weapons_xyz = 1;
-    dragon_only_open = 1;
+    dragon_only_open = extra_weapons_xyz = extra_weapons_abc = logo_a = logo_b = 1;
 }
 
 void code_dragon_only(void)
@@ -203,8 +199,8 @@ int pick_held_extra_xyz(void)
         break;
     }
     if (ram_06082358 & 16384) return 1;
-    if (ram_06082358 & 8192) return 2;
-    if (ram_06082358 & 4096) return 3;
+    else if (ram_06082358 & 8192) return 2;
+    else if (ram_06082358 & 4096) return 3;
     return 0;
 }
 

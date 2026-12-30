@@ -57,7 +57,11 @@ void init_all(void)
     init_input();
     ram_0602F3AC();
     init_game_settings();
-    ram_06082940.a = 0;
-    ram_06082940.b = 0;
-    ram_06082940.c = 0;
+    {
+        long *p = (long *)&ram_06082940;
+
+        p[0] = 0;
+        p[1] = 0;
+        p[2] = 0;
+    }
 }

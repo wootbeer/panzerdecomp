@@ -116,9 +116,10 @@ short arccosine(long x)
 
 long square_root(long x)
 {
-    long rest = 0, twice = 0, root = 0;
+    long rest, twice, root;
     int i;
 
+    twice = root = rest = 0;
     i = 30;
     do {
         rest <<= 2;

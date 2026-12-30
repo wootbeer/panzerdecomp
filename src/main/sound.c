@@ -75,11 +75,11 @@ void start_second_processor(void)
     c = *(volatile char *)0xfffffe11;
     *(volatile char *)0xfffffe11 = 0;
     while (*(volatile Byte *)0x20100063 & 1) ;
-    *(volatile Byte *)0x20100063 = 1;
+    *(Byte *)0x20100063 = 1;
     *(volatile char *)0x2010001f = 3;
     (*(void (**)(int, void (*)(void)))0x06000310)(0x94, ram_0602F308);
     while (*(volatile Byte *)0x20100063 & 1) ;
-    *(volatile Byte *)0x20100063 = 1;
+    *(Byte *)0x20100063 = 1;
     *(volatile char *)0x2010001f = 2;
 }
 

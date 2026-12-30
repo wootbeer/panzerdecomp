@@ -173,23 +173,3 @@ long count_0601CFB4(long n)
     return first;
 }
 
-void step_0601CFEE(Puff *t)
-{
-    push_matrix();
-    translate_top(t->u.at);
-    draw_0601D4E8(&ram_06045B24[(char)t->now], 4096, 128, 1552, 0);
-    pop_matrix();
-    if (++t->now >= 5U) t->task[0] = 0;
-}
-
-void step_0601D070(Puff *t)
-{
-    draw_0601D114(t->to, &ram_06045B56[(char)t->now], 4096, 128, 1568, 0);
-    if (++t->now >= 6U) t->task[0] = 0;
-}
-
-void step_0601D0BA(Puff *t)
-{
-    draw_0601D114(t->to, &ram_06045B92[(char)t->now], 4096, 128, 1632, 0);
-    if (++t->now >= 3U) t->task[0] = 0;
-}

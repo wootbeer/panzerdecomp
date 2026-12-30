@@ -26,6 +26,18 @@ typedef struct {
     Turn aim;                           /* 15A */
 } Dragon;
 
+typedef struct { short flags, next, now, unknown_06, moment, speed, time; } Staged;
+typedef struct {
+    short length;
+    void *what;                         /* 04 */
+    void (*start)(Task *t);             /* 08 */
+    void (*then)(Staged *s);            /* 0C */
+} Stage;
+typedef struct {
+    short unknown_00[126];
+    unsigned short colours[15];         /* FC */
+} Coloured;
+
 #define NULL ((void *)0)
 #define DRAGON(t) ((Dragon *)((char *)(t) + 28))
 #define LONGS(t, at) ((long *)((char *)(t) + (at)))
@@ -38,6 +50,7 @@ extern Part ram_06044E3C[];
 extern Moves ram_06044FC4[];
 extern Model **ram_06044DC8[];
 extern short dragon_only;
+extern Stage ram_060450A4[];
 extern Move ram_06040EC8, ram_06041288, ram_060416E8, ram_06041BFC, ram_06041E38, ram_06042638, ram_06042890, ram_06042B24, ram_06042DB8, ram_06042EF8;
 void push_matrix(void);
 void pop_matrix(void);
@@ -697,4 +710,64 @@ void draw_06013C0C(Task *t)
         break;
     }
     }
+}
+
+/* one step of a moving part: which picture comes next */
+void *next_06013EFC(Task *t, Stage *stages, Staged *s)
+{
+    void *what = NULL;
+
+    if (stages->what == NULL) stages[s->now].start(t);
+    else what = stages[s->now].what;
+    s->time += s->speed;
+    s->moment = s->time >> 8;
+    if (s->moment >= stages[s->now].length) {
+        s->moment -= stages[s->now].length;
+        s->time &= 255;
+        s->flags |= 2;
+    } else {
+        s->flags &= ~2;
+    }
+    if (s->flags & 1) {
+        s->now = s->next;
+        s->next = 0;
+        s->time = 0;
+        s->moment = 0;
+        s->flags &= ~1;
+    } else {
+        stages[s->now].then(s);
+    }
+    return what;
+}
+
+void set_colours_06013FD8(Task *t)
+{
+    Coloured *b = (Coloured *)((char *)t + 28);
+    int i;
+
+    for (i = 0; i < 15; i++) b->colours[i] = 0xc210;
+}
+
+void set_0601400E(Task *t)
+{
+    *(long *)((char *)t + 84) = 0;
+    *(long *)((char *)t + 88) = 0;
+    *(long *)((char *)t + 92) = 768;
+    *(long *)((char *)t + 96) = 0;
+    *(long *)((char *)t + 100) = 0;
+    *(long *)((char *)t + 104) = 768;
+    *(long *)((char *)t + 108) = 0;
+    *(long *)((char *)t + 112) = 0;
+    *(long *)((char *)t + 116) = 768;
+    *(long *)((char *)t + 120) = 0;
+    *(long *)((char *)t + 124) = 0;
+    *(long *)((char *)t + 128) = 1280;
+}
+
+typedef struct { short unknown_00[65]; Staged staged; } Moment28;
+void draw_06014250(Task *t)
+{
+    Moment28 *b = (Moment28 *)((char *)t + 28);
+
+    next_06013EFC(t, ram_060450A4, &b->staged);
 }

@@ -22,7 +22,7 @@ short direction_left(short a)
     a = (a - 0x200) & 0xfff;
     if (a < 0x400) return 0xc00;
     if (a < 0x800) return 0;
-    if (a < 0xc00) return 0x400;
+    else if (a < 0xc00) return 0x400;
     return 0x800;
 }
 
@@ -31,6 +31,6 @@ short direction_behind(short a)
     a = (a + 0x200) & 0xfff;
     if (a < 0x400) return 0x800;
     if (a < 0x800) return 0xc00;
-    if (a < 0xc00) return 0;
+    else if (a < 0xc00) return 0;
     return 0x400;
 }

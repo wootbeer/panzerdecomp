@@ -140,10 +140,11 @@ void draw_shaded_edge(Shape *p, long depth, short colour, Shades *shades)
 void draw_shaded_line(Line *p, long depth, short colour, Shades *shades)
 {
     Drawn *d = &drawn;
-    Shades *g = --d->shades;
+    Shades *g = d->shades - 1;
     Command *c;
     Line *q;
 
+    d->shades = g;
     *g = *shades;
     c = d->command++;
     c->control = 0x1006;

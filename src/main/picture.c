@@ -43,8 +43,7 @@ void step_06025C36(Turner *t)
         t->step++;
     case 1:
         draw_06025C88(256, ram_0604624C[t->count], t->parent->at);
-        t->count++;
-        if (t->count >= 20) t->count = 0;
+        if (++t->count >= 20) t->count = 0;
         break;
     }
 }

@@ -69,7 +69,7 @@ void set_plane_zoom(long x, long y)
 
 void set_plane_map(int number, long at)
 {
-    short high = (at - 0x25e00000) >> 17 & 7;
+    int high = (at - 0x25e00000) >> 17 & 7;
 
     if (!number) registers->map_high = registers->map_high & 0xfff0 | high;
     else if (number == 1) registers->map_high = registers->map_high & 0xff0f | high << 4;
@@ -162,21 +162,25 @@ void turn_plane_x(short a)
 
 void turn_plane_y(short a)
 {
+    int i;
     Turning *t = &turning;
     PlaneMatrix *m = &plane_matrix;
     Sines *table = SINES;
     long s = table->sines[a & 4095], c = table->cosines[a & 4095];
 
     m->xx = c;
-    m->xy = 0;
+    i = 0;
+    m->xy = i;
     m->xz = s;
-    m->yx = 0;
+    m->yx = i;
     m->yy = 65536;
-    m->yz = 0;
+    m->yz = i;
     m->zx = -s;
-    m->zy = 0;
+    m->zy = i;
     m->zz = c;
-    t->turns_z = t->turns_x = 1;
+    i = 1;
+    t->turns_x = i;
+    t->turns_z = i;
 }
 
 void turn_plane_z(short a)

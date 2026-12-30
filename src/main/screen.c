@@ -319,7 +319,7 @@ void send_registers(void)
 
 void update_copy(void)
 {
-    Registers *from = &register_sets[which], *to = &register_sets[which ^ 1];
+    Registers *from = &register_sets[which ^ 1], *to = &register_sets[which];
 
     copy_words(from, to, 56);
     copy_words(&from->zoom_98, &to->zoom_98, 68);
