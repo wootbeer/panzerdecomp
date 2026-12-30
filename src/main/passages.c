@@ -1101,10 +1101,12 @@ void show_rank(Results *t)
         }
         {
         long hits;
-        Counts *c = &ram_06082940[1];
-        long n = round;
+        Counts *c;
+        long n;
 
-        ratio = hits = 0;
+        hits = 0; ratio = hits;
+        c = &ram_06082940[1];
+        n = round;
         while (--n) {
             if (c->b != 0) {
                 ratio += c->b;

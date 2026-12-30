@@ -144,6 +144,9 @@ void find_settings(Settings *t);
     } \
 }
 
+typedef struct { unsigned char a, b, c, d; } SmpcMemory;
+typedef struct { char a; } One;
+typedef struct { volatile char a; } VOne;
 #pragma inline(play_sound)
 static void play_sound(int what)
 {
@@ -239,7 +242,7 @@ void choose_settings(Settings *t)
             fade_06028050(&ram_060825E0, 0xc210, 0xa94a, 10);
             return;
         case SONG:
-            (&files)->unknown_01 = ram_0604621C[t->song];
+            { Files *q = &files; q->unknown_01 = ram_0604621C[t->song]; }
             ram_06081D1A = 0;
             break;
         case LEAVE:
@@ -302,11 +305,7 @@ leave:
         case SOUND:
             play_sound(10);
             TURN(*n, 1)
-            {
-                unsigned char *p = smpc_memory;
-
-                p[2] = p[2] & ~2 | t->sound << 1;
-            }
+            ((SmpcMemory *)smpc_memory)->c = ((SmpcMemory *)smpc_memory)->c & ~2 | t->sound << 1;
             set_sound_mode(ram_00237EF8[t->sound]);
             t->changed = 1;
             break;
