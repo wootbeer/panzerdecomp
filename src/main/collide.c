@@ -402,6 +402,7 @@ static long squared(long *v)
 }
 
 long dot3(long *a, long *b);
+long dot2(long *a, long *b);
 
 typedef struct { long at[3], radius; } Sphere;
 typedef struct { Line line; long radius; } ThickLine;
@@ -578,6 +579,83 @@ int sphere_and_thick_line(Body *a, Body *b)
     return 0;
 }
 
+#pragma inline(part)
+static long part(long *a, long *b)
+{
+    return (a[0] * b[0] >> 8) + (a[1] * b[1] >> 8) + (a[2] * b[2] >> 8);
+}
+
+/* 06005DCC: a sphere and a triangle: the sphere may touch it inside, or only one of its edges; both get the place where */
+int sphere_and_triangle(Body *a, Body *b)
+{
+    Sphere *sphere = (Sphere *)a->size;
+    Triangle *triangle = (Triangle *)b->size;
+    Line edge;
+    long at[3], d[3];
+    long along_second, along;
+    long length, away, n, sum, difference;
+    long radius;
+
+    { long x, y, z; long *v = triangle->normal; length = (x = v[0], x * x) + (y = v[1], y * y) + (z = v[2], z * z) >> 8; }
+    d[0] = triangle->at[0] - sphere->at[0];
+    d[1] = triangle->at[1] - sphere->at[1];
+    d[2] = triangle->at[2] - sphere->at[2];
+    if (POSITIVE(d[1]) > 16384) return 0;
+    { long *v = triangle->normal; long s; s = d[0] * v[0] >> 8; s += d[1] * v[1] >> 8; away = s + (d[2] * v[2] >> 8); }
+    n = away * away;
+    if (n < 0) return 0;
+    radius = sphere->radius;
+    if (n >= (radius * radius >> 8) * length) return 0;
+    along = fixed_div(away, length);
+    at[0] = fixed_mul(along, triangle->normal[0]) + sphere->at[0];
+    at[1] = fixed_mul(along, triangle->normal[1]) + sphere->at[1];
+    at[2] = fixed_mul(along, triangle->normal[2]) + sphere->at[2];
+    find_in_triangle(at, triangle, &along, &along_second);
+    if (along >= 0 && along <= 0x10000 && along_second >= 0 && along_second <= 0x10000) {
+        a->size[12] = b->size[12] = triangle->at[0] + fixed_mul(along, triangle->side[0]) + fixed_mul(along_second, triangle->second[0]);
+        a->size[13] = b->size[13] = triangle->at[1] + fixed_mul(along, triangle->side[1]) + fixed_mul(along_second, triangle->second[1]);
+        a->size[14] = b->size[14] = triangle->at[2] + fixed_mul(along, triangle->side[2]) + fixed_mul(along_second, triangle->second[2]);
+        return 1;
+    }
+    difference = along - along_second;
+    sum = along + along_second - 1;
+    edge.at[0] = triangle->at[0];
+    edge.at[1] = triangle->at[1];
+    edge.at[2] = triangle->at[2];
+    if (sum < 0) {
+        if (difference < 0) {
+            edge.step[0] = triangle->second[0];
+            edge.step[1] = triangle->second[1];
+            edge.step[2] = triangle->second[2];
+        } else {
+            edge.step[0] = triangle->side[0];
+            edge.step[1] = triangle->side[1];
+            edge.step[2] = triangle->side[2];
+        }
+    } else if (difference < 0) {
+        edge.at[0] += triangle->second[0];
+        edge.at[1] += triangle->second[1];
+        edge.at[2] += triangle->second[2];
+        edge.step[0] = triangle->side[0];
+        edge.step[1] = triangle->side[1];
+        edge.step[2] = triangle->side[2];
+    } else {
+        edge.at[0] += triangle->side[0];
+        edge.at[1] += triangle->side[1];
+        edge.at[2] += triangle->side[2];
+        edge.step[0] = triangle->second[0];
+        edge.step[1] = triangle->second[1];
+        edge.step[2] = triangle->second[2];
+    }
+    if (point_to_line(sphere->at, &edge, &along) <= (radius = sphere->radius, radius * radius)) {
+        a->size[12] = b->size[12] = (&edge)->at[0] + fixed_mul(along, (&edge)->step[0]);
+        a->size[13] = b->size[13] = (&edge)->at[1] + fixed_mul(along, (&edge)->step[1]);
+        a->size[14] = b->size[14] = (&edge)->at[2] + fixed_mul(along, (&edge)->step[2]);
+        return 1;
+    }
+    return 0;
+}
+
 /* these two never touch */
 int never_touch_060060F2(void)
 {
@@ -600,6 +678,90 @@ int thick_line_and_thick_line(Body *a, Body *b)
         return 1;
     }
     return 0;
+}
+
+/* 060062F0: how near two lines come to each other, squared; and how far along each that is, 0 to 1.0.
+   It takes the best place on each line in turn, finds the nearest on the other, and keeps the better pair. */
+long line_to_line(Line *a, Line *b, long *along_a, long *along_b)
+{
+    long d[3];
+    long second_a[1], first_a[1], second_b[1], first_b[1];
+    long second[1], first[1];
+    long v[2][3];
+    long length_a, length_b, both, to_a, to_b, over, n;
+    long dz, dy, dx, bz, by, bx, az, ay, ax;
+    long *p;
+
+    d[0] = b->at[0] - a->at[0];
+    d[1] = b->at[1] - a->at[1];
+    d[2] = b->at[2] - a->at[2];
+    if (POSITIVE(d[1]) > 16384) return FAR;
+    p = a->step;
+    length_a = (ax = p[0], ax * ax) + (ay = p[1], ay * ay) + (az = p[2], az * az);
+    p = b->step;
+    length_b = (bx = p[0], bx * bx) + (by = p[1], by * by) + (bz = p[2], bz * bz);
+    both = bx * ax + by * ay + bz * az;
+    to_b = bx * (dx = d[0]) + by * (dy = d[1]) + bz * (dz = d[2]);
+    to_a = dx * ax + dy * ay + dz * az;
+    v[0][0] = length_b;
+    v[0][1] = both;
+    v[1][0] = to_a;
+    v[1][1] = -to_b;
+    n = dot2(v[0], v[1]);
+    over = fixed_mul(length_a, length_b) - fixed_mul(both, both);
+    start_fixed_div(n, over);
+    v[0][0] = both;
+    v[0][1] = length_a;
+    n = dot2(v[0], v[1]);
+    *along_a = end_div();
+    start_fixed_div(n, over);
+    *along_b = end_div();
+
+    if (*along_a < 0) {
+        first_a[0] = 0;
+        start_fixed_div(-to_b, length_b);
+    } else if (*along_a <= 0x10000) {
+        first_a[0] = *along_a;             /* and the division is still the one for along_b */
+    } else {
+        first_a[0] = 0x10000;
+        start_fixed_div(both - to_b, length_b);
+    }
+    first_b[0] = end_div();
+    if (first_b[0] < 0) first_b[0] = 0;
+    else if (first_b[0] > 0x10000) first_b[0] = 0x10000;
+    v[0][0] = fixed_mul(first_b[0], b->step[0]) - fixed_mul(first_a[0], a->step[0]) + d[0] << 8;
+    v[0][1] = fixed_mul(first_b[0], b->step[1]) - fixed_mul(first_a[0], a->step[1]) + d[1] << 8;
+    v[0][2] = fixed_mul(first_b[0], b->step[2]) - fixed_mul(first_a[0], a->step[2]) + d[2] << 8;
+    first[0] = dot3(v[0], v[0]);
+
+    if (*along_b < 0) {
+        second_b[0] = 0;
+        start_fixed_div(to_a, length_a);
+    } else if (*along_b <= 0x10000) {
+        second_b[0] = *along_b;
+    } else {
+        second_b[0] = 0x10000;
+        start_fixed_div(to_a + both, length_a);
+    }
+    second_a[0] = end_div();
+    if (first_a[0] < 0) first_a[0] = 0;       /* second_a was meant */
+    else if (second_a[0] > 0x10000) second_a[0] = 0x10000;
+    v[0][0] = fixed_mul(second_b[0], b->step[0]) - fixed_mul(second_a[0], a->step[0]) + d[0] << 8;
+    v[0][1] = fixed_mul(second_b[0], b->step[1]) - fixed_mul(second_a[0], a->step[1]) + d[1] << 8;
+    v[0][2] = fixed_mul(second_b[0], b->step[2]) - fixed_mul(second_a[0], a->step[2]) + d[2] << 8;
+    second[0] = dot3(v[0], v[0]);
+
+    if (first[0] < second[0]) {
+        *along_a = first_a[0];
+        *along_b = first_b[0];
+        n = first[0];
+    } else {
+        *along_a = second_a[0];
+        *along_b = second_b[0];
+        n = second[0];
+    }
+    if (n < 0) n = FAR;
+    return n;
 }
 
 /* 06006694: how far along its two sides a place in the plane of a triangle is, seen along the axis that allows it */

@@ -7,6 +7,9 @@ typedef struct {
     long unknown_00;
     long blanks;                        /* 04: what's in front of a number: blanks, not zeros */
     long width;                         /* 08 */
+} Width;
+typedef struct {
+    Width w;
     char *to;                           /* 0C */
     long count;                         /* 10 */
 } Format;
@@ -15,6 +18,7 @@ extern long text_x, text_y;
 extern unsigned short text_base;        /* the number of the first letter */
 extern char text_off;
 extern char ram_06046406[], ram_06046417[];
+extern char ram_060463E8[], ram_060463F7[];  /* what is printed in place of what is wrong */
 extern long ram_060462B4[], ram_060463B4[];
 
 void set_display_2(long *options);
@@ -22,6 +26,17 @@ void set_display_3(long *options);
 void unpack_0601DEB4(void *from, void *to);
 void set_maps(int plane, void *a, void *b, void *c, void *d);
 void copy_later(void *from, void *to, int n);
+void put_number(unsigned long v, int is_signed, Format *f);
+void put_hex(unsigned long v, int large, Format *f);
+void put_formatted(char *s, Format *f);
+#pragma inline(clear_format)
+#define PUT(f, c) { *(f)->to++ = c; (f)->count++; }
+
+/* the arguments after the first, each at an address that 4 divides */
+#define ARGS_START(a, first) \
+    (a) = (long)((char *)&(first) + 4) & 3 ? (char *)&(first) + 8 : (char *)&(first) + 4
+#define NEXT_ARG(a) \
+    ((a) = (long)((a) + 4) & 3 ? (a) + 8 : (a) + 4, *(long *)((long)((a) - 4) & 3 ? (a) - 8 : (a) - 4))
 
 void init_text(int plane)
 {
@@ -110,6 +125,247 @@ int print_high(char *s)
     return n;
 }
 
+void clear_format(Width *w)
+{
+    w->unknown_00 = 0;
+    w->blanks = 1;
+    w->width = 0;
+}
+
+/* 060274F4: %c, %d, %u, %x, %X and %s, with a width of up to two digits; a 0 in front of it: zeros, not blanks */
+int print_060274F4(char *s, ...)
+{
+    Format f;
+    char digits[4];
+    char text[256];
+    long start;
+    char *args;
+    char c;
+    int n;
+
+    ARGS_START(args, s);
+    (&f)->to = text;
+    *text = 0;
+    clear_format(&f.w);
+    f.count = start = 0;
+    while ((c = *s++) != 0) {
+        if (c == '%') {
+            switch (*s++) {
+            case '%':
+                PUT(&f, '%')
+                continue;
+            case '0':
+                f.w.blanks = 0;
+                break;
+            default:
+                s--;
+                break;
+            }
+            c = *s++;
+            n = 0;
+            while (c >= '0' && c <= '9') {
+                digits[n++] = c;
+                c = *s++;
+            }
+            switch (n) {
+            case 0:
+                f.w.width = 0;
+                break;
+            case 1:
+                f.w.width = digits[0] - '0';
+                break;
+            case 2:
+                f.w.width = (digits[0] - '0') * 10 + digits[1] - '0';
+                break;
+            default:
+                print_line(ram_060463E8);
+                return 0;
+            }
+            switch (c) {
+            case 'c':
+                {
+                    long v = NEXT_ARG(args);
+
+                    PUT(&f, v & 127)
+                }
+                break;
+            case 'd':
+                {
+                    unsigned long v = NEXT_ARG(args);
+
+                    put_number(v, 1, &f);
+                }
+                break;
+            case 'u':
+                {
+                    unsigned long v = NEXT_ARG(args);
+
+                    put_number(v, 0, &f);
+                }
+                break;
+            case 'x':
+                {
+                    unsigned long v = NEXT_ARG(args);
+
+                    put_hex(v, 0, &f);
+                }
+                break;
+            case 'X':
+                {
+                    unsigned long v = NEXT_ARG(args);
+
+                    put_hex(v, 1, &f);
+                }
+                break;
+            case 's':
+                {
+                    char *v = (char *)NEXT_ARG(args);
+
+                    put_formatted(v, &f);
+                }
+                break;
+            default:
+                print_line(ram_060463E8);
+                return 0;
+            }
+            clear_format(&f.w);
+        } else if (c == '\n') {
+            *(&f)->to++ = 0;
+            start = f.count;
+            print_line(text);
+            (&f)->to = text;
+            *text = 0;
+            clear_format(&f.w);
+        } else {
+            PUT(&f, c)
+        }
+    }
+    *(&f)->to++ = 0;
+    print(text);
+    if ((text_x += f.count - start) > 63) {
+        text_x -= 64;
+        text_y++;
+    }
+    return f.count;
+}
+
+/* 0602788A: the same in letters of two rows; but after an end of line it goes down one row only, and prints that line small */
+int print_high_0602788A(char *s, ...)
+{
+    Format f;
+    char digits[4];
+    char text[256];
+    long start;
+    char *args;
+    char c;
+    int n;
+
+    ARGS_START(args, s);
+    (&f)->to = text;
+    *text = 0;
+    clear_format(&f.w);
+    f.count = start = 0;
+    while ((c = *s++) != 0) {
+        if (c == '%') {
+            switch (*s++) {
+            case '%':
+                PUT(&f, '%')
+                continue;
+            case '0':
+                f.w.blanks = 0;
+                break;
+            default:
+                s--;
+                break;
+            }
+            c = *s++;
+            n = 0;
+            while (c >= '0' && c <= '9') {
+                digits[n++] = c;
+                c = *s++;
+            }
+            switch (n) {
+            case 0:
+                f.w.width = 0;
+                break;
+            case 1:
+                f.w.width = digits[0] - '0';
+                break;
+            case 2:
+                f.w.width = (digits[0] - '0') * 10 + digits[1] - '0';
+                break;
+            default:
+                print_line(ram_060463F7);
+                return 0;
+            }
+            switch (c) {
+            case 'c':
+                {
+                    long v = NEXT_ARG(args);
+
+                    PUT(&f, v & 127)
+                }
+                break;
+            case 'd':
+                {
+                    unsigned long v = NEXT_ARG(args);
+
+                    put_number(v, 1, &f);
+                }
+                break;
+            case 'u':
+                {
+                    unsigned long v = NEXT_ARG(args);
+
+                    put_number(v, 0, &f);
+                }
+                break;
+            case 'x':
+                {
+                    unsigned long v = NEXT_ARG(args);
+
+                    put_hex(v, 0, &f);
+                }
+                break;
+            case 'X':
+                {
+                    unsigned long v = NEXT_ARG(args);
+
+                    put_hex(v, 1, &f);
+                }
+                break;
+            case 's':
+                {
+                    char *v = (char *)NEXT_ARG(args);
+
+                    put_formatted(v, &f);
+                }
+                break;
+            default:
+                print_line(ram_060463F7);
+                return 0;
+            }
+            clear_format(&f.w);
+        } else if (c == '\n') {
+            *(&f)->to++ = 0;
+            start = f.count;
+            print_line(text);
+            (&f)->to = text;
+            *text = 0;
+            clear_format(&f.w);
+        } else {
+            PUT(&f, c)
+        }
+    }
+    *(&f)->to++ = 0;
+    print_high(text);
+    if ((text_x += f.count - start) > 63) {
+        text_x -= 64;
+        text_y += 2;
+    }
+    return f.count;
+}
+
 /* 06027C40: a number by its digits of 10 */
 void put_number(unsigned long v, int is_signed, Format *f)
 {
@@ -124,7 +380,7 @@ void put_number(unsigned long v, int is_signed, Format *f)
         v = ~v + 1;
         sign = '-';
     }
-    blank = f->blanks == 0 ? '0' : ' ';
+    blank = f->w.blanks == 0 ? '0' : ' ';
     p = &text[14];
     *p-- = 0;
     if (v) {
@@ -137,8 +393,8 @@ void put_number(unsigned long v, int is_signed, Format *f)
             *f->to++ = sign;
             f->count++;
         }
-        if ((f->width -= n) > 0) {
-            while (f->width--) {
+        if ((f->w.width -= n) > 0) {
+            while (f->w.width--) {
                 *f->to++ = blank;
                 f->count++;
             }
@@ -148,8 +404,8 @@ void put_number(unsigned long v, int is_signed, Format *f)
             f->count++;
         }
     } else {
-        if (--f->width > 0) {
-            while (f->width--) {
+        if (--f->w.width > 0) {
+            while (f->w.width--) {
                 *f->to++ = blank;
                 f->count++;
             }
@@ -171,7 +427,7 @@ void put_hex(unsigned long v, int large, Format *f)
 
     if (large) digits = ram_06046406;
     else digits = ram_06046417;
-    blank = f->blanks == 0 ? '0' : ' ';
+    blank = f->w.blanks == 0 ? '0' : ' ';
     p = &text[14];
     *p-- = 0;
     if (v) {
@@ -180,8 +436,8 @@ void put_hex(unsigned long v, int large, Format *f)
             v >>= 4;
             n++;
         }
-        if ((f->width -= n) > 0) {
-            while (f->width--) {
+        if ((f->w.width -= n) > 0) {
+            while (f->w.width--) {
                 *f->to++ = blank;
                 f->count++;
             }
@@ -191,8 +447,8 @@ void put_hex(unsigned long v, int large, Format *f)
             f->count++;
         }
     } else {
-        if (--f->width > 0) {
-            while (f->width--) {
+        if (--f->w.width > 0) {
+            while (f->w.width--) {
                 *f->to++ = blank;
                 f->count++;
             }
@@ -202,13 +458,6 @@ void put_hex(unsigned long v, int large, Format *f)
     }
 }
 
-void clear_format(Format *f)
-{
-    f->unknown_00 = 0;
-    f->blanks = 1;
-    f->width = 0;
-}
-
 void put_formatted(char *s, Format *f)
 {
     char c;
@@ -216,12 +465,12 @@ void put_formatted(char *s, Format *f)
     int n = 0;
     char blank;
 
-    if (f->width) {
-        blank = f->blanks == 0 ? '0' : ' ';
+    if (f->w.width) {
+        blank = f->w.blanks == 0 ? '0' : ' ';
         p = s;
         while (*p++ != 0) n++;
-        if ((f->width -= n) > 0) {
-            while (f->width--) {
+        if ((f->w.width -= n) > 0) {
+            while (f->w.width--) {
                 *f->to++ = blank;
                 f->count++;
             }

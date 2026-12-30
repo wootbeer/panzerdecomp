@@ -65,6 +65,7 @@
 06005094 nothing_06005094
 06005098 test_collisions_06005098
 06005D1E sphere_and_thick_line
+06005DCC sphere_and_triangle
 060060F2 never_touch_060060F2
 060060F6 thick_line_and_thick_line
 0601B340 step_0601B340
@@ -103,6 +104,7 @@
 0601B22C draw_shown_by_shapes
 0601BF1C aim_0601BF1C
 060105F4 make_flier_matrices
+06010902 take_hits
 06010D3C look_at_06010D3C
 060114A0 place_eye
 06010246 place_last_eye
@@ -850,7 +852,7 @@
 060119F8 add_060119F8
 06011582 draw_sight
 060117D4 step_060117D4
-06011A12 ram_06011A12
+06011A12 step_06011A12
 06011B4C add_06011B4C
 06011CD0 step_06011CD0
 06011D48 draw_06011D48
@@ -873,6 +875,7 @@
 06030D2C draw_moving_nearer
 06030F18 draw_moving_at
 060274F4 print_060274F4
+0602788A print_high_0602788A
 060401F8 ram_060401F8
 060403D8 ram_060403D8
 06045D34 ram_06045D34

@@ -9,12 +9,12 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-580 routines of `main` so far: **410 have the game's code**, 299 of them also the constants in the same places. The other places depend on the
+585 routines of `main` so far: **411 have the game's code**, 299 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
 |---|---|---|
-| `collide.c` | bodies, layers and cells, what hits what | 27 of 39 |
+| `collide.c` | bodies, layers and cells, what hits what | 28 of 41 |
 | `matrix.c` | points and directions through a matrix; matrices and their stack | 47 of 51 |
 | `screen.c` | the display's registers, transfers in the blanking time | 17 of 20 |
 | `sound.c` | the sound driver's side, the second processor, what can be aimed at | 16 of 29 |
@@ -30,7 +30,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `sprite.c` | sprites, moving pictures, what is on the screen; the corners of a flat thing, or of a band | 20 of 28 |
 | `line.c` | lines, plain, clear and shaded | 9 of 9 |
 | `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 16 |
-| `text.c` | text on a scroll plane | 8 of 12 |
+| `text.c` | text on a scroll plane | 8 of 14 |
 | `files.c` | reading files, the queue of them, and the disc's music | 5 of 7 |
 | `state.c` | what something does, and what it does next | 10 of 10 |
 | `puff.c` | small tasks: moving pictures that go by themselves | 6 of 9 |
@@ -50,7 +50,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `shape.c` | pictures that stand upright, as big as they are far, and lines of light | 4 of 11 |
 | `fade.c` | windows for the sprites, the shifts of the colours | 1 of 4 |
 | `script.c` | lists of orders that tasks follow | 0 of 1 |
-| `flight.c` | the dragon's matrix, the eye and its ways | 4 of 11 |
+| `flight.c` | the dragon's matrix, the eye and its ways | 4 of 12 |
 | `settings.c` | the settings at the start, and the files that stay loaded | 1 of 1 |
 | `title.c` | the movies before the title | 1 of 2 |
 | `programs.c` | the files that a program needs | 1 of 1 |

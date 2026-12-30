@@ -1,5 +1,6 @@
 /* 0600FB40: the dragon's matrix; how far it may go from the way; its wings */
 #include "task.h"
+#include "collide.h"
 typedef struct {
     char unknown_00[12];
     short turn[3], unknown_12;          /* 0C */
@@ -88,10 +89,10 @@ typedef struct {
 /* 060105F4: the matrix from the dragon's side, and back */
 #pragma inline(flip)
 /* 06010710: how fast the dragon goes; where the eye is, the rider and what the rider aims at, for all to read */
-typedef struct { long x, y, z; } Vector;
-typedef struct { short unknown_00[16]; long at[3]; Vector drawn_at; } Carried;    /* 20, 2C */
+typedef struct { long x, y, z; } Point;
+typedef struct { short unknown_00[16]; long at[3]; Point drawn_at; } Carried;    /* 20, 2C */
 extern long ram_0607FB70[3];
-extern Vector ram_0607FB88, ram_0607FB64, ram_0607FBA0;
+extern Point ram_0607FB88, ram_0607FB64, ram_0607FBA0;
 extern short ram_0607FB9A;
 extern Turn ram_0607FB5E, ram_0607FBAC, ram_0607FBB2;
 long fixed_mul(long a, long b);
@@ -408,7 +409,7 @@ void tell_places(Eyed *t)
     ram_0607FB88.y = d->drawn_at.y;
     ram_0607FB88.z = d->drawn_at.z;
     ram_0607FB9A = square_root(fixed_mul(ram_0607FB7C[0], ram_0607FB7C[0]) + fixed_mul(ram_0607FB7C[1], ram_0607FB7C[1]) + fixed_mul(ram_0607FB7C[2], ram_0607FB7C[2]));
-    { Vector *p = (Vector *)ram_0607FB4C; p->x = e->at[0]; p->y = e->at[1]; p->z = e->at[2]; }
+    { Point *p = (Point *)ram_0607FB4C; p->x = e->at[0]; p->y = e->at[1]; p->z = e->at[2]; }
     ram_0607FB58.x = e->whole_turn[0];
     ram_0607FB58.y = e->whole_turn[1];
     ram_0607FB58.z = e->whole_turn[2];
@@ -440,6 +441,95 @@ void tell_places(Eyed *t)
     ram_0607FBB2.x = t->aim_x;
     ram_0607FBB2.y = t->aim_y;
     ram_0607FBB2.z += 102;
+}
+
+/* 06010902: the dragon and its rider are hit in three places: what did it takes life away, or gives some */
+typedef struct {
+    short how;                          /* 0 */
+    char unknown_02[54];
+    long at[3][3];                      /* 38 */
+    char unknown_5c[36];
+    short time;                         /* 80: how long it can't be hit again */
+    short flags, way;                   /* 82 */
+} Struck;
+typedef struct { char unknown_00[388]; Body *body[3]; } Bodies;     /* 184 */
+typedef struct { char unknown_00[20]; unsigned short colour; } Flash;
+extern short ram_0607FB08, ram_0607FB9C;        /* the dragon's life, and the most it can have */
+extern long invincible, ram_06084BE0, ram_060823AC;
+void step_06011A12(Task *t);
+void look_at_06010D3C(Seer *t, Placed *o);
+Task *add_task(void *parent, void *routine);
+#pragma inline(flash)
+static void flash(Task *parent, unsigned short colour)
+{
+    Flash *f = (Flash *)add_task(parent, step_06011A12);
+
+    f->colour = colour;
+}
+#define NOT_HIT(i) ((Bodies *)t)->body[i]->is_hit = 0
+#define STRUCK(what) { \
+    NOT_HIT(0); \
+    NOT_HIT(1); \
+    NOT_HIT(2); \
+    if (b->hit.c == 0 && b->hit.group == 4) break; \
+    if (b->hit.c == 9 && b->hit.group == 2) { \
+        ram_0607FB08 += b->hit.d; \
+        ram_0607FB08 = ram_0607FB9C < ram_0607FB08 ? ram_0607FB9C : ram_0607FB08; \
+        flash(t, 0xd210); \
+    } else if (w->time == 0) { \
+        ram_0607FB08 -= b->hit.d; \
+        w->time = 30; \
+        look_at_06010D3C((Seer *)w, (Placed *)b); \
+        play_sound(what); \
+        flash(t, 0x8018); \
+    } \
+}
+#define SET_BODY(t, how, power, v) { \
+    Body *b = t; \
+    b->place.c = how; \
+    b->place.d = power; \
+    b->place.at[0] = 0; \
+    b->place.at[1] = 0; \
+    b->place.at[2] = 0; \
+    (t)->is_hit = 0; \
+    (t)->tests = 1; }
+#define PLACE(i, size) { \
+    Body *a = ((Bodies *)t)->body[i]; \
+    add_to_layer(a, w->at[i]); \
+    SET_BODY(a, i, 0, 0) \
+    set_sphere(a, w->at[i], size); \
+}
+void take_hits(Task *t)
+{
+    Struck *w = (Struck *)((char *)t + 28);
+    Body *b;
+
+    switch (w->how) {
+    case 10:
+        break;
+    default:
+        if (--w->time < 0) w->time = 0;
+        if ((b = ((Bodies *)t)->body[0])->is_hit) {
+            STRUCK(3)
+        } else if ((b = ((Bodies *)t)->body[1])->is_hit) {
+            STRUCK(4)
+        } else if ((b = ((Bodies *)t)->body[2])->is_hit) {
+            STRUCK(4)
+        } else {
+            PLACE(0, 512)
+            PLACE(1, 256)
+            PLACE(2, 256)
+        }
+        break;
+    case 12:
+        break;
+    }
+    if (invincible) ram_0607FB08 = ram_0607FB9C;
+    if (ram_0607FB08 < 0) {
+        ram_06084BE0 = 1;
+        t->step = 2;
+        ram_060823AC = 0;
+    }
 }
 
 /* 06010D3C: which quarter of the way round something is */

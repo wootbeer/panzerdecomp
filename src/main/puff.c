@@ -30,7 +30,7 @@ Task *add_task(Task *parent, TaskRoutine routine);
 int next_picture(Moving *m);
 void draw_moving_at(Moving *m, long *at);
 void draw_moving_nearer(Moving *m, long depth);
-void ram_06011A12(Task *t);
+void step_06011A12(Task *t);
 void run_06015C98();
 void step_06011CD0(Task *t);
 void push_matrix(void);
@@ -90,7 +90,7 @@ extern long ram_06082358;       /* the buttons that are held */
 
 void add_060119F8(Task *parent, short n)
 {
-    Task *t = add_task(parent, ram_06011A12);
+    Task *t = add_task(parent, step_06011A12);
 
     SHORT(t, 20) = n;
 }
