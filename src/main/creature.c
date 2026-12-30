@@ -54,7 +54,7 @@ void mul_top(long *m);
 void translate_top(long *v);
 void add_06015C7C(Task *t, void *a);
 void draw_shown(Task *t);
-void ram_06028FBE(long *at, int n);
+void show_on_radar(long *at, int n);
 
 /* the moments are a local of whoever starts it */
 #define START_MOVING(m, p, n, mode_, colour_) { \
@@ -105,7 +105,7 @@ void step_0601EF6C(Creature *t)
     t->body.is_hit = 0;
     t->body.tests = 1;
     set_sphere(&t->body, t->middle, 1024);
-    ram_06028FBE(t->at, 373);
+    show_on_radar(t->at, 373);
 }
 
 #pragma inline(take_hit)

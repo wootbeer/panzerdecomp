@@ -58,6 +58,26 @@ void press_both(Input *in, Pad *p);
 extern Input input;
 extern long ram_06082358[15], ram_060823B8;
 extern char ram_06081D1E;
+typedef struct { unsigned char value, unknown_01; } Reply;      /* the SMPC's, one byte in two */
+typedef struct {
+    unsigned short held, buttons[10];
+    short x, y, z;
+    long kind;
+} Recorded;                             /* a demo's */
+typedef struct {
+    long held, pressed, let_go;
+    long repeated, repeated_fast, tapped;
+    long held_on, tapped_twice;
+    long long_press, long_let_go;
+    long both_pressed;
+    long x, y, z;
+    long kind;
+} Control;                              /* what the game reads */
+extern long ram_06084BD4;
+extern long ram_06046274[16];           /* how fast the stick follows the buttons */
+extern Recorded *ram_06082394;
+struct Fire { long unknown_00[11], first, unknown_30[3], second; };      /* the buttons that fire */
+extern struct Fire ram_06081FD8;
 extern long ram_00237EF0[], ram_00237F00[], ram_00237F0C[], ram_00237F2C[];
 extern unsigned char smpc_memory[4];
 
@@ -148,6 +168,157 @@ void read_input(void)
     n = n + 1;
     n &= 127;
     history->count = n;
+}
+
+/* 06026020: all that came since the last time, together; a demo's instead, if it's running */
+void gather_input(void)
+{
+    Input *in = &input;
+    Control *to = (Control *)ram_06082358;
+    long held, pressed, let_go, repeated, repeated_fast, tapped;
+    long held_on, tapped_twice, long_press, long_let_go, both_pressed;
+    long last = in->c0;
+    int n = in->c1;
+    Pad *p;
+
+    held = pressed = let_go = repeated = repeated_fast = tapped = held_on = tapped_twice = long_press = long_let_go = both_pressed = 0;
+    if (last != n) {
+        do {
+            n++;
+            n &= 15;
+            p = &in->pads[(short)n];
+            pressed |= p->pressed;
+            let_go |= p->let_go;
+            repeated |= p->repeated;
+            repeated_fast |= p->repeated_fast;
+            tapped |= p->tapped;
+            held_on |= p->held_on;
+            tapped_twice |= p->tapped_twice;
+            long_press |= p->long_press;
+            long_let_go |= p->long_let_go;
+            both_pressed |= p->both_pressed;
+        } while (last != n);
+        in->c1 = n;
+        held = p->held;
+        to->held = held;
+        to->pressed = pressed;
+        to->let_go = let_go;
+        to->repeated = repeated;
+        to->repeated_fast = repeated_fast;
+        to->tapped = tapped;
+        to->held_on = held_on;
+        to->tapped_twice = tapped_twice;
+        to->long_press = long_press;
+        to->long_let_go = long_let_go;
+        to->both_pressed = both_pressed;
+        to->x = p->x;
+        to->y = in->unknown_20 == 0 ? p->y : -p->y;
+        to->z = p->z;
+        to->kind = in->unknown_1c;
+    }
+    if (ram_06084BD4 == 1) {
+        Recorded *r = ram_06082394++;
+
+        held = r->held;
+        to->held = held;
+        pressed = r->buttons[0] & ~8 | pressed & 8;
+        to->pressed = pressed;
+        to->let_go = r->buttons[1];
+        to->repeated = r->buttons[2];
+        to->repeated_fast = r->buttons[3];
+        to->tapped = r->buttons[4];
+        to->held_on = r->buttons[5];
+        to->tapped_twice = r->buttons[6];
+        to->long_press = r->buttons[7];
+        to->long_let_go = r->buttons[8];
+        to->both_pressed = r->buttons[9];
+        to->x = r->x;
+        to->y = r->y;
+        to->z = r->z;
+        to->kind = r->kind;
+    }
+    {
+        struct Fire *k = &ram_06081FD8;
+
+        if ((k->first | k->second) & pressed) in->unknown_14 = pressed;
+    }
+    {
+        struct Fire *k = &ram_06081FD8;
+        long both = k->first | k->second;
+
+        if ((held & both) == both) in->unknown_18 = in->unknown_14;
+        else in->unknown_18 = held;
+    }
+}
+
+/* what the first controller holds, and its stick; gives back which kind it is: 0 for none, 1: buttons only, 2: with a stick */
+int read_060261E0(long *held, char *stick)
+{
+    int kind = 0;
+    int left = 31;
+    Reply *p = (Reply *)0x20100023;
+    int what = *(volatile unsigned char *)0x20100021;
+    long count = what & 15;
+    int size;
+    long now, more;
+
+    what ^= count;
+    if (what == 0xf0) ;
+    else if (what == 0x10) ;
+    else if (what != 0) goto none;
+    while (count-- != 0) {
+        what = p->value;
+        p++;
+        left--;
+        if (what == 0xff) continue;
+        size = what & 15;
+        what ^= size;
+        if (size == 0) {
+            size = p->value;
+            p++;
+            left--;
+        }
+        if (what == 0) {
+            if (size >= 2 && left >= 2) {
+                now = p[1].value << 8 | p[0].value;
+                kind = 1;
+            }
+        } else if (what == 0x10) {
+            if (size >= 5 && left >= 5) {
+                kind = 2;
+                now = p[1].value << 8 | p[0].value;
+                stick[0] = 127 - p[2].value;
+                stick[1] = 127 - p[3].value;
+                stick[2] = 127 - p[4].value;
+            }
+        }
+        p += size;
+        left -= size;
+        if (kind != 0) {
+            while (count-- != 0) {
+                size = p->value;
+                p++;
+                left--;
+                if (size == 0xff) continue;
+                size &= 15;
+                if (size == 0) {
+                    size = p->value;
+                    p++;
+                    left--;
+                }
+                p += size;
+                left -= size;
+            }
+            if (left >= 4 && p[0].value == 0xf1 && p[1].value == 2) more = (p[3].value << 8 | p[2].value) << 16;
+            else more = 0xffff0000;
+            now |= more;
+            *held = ~now;
+            return kind;
+        }
+    }
+none:
+    *held = 0;
+    return 0;
 }
 
 /* a held button counts as pressed again after 20 frames, and then each frame */
@@ -292,6 +463,81 @@ void press_both(Input *in, Pad *p)
     }
     p->both_pressed = out;
     in->both_time = time;
+}
+
+/* a stick made of the buttons: it goes faster the longer they're held, and back when they aren't */
+void read_060265D8(long held, char *stick)
+{
+    Input *in = &input;
+    long pushed;
+    long n, now;
+
+    pushed = held & 0xc0;
+    n = in->c2;
+    now = in->c6;
+    if (in->c4) {
+        if (pushed == 0) {
+            n = 0;
+            in->c4 = 0;
+        }
+    } else if (pushed != 0) {
+        n = 0;
+        in->c4 = 1;
+    }
+    n++;
+    if (n > 15) n = 15;
+    in->c2 = n;
+    n = ram_06046274[n];
+    if (pushed != 0) {
+        if (held & 0x40) {
+            now += n;
+            if (now > 127) now = 127;
+        } else if (held & 0x80) {
+            now -= n;
+            if (now < -128) now = -128;
+        }
+    } else if (now < 0) {
+        now += n;
+        if (now > 0) now = 0;
+    } else if (now > 0) {
+        now -= n;
+        if (now < 0) now = 0;
+    }
+    in->c6 = now;
+    stick[0] = now;
+    pushed = held & 0x30;
+    n = in->c3;
+    now = in->c7;
+    if (in->c5) {
+        if (pushed == 0) {
+            n = 0;
+            in->c5 = 0;
+        }
+    } else if (pushed != 0) {
+        n = 0;
+        in->c5 = 1;
+    }
+    n++;
+    if (n > 15) n = 15;
+    in->c3 = n;
+    n = ram_06046274[n];
+    if (pushed != 0) {
+        if (held & 0x10) {
+            now += n;
+            if (now > 127) now = 127;
+        } else if (held & 0x20) {
+            now -= n;
+            if (now < -128) now = -128;
+        }
+    } else if (now < 0) {
+        now += n;
+        if (now > 0) now = 0;
+    } else if (now > 0) {
+        now -= n;
+        if (now < 0) now = 0;
+    }
+    in->c7 = now;
+    stick[1] = now;
 }
 
 void usual_buttons(void)

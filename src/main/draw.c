@@ -21,7 +21,7 @@ typedef struct {
     void *faces;                        /* 0C */
 } Model;
 
-typedef struct { long control, unknown_04, mode; } Extra;       /* what a command gets on top of the face's own */
+typedef struct { long control, turned, mode; } Extra;       /* what a command gets on top of the face's own */
 
 typedef struct {
     void (*routine)();
@@ -34,6 +34,17 @@ typedef struct {
     Point from;                         /* 18 */
     Point seen_from;                    /* 1E: the same, turned as the model is */
 } Light;
+
+typedef struct { short count; Point *at; } Part;
+typedef struct { long *x, *y, *z; short *turn_x, *turn_y, *turn_z; } Move;      /* any of them may be missing */
+typedef struct Bone {
+    long kind;
+    long x, y, z;                       /* 04 */
+    short turn[3];                      /* 10 */
+    long depth, width;                  /* 18 */
+    Model *model;                       /* 20 */
+    struct Bone *child, *next;          /* 24 */
+} Bone;
 
 #define TIMER_STATUS (*(volatile unsigned char *)0xfffffe11)    /* 128: the second processor waits */
 /* if it does, it's taken */
@@ -49,6 +60,16 @@ extern Light light;
 extern Matrix ram_06046154;
 extern Point ram_060461B4;
 void copy_matrix(long *from, long *to);
+void push_matrix(void);
+void pop_matrix(void);
+void translate_top_y(long y);
+void translate_top_x(long x);
+void translate_top_z(long z);
+void rotate_top_x(short a);
+void rotate_top_y(short a);
+void rotate_top_z(short a);
+void rotate_top_zyx(short *a);
+int is_in_view(long width, long depth);
 void rotate_x(short a, long *m);
 void rotate_y(short a, long *m);
 void turn_point_near(Point *from, long *to, long *m);
@@ -1511,6 +1532,96 @@ int share_060236BE(Model *m, long a, long b)
     return 1;
 }
 
+/* a creature's bones, each with what hangs from it: a move or the bone itself says where it is, the points of its parts are turned
+   for others to use, and its model is drawn if it can be seen */
+void draw_0602374C(Bone *b, Move **move, int now, Part **parts, long ***places, unsigned short **shades)
+{
+    push_matrix();
+    if (*move) {
+        if ((*move)->x == 0) translate_top_x(b->x);
+        else translate_top_x((*move)->x[now]);
+        if ((*move)->y == 0) translate_top_y(b->y);
+        else translate_top_y((*move)->y[now]);
+        if ((*move)->z == 0) translate_top_z(b->z);
+        else translate_top_z((*move)->z[now]);
+        if ((*move)->turn_z == 0) rotate_top_z(b->turn[2]);
+        else rotate_top_z((*move)->turn_z[now]);
+        if ((*move)->turn_y == 0) rotate_top_y(b->turn[1]);
+        else rotate_top_y((*move)->turn_y[now]);
+        if ((*move)->turn_x == 0) rotate_top_x(b->turn[0]);
+        else rotate_top_x((*move)->turn_x[now]);
+    } else {
+        translate_top_x(b->x);
+        translate_top_y(b->y);
+        translate_top_z(b->z);
+        rotate_top_zyx(b->turn);
+    }
+    if (*parts) {
+        Point *from = (*parts)->at;
+        long *to = **places;
+        long *m = top_matrix;
+        int n = (*parts)->count;
+
+        for (; n > 0; n--) {
+            turn_point_near(from, to, m);
+            from++;
+            to += 3;
+        }
+        (*parts)++;
+        (*places)++;
+    }
+    if (is_in_view(b->width, b->depth)) {
+        if (*shades == 0 || (**shades & 0x8000) == 0) {
+            switch (b->kind) {
+            case 0:
+                share_06023182(b->model);
+                break;
+            case 1:
+                share_06023288(b->model);
+                break;
+            case 2:
+                share_06023308(b->model);
+                break;
+            case 3:
+                share_06023388(b->model);
+                break;
+            case 6:
+                break;
+            case 7:
+                break;
+            }
+        } else {
+            switch (b->kind) {
+            case 0:
+            case 1:
+                share_06023408(b->model, **shades);
+                break;
+            case 2:
+                share_06023496(b->model, **shades);
+                break;
+            case 3:
+                share_06023526(b->model, **shades);
+                break;
+            case 6:
+                break;
+            case 7:
+                break;
+            }
+        }
+    }
+    if (b->child) {
+        if (*shades) (*shades)++;
+        if (*move) (*move)++;
+        draw_0602374C(b->child, move, now, parts, places, shades);
+    }
+    pop_matrix();
+    if (b->next) {
+        if (*shades) (*shades)++;
+        if (*move) (*move)++;
+        draw_0602374C(b->next, move, now, parts, places, shades);
+    }
+}
+
 void turn_light(short x, short y)
 {
     Matrix m;
@@ -1639,7 +1750,7 @@ int in_sight(Seen *points, Face *f, Extra *x)
     if (flags[0] & 4 || flags[1] & 4 || flags[2] & 4 || flags[3] & 4) return 0;
     if (flags[0] & flags[1] & flags[2] & flags[3] & 8) return 0;
     x->mode = 0x1000;
-    x->control = x->unknown_04 = 0;
+    x->control = x->turned = 0;
     if (flags[0] & flags[1] & flags[2] & flags[3] & 1) return 0;
     else x->mode |= 0x800;
     return 1;
@@ -1657,18 +1768,18 @@ int in_sight_turned(Seen *points, Face *f, Extra *x)
     if (flags[0] & 4 || flags[1] & 4 || flags[2] & 4 || flags[3] & 4) return 0;
     if (flags[0] & flags[1] & flags[2] & flags[3] & 8) return 0;
     x->mode = 0x1000;
-    x->control = x->unknown_04 = 0;
+    x->control = x->turned = 0;
     if (!(flags[0] & 1 | flags[1] & 1 | flags[2] & 1 | flags[3] & 1)) {
         x->mode |= 0x800;
     } else if (flags[0] & 1) {
         x->control = 32;
-        x->unknown_04++;
+        x->turned++;
         if (flags[1] & 1) {
             x->control = 48;
-            x->unknown_04++;
+            x->turned++;
             if (flags[2] & 1) {
                 x->control = 16;
-                x->unknown_04++;
+                x->turned++;
                 if (flags[3] & 1) return 0;
             }
         }
@@ -1709,6 +1820,76 @@ void put_picture(Command *c, Seen *points, Face *f, long *z, Extra *x)
     c->xb = points[*corner].x;
     c->yb = -points[*corner].y;
     z[1] = points[*corner].at[2];
+}
+
+/* turned: which corner of the picture comes first */
+void put_picture_060240E2(Command *c, Seen *points, Face *f, long *z, Extra *x)
+{
+    short *corner = f->corner;
+
+    c->control = f->control | x->control;
+    c->mode = f->mode | x->mode;
+    c->colour = f->colour;
+    c->address = f->address;
+    c->size = f->size;
+    switch (x->turned) {
+    case 0:
+        c->xa = points[*corner].x;
+        c->ya = -points[*corner].y;
+        z[0] = points[*corner++].at[2];
+        c->xd = points[*corner].x;
+        c->yd = -points[*corner].y;
+        z[3] = points[*corner++].at[2];
+        c->xc = points[*corner].x;
+        c->yc = -points[*corner].y;
+        z[2] = points[*corner++].at[2];
+        c->xb = points[*corner].x;
+        c->yb = -points[*corner].y;
+        z[1] = points[*corner].at[2];
+        break;
+    case 1:
+        c->xd = points[*corner].x;
+        c->yd = -points[*corner].y;
+        z[0] = points[*corner++].at[2];
+        c->xa = points[*corner].x;
+        c->ya = -points[*corner].y;
+        z[3] = points[*corner++].at[2];
+        c->xb = points[*corner].x;
+        c->yb = -points[*corner].y;
+        z[2] = points[*corner++].at[2];
+        c->xc = points[*corner].x;
+        c->yc = -points[*corner].y;
+        z[1] = points[*corner].at[2];
+        break;
+    case 2:
+        c->xc = points[*corner].x;
+        c->yc = -points[*corner].y;
+        z[0] = points[*corner++].at[2];
+        c->xb = points[*corner].x;
+        c->yb = -points[*corner].y;
+        z[3] = points[*corner++].at[2];
+        c->xa = points[*corner].x;
+        c->ya = -points[*corner].y;
+        z[2] = points[*corner++].at[2];
+        c->xd = points[*corner].x;
+        c->yd = -points[*corner].y;
+        z[1] = points[*corner].at[2];
+        break;
+    case 3:
+        c->xb = points[*corner].x;
+        c->yb = -points[*corner].y;
+        z[0] = points[*corner++].at[2];
+        c->xc = points[*corner].x;
+        c->yc = -points[*corner].y;
+        z[3] = points[*corner++].at[2];
+        c->xd = points[*corner].x;
+        c->yd = -points[*corner].y;
+        z[2] = points[*corner++].at[2];
+        c->xa = points[*corner].x;
+        c->ya = -points[*corner].y;
+        z[1] = points[*corner].at[2];
+        break;
+    }
 }
 
 void put_polygon(Command *c, Seen *points, Face *f, long *z)
@@ -1766,7 +1947,8 @@ void put_line(Command *c, Seen *points, Face *f, long *z)
     z[0] = points[*corner++].at[2];
     c->xb = points[*corner].x;
     c->yb = -points[*corner].y;
-    z[3] = z[2] = z[1] = points[*corner].at[2];
+    z[1] = points[*corner].at[2];
+    z[3] = z[2] = z[1];
 }
 
 void sort_by_mean(long *z)
@@ -1884,15 +2066,15 @@ Shades *shade_corners(Round *f)
 {
     Point turned[4];
     Shades *s;
-    Point *p;
+    long *m = top_matrix;
     int i;
 
     s = --drawn.shades;
-    turn_direction(&f->normals[0], &turned[0], top_matrix);
-    turn_direction(&f->normals[1], &turned[3], top_matrix);
-    turn_direction(&f->normals[2], &turned[2], top_matrix);
-    turn_direction(&f->normals[3], &turned[1], top_matrix);
-    for (p = &turned[3], i = 3; p >= turned; p--, i--) s->corner[i] = shade_of(p);
+    turn_direction(&f->normals[0], &turned[0], m);
+    turn_direction(&f->normals[1], &turned[3], m);
+    turn_direction(&f->normals[2], &turned[2], m);
+    turn_direction(&f->normals[3], &turned[1], m);
+    for (i = 3; i >= 0; i--) s->corner[i] = shade_of(&turned[i]);
     return s;
 }
 
@@ -1900,52 +2082,37 @@ Shades *second_shade_corners(Round *f)
 {
     Point turned[4];
     Shades *s;
-    Point *p;
+    long *m = second_matrix;
     int i;
 
     s = --second_drawn.shades;
-    turn_direction(&f->normals[0], &turned[0], second_matrix);
-    turn_direction(&f->normals[1], &turned[3], second_matrix);
-    turn_direction(&f->normals[2], &turned[2], second_matrix);
-    turn_direction(&f->normals[3], &turned[1], second_matrix);
-    for (p = &turned[3], i = 3; p >= turned; p--, i--) s->corner[i] = shade_of(p);
+    turn_direction(&f->normals[0], &turned[0], m);
+    turn_direction(&f->normals[1], &turned[3], m);
+    turn_direction(&f->normals[2], &turned[2], m);
+    turn_direction(&f->normals[3], &turned[1], m);
+    for (i = 3; i >= 0; i--) s->corner[i] = shade_of(&turned[i]);
     return s;
 }
+
+/* no more than there is */
+#pragma inline(top_of)
+static long top_of(long n) { return n > 31 ? 31 : n; }
 
 /* the light on what looks that way, as a colour */
 unsigned short shade_of(Point *normal)
 {
-    long d;
+    long d, x;
     short r, g, b;
 
-    d = dot_points(normal, &light.from);
-    d = d > 0 ? 0 : -d;
+    if ((x = dot_points(normal, &light.from)) > 0) d = 0;
+    else d = -x;
     r = fixed_mul(light.red, d);
     g = fixed_mul(light.green, d);
     b = fixed_mul(light.blue, d);
-    r = r + light.dark_red > 31 ? 31 : r + light.dark_red;
-    g = g + light.dark_green > 31 ? 31 : g + light.dark_green;
-    b = b + light.dark_blue > 31 ? 31 : b + light.dark_blue;
+    r = top_of(r + light.dark_red);
+    g = top_of(g + light.dark_green);
+    b = top_of(b + light.dark_blue);
     return b << 10 | g << 5 | r | 0x8000;
-}
-
-/* the same, but if it's to be the second one it is waited for */
-void draw_or_wait(Face *f, int second)
-{
-    Job *j;
-
-    if (second == 0) {
-        draw_0602194E(f);
-        return;
-    }
-    while (!TAKE_SECOND()) ;
-    j = (Job *)((long)&job | UNCACHED);
-    j->routine = second_06022DE2;
-    j->a = (long)f;
-    j->b = 0;
-    j->c = 0;
-    j->d = 0;
-    CALL_SECOND = 0xffff;
 }
 
 /* 06024B6C: a colour in the light: what faces away from it gets only the little that's everywhere */
@@ -1978,4 +2145,23 @@ unsigned short shade_colour(Point *normal, unsigned short colour)
     c = b << 10 | g << 5 | r | 0x8000;
     if (c == 0x7ffe || c == 0xfffe) return 0x83e0;
     return b << 10 | g << 5 | r | 0x8000;
+}
+
+/* the same, but if it's to be the second one it is waited for */
+void draw_or_wait(Face *f, int second)
+{
+    Job *j;
+
+    if (second == 0) {
+        draw_0602194E(f);
+        return;
+    }
+    while (!TAKE_SECOND()) ;
+    j = (Job *)((long)&job | UNCACHED);
+    j->routine = second_06022DE2;
+    j->a = (long)f;
+    j->b = 0;
+    j->c = 0;
+    j->d = 0;
+    CALL_SECOND = 0xffff;
 }

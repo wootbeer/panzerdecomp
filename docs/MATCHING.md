@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-514 routines of `main` so far: **382 have the game's code**, 218 of them also the constants in the same places. The other places depend on the
+527 routines of `main` so far: **393 have the game's code**, 237 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -29,11 +29,11 @@ routines before them in the file, and so does the order of a few instructions, s
 | `view.c` | the scroll planes: place, size, loading, turning | 24 of 33 |
 | `memory.c` | memory by the piece | 5 of 5 |
 | `main.c` | parts of the start, the displays of the logos and the movie, the film stream | 8 of 12 |
-| `draw.c` | drawing shapes on either processor, the light | 42 of 69 |
+| `draw.c` | drawing shapes on either processor, the light | 49 of 71 |
 | `sort.c` | what is drawn, sorted by depth | 4 of 6 |
 | `sprite.c` | sprites, moving pictures, what is on the screen | 17 of 20 |
 | `line.c` | lines, plain, clear and shaded | 9 of 9 |
-| `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 14 |
+| `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 17 |
 | `text.c` | text on a scroll plane | 8 of 12 |
 | `files.c` | reading files, and the queue of them | 3 of 4 |
 | `state.c` | what something does, and what it does next | 6 of 6 |
@@ -53,13 +53,14 @@ routines before them in the file, and so does the order of a few instructions, s
 | `reel.c` | reels of pictures | 2 of 2 |
 | `shape.c` | pictures that stand upright, as big as they are far | 3 of 6 |
 | `corner.c` | where the corners of a flat thing are on the screen | 2 of 2 |
-| `fade.c` | the shifts of the colours | 0 of 2 |
+| `fade.c` | the shifts of the colours | 0 of 3 |
 | `flight.c` | the dragon's matrix, how far it may go from the way, its wings | 5 of 7 |
 | `settings.c` | the settings at the start, and the files that stay loaded | 1 of 1 |
 | `title.c` | the title: its display, words that come and go, the movie before it | 4 of 5 |
 | `programs.c` | the files that a program needs | 1 of 1 |
 | `begin.c` | VDP1 and the lists of what is drawn, at the start | 0 of 1 |
 | `eye.c` | the eye that goes with the dragon | 0 of 1 |
+| `gauge.c` | the life that is left, the enemy's, and the radar | 4 of 7 |
 
 Nearly all of the others have the right instructions and differ in the register or the place of a few; `python tools/match.py FILE` lists them.
 
@@ -69,11 +70,14 @@ A call within a file is `bsr` where it reaches, one to another file always `jsr`
 `bsr` that there is none: 725 near calls and 117 far ones, without a contradiction. That is how the sources here are grouped where it says
 anything. Their names are ours.
 
-Some routines are right and don't show it yet, because routines that belong between them and what they call aren't in C. `second_06022AC4`,
-`draw_0602098C`, `in_sight_turned` and `step_060081E4` give the game's code when what they call is as far away as in the game. They count as not
+Some routines are right and don't show it yet, because routines that belong between them and what they call aren't in C.
+`second_06022AC4` came right that way. `draw_0602098C`, `in_sight_turned` and `step_060081E4` give the game's code when what they call is as far away as in the game. They count as not
 matching until the file is whole.
 
 ### What a last difference often came from
+- `if (x) return; ... goto draw;` where a `break` would do: the jump goes straight to the end instead of to a second jump (`step_06028B1E`)
+- a block in braces, as a macro makes it, instead of an inlined routine or variables of the whole routine; only one level is inlined
+- `short at[4]` instead of two pairs: the order of stores to it
 - `return x; else if (...)` instead of a second `if`: it decides between r2 and r3 for what is tested
 - `if (++n >= 20)` in one, not two statements; `x = p->q - 1; p->q = x;` instead of `x = --p->q`
 - one variable that holds a constant twice; the order of the declarations is the order of their constants

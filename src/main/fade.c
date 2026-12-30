@@ -52,6 +52,70 @@ void fade_06028050(Fade *f, unsigned short from, unsigned short colour, int n)
     f->blue_step = end_div();
 }
 
+/* 06028154: the next step of both */
+void step_fades(void)
+{
+    Registers *r = register_sets;
+    Registers *s;
+    Fade *f;
+    short high;
+
+    f = &ram_060825BC;
+    if (f->over == 0) {
+        if (f->left-- != 0) {
+            f->red += f->red_step;
+            f->green += f->green_step;
+            f->blue += f->blue_step;
+            *(Word *)0x25f80114 = high = (unsigned long)f->red >> 16;
+            *(Word *)0x25f80116 = high = (unsigned long)f->green >> 16;
+            *(Word *)0x25f80118 = high = (unsigned long)f->blue >> 16;
+        } else {
+            *(Word *)0x25f80114 = f->to_red;
+            *(Word *)0x25f80116 = f->to_green;
+            *(Word *)0x25f80118 = f->to_blue;
+            s = r;
+            s->colour_shift[2] = f->to_red;
+            s->colour_shift[3] = f->to_green;
+            s->colour_shift[4] = f->to_blue;
+            s = r + 1;
+            s->colour_shift[2] = f->to_red;
+            s->colour_shift[3] = f->to_green;
+            s->colour_shift[4] = f->to_blue;
+            f->red = f->to_red << 16;
+            f->green = f->to_green << 16;
+            f->blue = f->to_blue << 16;
+            f->over = 1;
+        }
+    }
+    f = &ram_060825E0;
+    if (f->over == 0) {
+        if (f->left-- != 0) {
+            f->red += f->red_step;
+            f->green += f->green_step;
+            f->blue += f->blue_step;
+            *(Word *)0x25f8011a = high = (unsigned long)f->red >> 16;
+            *(Word *)0x25f8011c = high = (unsigned long)f->green >> 16;
+            *(Word *)0x25f8011e = high = (unsigned long)f->blue >> 16;
+        } else {
+            *(Word *)0x25f8011a = f->to_red;
+            *(Word *)0x25f8011c = f->to_green;
+            *(Word *)0x25f8011e = f->to_blue;
+            s = r;
+            s->colour_shift[5] = f->to_red;
+            s->colour_shift[6] = f->to_green;
+            s->colour_shift[7] = f->to_blue;
+            s = r + 1;
+            s->colour_shift[5] = f->to_red;
+            s->colour_shift[6] = f->to_green;
+            s->colour_shift[7] = f->to_blue;
+            f->red = f->to_red << 16;
+            f->green = f->to_green << 16;
+            f->blue = f->to_blue << 16;
+            f->over = 1;
+        }
+    }
+}
+
 /* no fading */
 void clear_fades(void)
 {

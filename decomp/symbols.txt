@@ -65,6 +65,9 @@
 0601B340 step_0601B340
 06025E24 clear_input_06025E24
 060252A4 find_settings
+06026020 gather_input
+06028154 step_fades
+06028FBE show_on_radar
 06028310 clear_fades
 0602F65A send_commands
 06015B80 init_display_06015B80

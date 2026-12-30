@@ -74,7 +74,7 @@ void update_screen(void);
 void do_copies(void);
 void read_input(void);
 void send_commands(void);
-void ram_06028154(void);
+void step_fades(void);
 void ram_0601E1E0(void);
 void show_movie(void);
 
@@ -172,7 +172,7 @@ void end_frame(void)
         }
         read_input();
         send_commands();
-        ram_06028154();
+        step_fades();
         ram_0601E1E0();
         show_movie();
     }
