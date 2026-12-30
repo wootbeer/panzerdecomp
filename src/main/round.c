@@ -1,4 +1,4 @@
-/* 06007810, 060081E4, 06011330, 0601400E, 0602BC9C, 0602BDF4, 0602C58C: odds and ends of a round. */
+/* 06007810, 060081E4, 06011330, 0601400E, 0602BC9C: odds and ends of a round. */
 #include "task.h"
 
 typedef struct {
@@ -235,29 +235,6 @@ int copy_0602BC9C(short *from)
         }
     }
     return rest;
-}
-
-void stop_0602BDF4(void)
-{
-    ram_0608239C.a[0] = 0;
-    ram_0608239C.a[1] = 0;
-    ram_0608239C.a[2] = 0;
-    ram_0608239C.a[3] = 0;
-    ram_0608239C.a[4] = 0;
-    ram_0608239C.a[5] = 0;
-    ram_06084BC8 = 0;
-    start_song(0, 0);
-}
-
-void end_when_quiet(Task *t)
-{
-    Files *f;
-
-    if (ram_06086D19 || ram_06086D1B) return;
-    f = &files;
-    f->unknown_01 = 2;
-    ram_06081D1A = 0;
-    t->routine = 0;
 }
 
 /* 06006850: the next part of the way */

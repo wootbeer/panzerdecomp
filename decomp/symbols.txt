@@ -66,6 +66,8 @@
 06025E24 clear_input_06025E24
 060250EC start_options
 060252A4 find_settings
+0602537C choose_settings
+06025900 choose_buttons
 06026020 gather_input
 06028154 step_fades
 06028FBE show_on_radar
@@ -883,8 +885,12 @@
 0602C58C end_when_quiet
 0601EAEC step_0601EAEC
 0601ECD0 step_0601ECD0
+0602BE14 step_opening
 0602C5B4 step_title
 0602C73E play_round
+0602CBFA show_results
+0602DB16 ask_to_continue
+0602E160 show_rank
 0602D4A6 step_0602D4A6
 0602D654 step_0602D654
 0602D890 step_0602D890

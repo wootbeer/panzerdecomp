@@ -1,28 +1,9 @@
-/* 0602E93C: the title: words that come and go; and 06024F48: the movie before it */
+/* 06024F48: the movies before the title */
 #include "task.h"
-
-typedef struct {
-    Task *task[3];
-    char unknown_0c, step, unknown_0e[6];
-    long time;                          /* 14 */
-    long shown;                         /* 18 */
-} Words;
 
 typedef struct { void *file, *pcm; long samples; } Stream;
 
-typedef struct {
-    short unknown_00[7], ramctl;
-    long cycle_a0, cycle_a1, cycle_b0, cycle_b1;        /* 10 */
-    char unknown_20[0xd0];
-    short order_f0, order_f2, order_f4, order_f6;
-    short planes_f8, planes_fa, planes_fc;
-} Registers;
-
-extern Registers *registers;
-extern char changed;
-extern unsigned short text_base;
-extern long text_x, text_y;
-extern char ram_060481B1[], ram_060461BC[], ram_060825BC[];
+extern char ram_060461BC[], ram_060825BC[];
 extern Stream ram_0604CF34;
 extern long ram_060455F8[];
 extern char ram_0604530C[];
@@ -30,7 +11,6 @@ void set_display(long *options);
 void ram_060299A6(long *options);
 void unpack_later(void *from, void *to);
 int copy_later(void *from, void *to, int n);
-int print_high_line(char *s);
 typedef struct { char *name; long with; } MovieOf;
 typedef struct {
     void (*routine)();
@@ -43,8 +23,6 @@ extern long ram_06082358;
 void load_pictures(void);
 void step_0601E9DA(Movies *t);
 void *add_task(void *parent, void *routine);
-void init_registers(void);
-void init_text(int plane);
 void init_movie_display(void);
 void open_stream(Stream *s, char *name);
 int play_stream(Stream *s);
@@ -113,39 +91,4 @@ void step_06024FB2(Movies *t)
         t->step = 1;
         break;
     }
-}
-
-void step_0602E93C(Words *t)
-{
-    switch (t->step) {
-    case 0:
-        t->shown = 1;
-        t->step++;
-    case 1:
-        text_base = 0xe000;
-        text_x = 13;
-        text_y = 23;
-        print_high_line(ram_060481B1 + (char)((char)t->shown * 20));
-        t->time = 4;
-        t->step++;
-    case 2:
-        if (t->time--) break;
-        t->shown ^= 1;
-        t->step = 1;
-        break;
-    }
-}
-
-void init_display_0602EA9C(void)
-{
-    init_registers();
-    registers->cycle_a0 = 0xff37ffff, changed = 1;
-    init_text(3);
-    registers->order_f0 = 0x707;
-    registers->order_f2 = 0x707;
-    registers->order_f4 = 0x707;
-    registers->order_f6 = 0x707, changed = 1;
-    registers->planes_f8 = 0;
-    registers->planes_fa = 0x700;
-    registers->planes_fc = 0, changed = 1;
 }

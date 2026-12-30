@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-541 routines of `main` so far: **397 have the game's code**, 239 of them also the constants in the same places. The other places depend on the
+547 routines of `main` so far: **397 have the game's code**, 243 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -38,11 +38,10 @@ routines before them in the file, and so does the order of a few instructions, s
 | `files.c` | reading files, and the queue of them | 3 of 4 |
 | `state.c` | what something does, and what it does next | 6 of 6 |
 | `puff.c` | small tasks: moving pictures that go by themselves | 5 of 9 |
-| `round.c` | odds and ends of a round | 13 of 20 |
+| `round.c` | odds and ends of a round | 11 of 18 |
 | `area.c` | the area of a flat shape | 0 of 3 |
 | `rider.c` | drawing the dragon and its rider, in each way of moving | 18 of 20 |
 | `burst.c` | what bursts | 6 of 10 |
-| `picture.c` | pictures on the screen | 4 of 4 |
 | `start.c` | the start of a program, and what is done at the end and the start of each picture | 4 of 6 |
 | `unpack.c` | unpacking | 3 of 3 |
 | `machine.c` | the processor's own registers | 3 of 3 |
@@ -56,15 +55,15 @@ routines before them in the file, and so does the order of a few instructions, s
 | `fade.c` | the shifts of the colours | 0 of 3 |
 | `flight.c` | the dragon's matrix, how far it may go from the way, its wings | 5 of 7 |
 | `settings.c` | the settings at the start, and the files that stay loaded | 1 of 1 |
-| `title.c` | the title: its display, words that come and go, the movie before it | 3 of 4 |
+| `title.c` | the movies before the title | 1 of 2 |
 | `programs.c` | the files that a program needs | 1 of 1 |
 | `begin.c` | VDP1 and the lists of what is drawn, at the start | 0 of 1 |
 | `eye.c` | the eye that goes with the dragon | 0 of 1 |
 | `gauge.c` | the life that is left, the enemy's, and the radar | 4 of 7 |
 | `ending.c` | the endings: the movies, and the pictures and names after them | 4 of 6 |
 | `words.c` | the words over the movies, and before the game | 1 of 2 |
-| `options.c` | the menu of the settings | 1 of 2 |
-| `passages.c` | from one part of the game to the next: the title, a round from start to end, what comes after | 0 of 5 |
+| `options.c` | the menus of the settings and the buttons, and lists of pictures | 5 of 8 |
+| `passages.c` | from one part of the game to the next: the title, a round from start to end, what comes after | 4 of 13 |
 
 Nearly all of the others have the right instructions and differ in the register or the place of a few; `python tools/match.py FILE` lists them.
 
