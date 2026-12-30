@@ -37,7 +37,7 @@ typedef struct { short x, y, z; } Turn;
 typedef struct { char unknown_00[76]; long at[3]; } Placed;
 typedef struct { short unknown_00[65], flags, way; } Seer;          /* 82 */
 typedef struct {
-    long unknown_00[2];
+    short count, unknown_02[3];         /* 00 */
     long (*from)[3];                    /* 08 */
     long (*at)[3];                      /* 0C */
     short *lean;                        /* 10 */
@@ -249,4 +249,126 @@ void place_eye(Eyes *t, int n)
     to->y = a[1];
     if (t->lean) to->z = t->lean[n];
     else to->z = 0;
+}
+
+/* 06010246: the eye goes to the last of its places */
+typedef struct {
+    char unknown_00[320];
+    long unknown_140[3];
+    long from[3];                       /* 14C */
+    long at[3];                         /* 158 */
+    Turn turn;                          /* 164 */
+    Turn whole_turn;                    /* 16A */
+    char unknown_170[6];
+    short aim_x, aim_y;                 /* 176 */
+} Eyed;
+
+typedef struct {
+    long unknown_00[3];
+    long from[3];                       /* 0C */
+    long at[3];                         /* 18 */
+    short turn[3], whole_turn[3];       /* 24 */
+} Seen;
+
+void place_last_eye(char *to, Eyes *e, short now, Eyed *t)
+{
+    long d[3];
+    short a[3];
+    long m[12];
+    long *what;
+    Seen *o = (Seen *)((char *)t + 320);
+
+    if (e->unknown_14 == 0) what = (long *)to;
+    else what = (long *)*e->unknown_14;
+    if (e->at) {
+        d[0] = e->at[e->count - 1][0];
+        d[1] = e->at[e->count - 1][1];
+        d[2] = e->at[e->count - 1][2];
+    } else {
+        d[0] = d[1] = d[2] = 0;
+    }
+    d[0] -= e->from[e->count - 1][0];
+    d[1] -= e->from[e->count - 1][1];
+    d[2] -= e->from[e->count - 1][2];
+    angles_from(d, a);
+    if (e->lean) a[2] = e->lean[e->count - 1];
+    else a[2] = 0;
+    copy_matrix(ram_0607FBF0, m);
+    translate(e->from[e->count - 1], m);
+    rotate_y(a[1], m);
+    rotate_x(a[0], m);
+    rotate_z(a[2], m);
+    { long *p = m; o->at[0] = m[9]; o->at[1] = p[10]; o->at[2] = p[11]; }
+    find_turn(o->whole_turn, m);
+    o->from[0] = e->from[e->count - 1][0];
+    o->from[1] = e->from[e->count - 1][1];
+    o->from[2] = e->from[e->count - 1][2];
+    o->turn[0] = a[0];
+    o->turn[1] = a[1];
+    o->turn[2] = a[2];
+}
+
+/* 06010710: how fast the dragon goes; where the eye is, the rider and what the rider aims at, for all to read */
+typedef struct { long x, y, z; } Vector;
+typedef struct { short unknown_00[16]; long at[3]; Vector drawn_at; } Carried;    /* 20, 2C */
+extern long ram_0607FB70[3];
+extern Vector ram_0607FB88, ram_0607FB64, ram_0607FBA0;
+extern short ram_0607FB9A;
+extern Turn ram_0607FB5E, ram_0607FBAC, ram_0607FBB2;
+long fixed_mul(long a, long b);
+long square_root(long x);
+void translate_by(long x, long y, long z, long *m);
+
+void tell_places(Eyed *t)
+{
+    Carried *d = (Carried *)((char *)t + 28);
+    Seen *e = (Seen *)((char *)t + 320);
+    long m[12];
+    short a[4];
+    long v[3];
+    long *p;
+    Matrix *M;
+
+    ram_0607FB7C[0] = d->at[0] - ram_0607FB70[0];
+    ram_0607FB7C[1] = d->at[1] - ram_0607FB70[1];
+    ram_0607FB7C[2] = d->at[2] - ram_0607FB70[2];
+    ram_0607FB70[0] = d->at[0];
+    ram_0607FB70[1] = d->at[1];
+    ram_0607FB70[2] = d->at[2];
+    ram_0607FB88.x = d->drawn_at.x;
+    ram_0607FB88.y = d->drawn_at.y;
+    ram_0607FB88.z = d->drawn_at.z;
+    ram_0607FB9A = square_root(fixed_mul(ram_0607FB7C[0], ram_0607FB7C[0]) + fixed_mul(ram_0607FB7C[1], ram_0607FB7C[1]) + fixed_mul(ram_0607FB7C[2], ram_0607FB7C[2]));
+    { Vector *p = (Vector *)ram_0607FB4C; p->x = e->at[0]; p->y = e->at[1]; p->z = e->at[2]; }
+    ram_0607FB58.x = e->whole_turn[0];
+    ram_0607FB58.y = e->whole_turn[1];
+    ram_0607FB58.z = e->whole_turn[2];
+    ram_0607FB5E.x = e->turn[0];
+    ram_0607FB5E.y = e->turn[1];
+    ram_0607FB5E.z = e->turn[2];
+    ram_0607FB64.x = d->drawn_at.x;
+    ram_0607FB64.y = d->drawn_at.y;
+    ram_0607FB64.z = d->drawn_at.z;
+    copy_matrix(ram_0607FBC0, m);
+    translate(&d->drawn_at.x, m);
+    rotate_y(t->aim_y, m);
+    rotate_x(t->aim_x, m);
+    translate_by(-4, 131, -265, m);
+    p = m;
+    ram_0607FBA0.x = m[9];
+    ram_0607FBA0.y = p[10];
+    ram_0607FBA0.z = p[11];
+    translate_z(-0x10000, p);
+    v[0] = p[9];
+    v[1] = p[10];
+    v[2] = p[11];
+    v[0] -= d->at[0] - 4;
+    v[1] -= d->at[1] + 131;
+    v[2] -= d->at[2] - 265;
+    angles_of(v, a);
+    ram_0607FBAC.x = a[0];
+    ram_0607FBAC.y = a[1];
+    ram_0607FBB2.x = t->aim_x;
+    ram_0607FBB2.y = t->aim_y;
+    ram_0607FBB2.z += 102;
 }

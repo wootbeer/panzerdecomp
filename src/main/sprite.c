@@ -666,3 +666,28 @@ int draw_moving_at(Moving *m, long *place)
     }
     return m->state;
 }
+
+/* 06031830: the corners of a square that is turned: its middle, how large it is, the angle */
+typedef struct { long sine[0x400], cosine[0x1000]; } SineTable;
+#define SINES ((SineTable *)0x200000)
+
+#define TURN_CORNER(n, w, h) \
+    by[0] = w; \
+    by[1] = h; \
+    to[n * 2] = fixed_mul(by[0], cosine) - fixed_mul(by[1], sine); \
+    to[n * 2 + 1] = fixed_mul(by[0], sine) + fixed_mul(by[1], cosine); \
+    to[n * 2] += at[0]; \
+    to[n * 2 + 1] += at[1];
+
+void turn_square(short *at, short *size, short angle, short *to)
+{
+    long sine, cosine;
+    short by[2];
+
+    sine = ((long *)0x200000)[angle & 4095];
+    cosine = ((long *)0x201000)[angle & 4095];
+    TURN_CORNER(0, -(size[0] >> 1), size[1] >> 1)
+    TURN_CORNER(1, size[0] >> 1, size[1] >> 1)
+    TURN_CORNER(2, size[0] >> 1, -(size[1] >> 1))
+    TURN_CORNER(3, -(size[0] >> 1), -(size[1] >> 1))
+}

@@ -51,6 +51,7 @@
 0600FB40 place_flier
 0601042C stay_on_way
 060202BC find_turn              ; (to, matrix): the three angles of a matrix
+060204A0 invert_060204A0
 06024F48 step_06024F48
 0602B0B0 set_plane_angles_0602B0B0
 0602E558 choose_difficulty
@@ -101,6 +102,7 @@
 060105F4 make_flier_matrices
 06010D3C look_at_06010D3C
 060114A0 place_eye
+06010246 place_last_eye
 06006850 start_part
 0607CFA8 parts
 0603010A sort_drawn
@@ -759,6 +761,7 @@
 060312A2 is_box_seen
 060312F2 is_box_seen_by
 06031354 is_box_at_seen
+06031830 turn_square
 060313CC are_two_seen
 06031410 are_four_seen
 06026816 project
@@ -837,6 +840,8 @@
 
 # Small tasks (src/main/puff.c)
 060119F8 add_060119F8
+06011582 draw_sight
+060117D4 step_060117D4
 06011A12 ram_06011A12
 06011B4C add_06011B4C
 06011CD0 step_06011CD0
@@ -876,7 +881,7 @@
 06007856 step_06007856
 060081E4 step_060081E4
 0600697E ram_0600697E
-06010710 ram_06010710
+06010710 tell_places
 06010E80 ram_06010E80
 06011330 limit_06011330
 0601136C move_wings
@@ -955,6 +960,7 @@
 0601226C choose_0601226C
 060122BC choose_060122BC
 06014250 draw_06014250
+06014068 draw_06014068
 06013EFC next_06013EFC
 06015DE0 end_06015DE0
 06015DE6 step_06015DE6

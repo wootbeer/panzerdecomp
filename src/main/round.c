@@ -54,7 +54,7 @@ void limit_06011330(Task *t);
 void make_way_matrices(Task *t);
 void move_wings(Task *t);
 void make_flier_matrices(Task *t);
-void ram_06010710(Task *t);
+void tell_places(Task *t);
 void ram_06011E92(Task *t);
 
 typedef struct {
@@ -177,7 +177,7 @@ void step_060081E4(Task *t)
     make_way_matrices(t);
     move_wings(t);
     make_flier_matrices(t);
-    ram_06010710(t);
+    tell_places(t);
     ram_06011E92(t);
 }
 

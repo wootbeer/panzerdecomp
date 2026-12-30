@@ -764,6 +764,74 @@ void set_0601400E(Task *t)
     *(long *)((char *)t + 128) = 1280;
 }
 
+/* 06014068: who rides, for the episodes in which nobody steers: sits, or turns when hit or when asked to */
+typedef long Matrix[12];
+extern Matrix *top_matrix;
+extern long ram_0607FC20[];
+extern Move *ram_06045084[];
+extern long ram_06045094[];
+extern long ram_06082358, ram_0608237C;
+void scale_top_x(long x);
+void scale_top_y(long y);
+void scale_top_z(long z);
+
+typedef struct {
+    char unknown_00[84];
+    long at[4][3];                      /* 54 */
+    char unknown_84[28];
+    short asked, kind, unknown_a4, now; /* A0 */
+    char unknown_a8[203];
+    char is_hit;                        /* 173 */
+    char unknown_174[4];
+    short aim;                          /* 178 */
+} Rider;
+
+#define GET_PLACE(v) { \
+    Matrix *m = top_matrix; \
+    v[0] = (*m)[9]; \
+    v[1] = (*m)[10]; \
+    v[2] = (*m)[11]; \
+}
+
+void draw_06014068(Rider *t)
+{
+    Dragon *d = DRAGON(t);
+
+    if (++t->now >= ram_06045094[t->kind]) {
+        t->now = 0;
+        t->kind = 0;
+    }
+    if (t->asked == 9 || t->asked == 10 || t->asked == 11 || t->asked == 12) {
+        t->kind = 1;
+        t->now = 0;
+    } else if (ram_0608237C && t->is_hit && d->how != 10 && d->how != 12) {
+        t->kind = 2;
+        t->now = 0;
+    }
+    t->asked = 0;
+    t->kind &= 3;
+    push_matrix();
+    mul_top(ram_0607FC20);
+    scale_top_x(0x30000);
+    scale_top_y(0x30000);
+    scale_top_z(0x30000);
+    if ((ram_06082358 & 0x40000) == 0) rotate_top_y((short)(t->aim - 1024));
+    else rotate_top_y(-1024);
+    GET_PLACE(t->at[0])
+    GET_PLACE(t->at[1])
+    GET_PLACE(t->at[2])
+    GET_PLACE(t->at[3])
+    if (t->at[0][2] > 256) {
+        Move *move = ram_06045084[t->kind];
+        Part *parts = NULL;
+        long **places = NULL;
+        short *depths = NULL;
+
+        draw_0602374C((Bone *)0x218ca0, &move, t->now, &parts, &places, &depths);
+    }
+    pop_matrix();
+}
+
 typedef struct { short unknown_00[65]; Staged staged; } Moment28;
 void draw_06014250(Task *t)
 {

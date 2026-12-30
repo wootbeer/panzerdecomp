@@ -9,13 +9,13 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-568 routines of `main` so far: **412 have the game's code**, 259 of them also the constants in the same places. The other places depend on the
+577 routines of `main` so far: **412 have the game's code**, 259 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
 |---|---|---|
 | `collide.c` | bodies, layers and cells, what hits what | 27 of 39 |
-| `matrix.c` | matrices and their stack | 36 of 39 |
+| `matrix.c` | matrices and their stack | 36 of 41 |
 | `transform.c` | points and directions through a matrix | 13 of 15 |
 | `screen.c` | the display's registers, transfers in the blanking time | 17 of 20 |
 | `sound.c` | the sound driver's side, the second processor, what can be aimed at | 16 of 30 |
@@ -25,13 +25,13 @@ routines before them in the file, and so does the order of a few instructions, s
 | `ring.c` | pairs waiting in a ring | 3 of 3 |
 | `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 9 |
 | `angle.c` | the nearest of four directions | 4 of 4 |
-| `codes.c` | the hidden codes | 15 of 17 |
+| `codes.c` | the hidden codes | 15 of 18 |
 | `view.c` | the scroll planes: place, size, loading, turning | 24 of 33 |
 | `memory.c` | memory by the piece | 5 of 5 |
 | `main.c` | parts of the start, the displays of the logos and the movie, the film stream | 8 of 12 |
 | `draw.c` | drawing shapes on either processor, the light | 49 of 71 |
 | `sort.c` | what is drawn, sorted by depth | 4 of 6 |
-| `sprite.c` | sprites, moving pictures, what is on the screen | 18 of 24 |
+| `sprite.c` | sprites, moving pictures, what is on the screen | 18 of 25 |
 | `line.c` | lines, plain, clear and shaded | 9 of 9 |
 | `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 16 |
 | `text.c` | text on a scroll plane | 8 of 12 |
@@ -40,7 +40,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `puff.c` | small tasks: moving pictures that go by themselves | 5 of 9 |
 | `round.c` | odds and ends of a round | 10 of 17 |
 | `area.c` | the area of a flat shape | 0 of 3 |
-| `rider.c` | drawing the dragon and its rider, in each way of moving | 18 of 20 |
+| `rider.c` | drawing the dragon and its rider, in each way of moving | 18 of 21 |
 | `burst.c` | what bursts | 6 of 9 |
 | `start.c` | the start of a program, and what is done at the end and the start of each picture | 4 of 6 |
 | `unpack.c` | unpacking | 3 of 3 |
@@ -55,7 +55,8 @@ routines before them in the file, and so does the order of a few instructions, s
 | `corner.c` | where the corners of a flat thing are on the screen | 2 of 2 |
 | `fade.c` | windows for the sprites, the shifts of the colours | 0 of 4 |
 | `script.c` | lists of orders that tasks follow | 0 of 1 |
-| `flight.c` | the dragon's matrix, how far it may go from the way, its wings | 5 of 7 |
+| `flight.c` | the dragon's matrix, how far it may go from the way, its wings | 5 of 9 |
+| `sight.c` | what the rider aims with: the sight, and firing | 0 of 2 |
 | `settings.c` | the settings at the start, and the files that stay loaded | 1 of 1 |
 | `title.c` | the movies before the title | 1 of 2 |
 | `programs.c` | the files that a program needs | 1 of 1 |
@@ -123,6 +124,10 @@ its test behind. So it shows how the C was written, which is what's left to gues
 (240 of `main`'s 607 so far, addresses in `decomp/xbox.txt`; the last number is how alike they are, and those below .6 want checking) and
 shows one. You supply `PD1.xbe`. What it told first: reading the place out of a matrix, setting a picture and entering a command to be sorted
 are macros, with local pointers of their own; and `draw_0601D34A` has a local variable that nothing uses. What draws models differs there.
+
+- A routine that calls a near neighbour with `jsr` instead of `bsr` is in another file: so `step_060117D4` isn't in the file of `draw_06011D48`.
+- An array of two points is `short seen[2][2]`, handed over as `seen[0], seen[1]`: `draw_sight` went from 0.67 to 0.94 with that alone.
+- `invert_060204A0` works out the opposite of a matrix, leaves it on the stack, and nothing calls it.
 
 ## The other versions
 - Preview for Japan (GS-9015, version 0.100, made on 6 January 1995): an earlier state of the same source, compiled for the Saturn; two rounds, no

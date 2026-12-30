@@ -354,6 +354,73 @@ void turn_06020274(long *v, short *angles, long *to)
     transform_0601F224(v, to, m);
 }
 
+/* 060202BC: the three angles of a matrix */
+long fixed_div(long a, long b);
+long square_root(long x);
+long dot3(long *a, long *b);
+short arccosine(long x);
+short arctangent(long y, long x);
+
+void find_turn(short *to, Matrix *m)
+{
+    long v[3], w[3];
+    long a, b, c;
+    long x, y, z;
+
+    v[0] = (*m)[8];
+    v[1] = 0;
+    v[2] = -(*m)[6];
+    w[0] = (*m)[0];
+    w[1] = (*m)[1];
+    w[2] = (*m)[2];
+    a = fixed_mul(v[0], v[0]) + fixed_mul(v[1], v[1]) + fixed_mul(v[2], v[2]);
+    b = fixed_mul(w[0], w[0]) + fixed_mul(w[1], w[1]) + fixed_mul(w[2], w[2]);
+    c = fixed_div(dot3(v, w), square_root(fixed_mul(a, b)));
+    if (c < -0x10000) c = -0x10000;
+    if (c > 0x10000) c = 0x10000;
+    z = arccosine(c);
+    if ((*m)[1] > 0) z = -z;
+    a = fixed_mul((*m)[6], (*m)[6]) + fixed_mul((*m)[8], (*m)[8]);
+    b = (*m)[7];
+    x = arctangent(b, a);
+    rotate_z(z, m);
+    rotate_x(x, m);
+    v[0] = (*m)[0];
+    v[1] = 0;
+    v[2] = (*m)[2];
+    a = fixed_mul(v[0], v[0]) + fixed_mul(v[2], v[2]);
+    c = fixed_div((*m)[0], square_root(a));
+    if (c < -0x10000) c = -0x10000;
+    if (c > 0x10000) c = 0x10000;
+    y = arccosine(c);
+    if ((*m)[2] < 0) y = -y;
+    to[0] = -x & 4095;
+    to[1] = -y & 4095;
+    to[2] = -z & 4095;
+}
+
+/* 060204A0: the opposite of a matrix; but the result stays here, and nothing calls this */
+void invert_060204A0(Matrix *m)
+{
+    Matrix to;
+    long by;
+
+    by = (*m)[6] * (*m)[5] * (*m)[1] - (*m)[7] * (*m)[5] * (*m)[0] - (*m)[3] * (*m)[8] * (*m)[1] - (*m)[6] * (*m)[4] * (*m)[2]
+        + (*m)[4] * (*m)[8] * (*m)[0] + (*m)[2] * (*m)[3] * (*m)[7];
+    to[0] = ((*m)[4] * (*m)[8] - (*m)[7] * (*m)[5]) / by;
+    to[3] = ((*m)[7] * (*m)[2] - (*m)[8] * (*m)[1]) / by;
+    to[6] = ((*m)[5] * (*m)[1] - (*m)[4] * (*m)[2]) / by;
+    to[9] = 0;
+    to[1] = ((*m)[6] * (*m)[5] - (*m)[3] * (*m)[8]) / by;
+    to[4] = ((*m)[8] * (*m)[0] - (*m)[6] * (*m)[2]) / by;
+    to[7] = ((*m)[3] * (*m)[2] - (*m)[5] * (*m)[0]) / by;
+    to[10] = 0;
+    to[2] = ((*m)[3] * (*m)[7] - (*m)[6] * (*m)[4]) / by;
+    to[5] = ((*m)[6] * (*m)[1] - (*m)[7] * (*m)[0]) / by;
+    to[8] = ((*m)[4] * (*m)[0] - (*m)[3] * (*m)[1]) / by;
+    to[11] = 0;
+}
+
 /* 06026A0C: are the four corners all where the first processor can draw them? */
 typedef struct { short at[8]; } Corners;
 int fits_06026A0C(short *q)
