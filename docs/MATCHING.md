@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-557 routines of `main` so far: **411 have the game's code**, 257 of them also the constants in the same places. The other places depend on the
+558 routines of `main` so far: **411 have the game's code**, 258 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -38,10 +38,10 @@ routines before them in the file, and so does the order of a few instructions, s
 | `files.c` | reading files, and the queue of them | 3 of 4 |
 | `state.c` | what something does, and what it does next | 6 of 6 |
 | `puff.c` | small tasks: moving pictures that go by themselves | 5 of 9 |
-| `round.c` | odds and ends of a round | 11 of 18 |
+| `round.c` | odds and ends of a round | 10 of 17 |
 | `area.c` | the area of a flat shape | 0 of 3 |
 | `rider.c` | drawing the dragon and its rider, in each way of moving | 18 of 20 |
-| `burst.c` | what bursts | 6 of 10 |
+| `burst.c` | what bursts | 6 of 9 |
 | `start.c` | the start of a program, and what is done at the end and the start of each picture | 4 of 6 |
 | `unpack.c` | unpacking | 3 of 3 |
 | `machine.c` | the processor's own registers | 3 of 3 |
@@ -49,7 +49,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `random.c` | random numbers | 0 of 1 |
 | `empty.c` | routines that do nothing | 7 of 7 |
 | `aim.c` | aiming | 1 of 1 |
-| `shot.c` | the enemies' shots, and how they aim | 8 of 10 |
+| `shot.c` | the enemies' shots, and how they aim | 9 of 13 |
 | `reel.c` | reels of pictures | 2 of 2 |
 | `shape.c` | pictures that stand upright, as big as they are far | 3 of 7 |
 | `corner.c` | where the corners of a flat thing are on the screen | 2 of 2 |

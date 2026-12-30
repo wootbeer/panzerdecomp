@@ -1,17 +1,38 @@
-/* 0601BD8C: the enemies' shots. One flies straight on or towards the dragon; it's over after 200 pictures, or when it hits. */
+/* 0601B890: the enemies' shots. One flies straight on or towards the dragon; it's over after 200 pictures, or when it hits. */
 #include "collide.h"
 #include "task.h"
 
 typedef struct { char c[10]; } Ten;         /* a picture */
 typedef struct { long at[3], step[3]; } Flight;
 
-typedef struct {
+typedef struct {                /* a moving picture */
+    Ten *pictures;
+    unsigned short *modes, *colours;
+    unsigned long count;
+} Film;
+
+typedef struct Shot Shot;
+
+typedef struct {                /* what sort of shot; a routine of its own can take the place of each part */
+    long flags;                 /* 2: a ball, not a line; 4: starts towards the dragon; 8: turns to it; 16: the ground doesn't stop it */
+    void (*start)(Shot *);
+    int (*is_over)(Shot *);
+    TaskRoutine *after;         /* 0C: what comes of it, */
+    Film **films;               /* and with which pictures */
+    void (*move)(Shot *);       /* 14 */
+    void (*draw)(Shot *);       /* 18 */
+    Film *first, *then;         /* 1C: then again and again */
+    long how, power, radius;    /* 24 */
+} Kind;
+
+struct Shot {
     TaskRoutine routine;
     Task *next;
     void *memory;
     char unknown_0c, step, unknown_0e[2];
     Task *parent;
-    long unknown_14, unknown_18;
+    Kind *kind;                 /* 14 */
+    long which;                 /* 18: of what can come of it */
     Flight flight;              /* 1C */
     char unknown_34[32];
     long before[3];             /* 54: where it was in the last picture */
@@ -20,9 +41,9 @@ typedef struct {
     long age;                   /* 68 */
     Body body;                  /* 6C */
     long aims_from, aims_to;    /* EC: the ages between which it turns to the dragon */
-    long unknown_f4;
+    long film;                  /* F4: 0: the first, 1: the one after it */
     long now;                   /* F8: the picture */
-} Shot;
+};
 
 typedef struct {                /* what's left of it, as step_0601BCC8 has it */
     TaskRoutine routine;
@@ -30,9 +51,11 @@ typedef struct {                /* what's left of it, as step_0601BCC8 has it */
     void *memory;
     char unknown_0c, step, unknown_0e[2];
     Task *parent;
-    void *film;                 /* 14 */
+    Film *film;                 /* 14 */
     long unknown_18;
     Flight flight;              /* 1C */
+    char unknown_34[196];
+    long now;                   /* F8 */
 } Remains;
 
 typedef long Matrix[12];
@@ -47,9 +70,15 @@ long fixed_div(long a, long b);
 long square_root(long x);
 void transform_0601F2BC(long *v, long *to, Matrix *m);
 Task *add_task(void *parent, void *routine);
-void step_0601BCC8();
-void draw_0601D34A(long *place, Ten *s, unsigned short control, unsigned short mode, unsigned short colour, void *shades);
-void draw_0601D938(long *from, long *to, Ten *s, unsigned short control, unsigned short mode, unsigned short colour, void *shades);
+void step_0601BCC8(Remains *t);
+int is_over_0601BC86(Shot *t);
+char aim_0601BF1C(long *from, long speed, long *to);
+void push_matrix(void);
+void pop_matrix(void);
+void translate_top(long *v);
+void draw_0601D788(Ten *s, int control, int mode, int colour, void *shades);
+void draw_0601D34A(long *place, Ten *s, int control, int mode, int colour, void *shades);
+void draw_0601D938(long *from, long *to, Ten *s, int control, int mode, int colour, void *shades);
 
 #define COPY(to, from) { \
     (to)[0] = (from)[0]; \
@@ -89,6 +118,139 @@ void draw_0601D938(long *from, long *to, Ten *s, unsigned short control, unsigne
 
 /* a picture is ten bytes, and its number a char */
 #define PICTURE(table, n) (&(table)[(char)(n)])
+
+/* 0601B890: a shot of any kind */
+void step_0601B890(Shot *t)
+{
+    Kind *k = t->kind;
+    Flight *f = &t->flight;
+    unsigned short colour, mode;
+    Vector v;
+    Matrix *m = top_matrix;
+    Ten *picture;
+    int over;
+    Vector seen[2];
+
+    switch (t->step) {
+    case 0:
+        if (k->start) k->start(t);
+        else {
+            if (k->flags & 2) {
+                t->body.place.group = 2;
+                add_child(0, &t->body);
+            } else {
+                t->body.place.group = 4;
+                add_child(0, &t->body);
+            }
+            if (k->flags & 4) aim_0601BF1C(f->at, t->speed, f->step);
+            if (k->first == 0) t->film++;
+        }
+        t->step++;
+    case 1:
+        if (k->move) k->move(t);
+        else {
+            if (k->flags & 8) {
+                if (t->age >= t->aims_from && t->age <= t->aims_to) aim_0601BF1C(f->at, t->speed, f->step);
+            }
+            COPY(t->before, f->at)
+            ADD(f->at, f->step)
+        }
+        if (k->is_over) over = k->is_over(t);
+        else over = is_over_0601BC86(t);
+        switch (over) {
+        case 0:
+            FROM(v, f->step, ram_0607FB7C)
+            if (k->draw) k->draw(t);
+            else {
+                switch (t->film) {
+                case 0:
+                    picture = &k->first->pictures[t->now];
+                    mode = k->first->modes[t->now];
+                    colour = k->first->colours[t->now];
+                    if (++t->now >= k->first->count) t->film++;
+                    break;
+                case 1:
+                    picture = &k->then->pictures[t->now];
+                    mode = k->then->modes[t->now];
+                    colour = k->then->colours[t->now];
+                    if (++t->now >= k->then->count) t->now = 0;
+                    break;
+                }
+                if (k->flags & 2) {
+                    transform_0601F2BC(f->at, seen[0], m);
+                    add_to_layer(&t->body, seen[0]);
+                    CAN_HIT(t, v, k->how, k->power)
+                    set_sphere(&t->body, seen[0], k->radius);
+                    draw_0601D34A(seen[0], picture, 4096, mode, colour, 0);
+                } else {
+                    FROM(v, f->step, ram_0607FB7C)
+                    m = top_matrix;
+                    transform_0601F2BC(t->before, seen[0], m);
+                    transform_0601F2BC(f->at, seen[0] + 3, m);
+                    add_to_layer(&t->body, seen[0] + 3);
+                    CAN_HIT(t, v, k->how, k->power)
+                    set_line(&t->body, seen[0], seen[0] + 3);
+                    draw_0601D938(seen[0], seen[0] + 3, picture, 4096, mode, colour, 0);
+                }
+            }
+            break;
+        case 1:
+            t->routine = 0;
+            break;
+        case 2:
+            if (k->after) {
+                t->step = 0;
+                t->routine = k->after[t->which];
+            } else {
+                t->step = 0;
+                t->routine = (TaskRoutine)step_0601BCC8;
+                t->kind = (Kind *)0x233ff8;
+            }
+            break;
+        case 3:
+            if (k->after) {
+                Remains *r = (Remains *)add_task(t, k->after[t->which]);
+
+                r->film = k->films[t->which];
+            }
+            break;
+        }
+        t->age++;
+        break;
+    }
+}
+
+/* 1: it's over; 2: it was hit by the dragon's shots, and something comes of it */
+int is_over_0601BC86(Shot *t)
+{
+    if (t->age > 200) return 1;
+    if (t->body.is_hit != 0) {
+        if (t->body.hit.group == 1) return 2;
+        return 1;
+    }
+    if (t->flight.at[1] <= 0 && !(t->kind->flags & 16)) return 1;
+    return 0;
+}
+
+/* 0601BCC8: what's left of it: a moving picture that goes by with the ground */
+void step_0601BCC8(Remains *t)
+{
+    Film *film = t->film;
+
+    switch (t->step) {
+    case 0:
+        t->now = 0;
+        t->step++;
+    case 1:
+        ADD(t->flight.at, ram_0607CF48.speed)
+        push_matrix();
+        translate_top(t->flight.at);
+        draw_0601D788(&film->pictures[t->now], 4096, film->modes[t->now], film->colours[t->now], 0);
+        pop_matrix();
+        if (++t->now >= film->count) t->routine = 0;
+        break;
+    }
+}
 
 /* 0601BD8C: how something must go with this speed to meet what the dragon's way takes it to. 0: it can't */
 char aim_0601BD8C(long *from, long speed, long *to)
@@ -232,7 +394,7 @@ void step_0601C352(Shot *t)
             if (t->body.hit.group == 1) {
                 Remains *r = (Remains *)add_task(t, step_0601BCC8);
 
-                r->film = (void *)0x233ff8;
+                r->film = (Film *)0x233ff8;
                 COPY(r->flight.at, f->at)
                 COPY(r->flight.step, f->step)
             }
@@ -276,7 +438,7 @@ void step_0601C568(Shot *t)
             if (t->body.hit.group == 1) {
                 Remains *r = (Remains *)add_task(t, step_0601BCC8);
 
-                r->film = (void *)0x233ff8;
+                r->film = (Film *)0x233ff8;
                 COPY(r->flight.at, f->at)
                 COPY(r->flight.step, f->step)
             }
@@ -397,7 +559,7 @@ void step_0601CAFC(Shot *t)
             if (t->body.hit.group == 1) {
                 Remains *r = (Remains *)add_task(t, step_0601BCC8);
 
-                r->film = (void *)0x233ff8;
+                r->film = (Film *)0x233ff8;
                 COPY(r->flight.at, f->at)
                 COPY(r->flight.step, f->step)
             }
@@ -442,7 +604,7 @@ void step_0601CD10(Shot *t)
             if (t->body.hit.group == 1) {
                 Remains *r = (Remains *)add_task(t, step_0601BCC8);
 
-                r->film = (void *)0x233ff8;
+                r->film = (Film *)0x233ff8;
                 COPY(r->flight.at, f->at)
                 COPY(r->flight.step, f->step)
             }

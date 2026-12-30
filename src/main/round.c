@@ -140,16 +140,6 @@ typedef struct {
     long unknown_20[11];
     void *what;                         /* 4C */
 } Part;
-typedef struct {
-    char unknown_00[20];
-    long *flags;                        /* 14 */
-    long unknown_18[2];
-    long power;                         /* 20 */
-    long unknown_24[17];
-    long distance;                      /* 68 */
-    char unknown_6c[90];
-    signed char kind, unknown_c7, away; /* C6 */
-} Enemy;
 
 typedef struct { long x, y, z; } At;
 struct Keys { long unknown_00[6], a, b; };
@@ -334,18 +324,6 @@ void step_06015DE6(Task *t)
     ram_0601AB6A(t);
     ram_0601AF9C(t);
     draw_shown(t);
-}
-
-/* why it can't be aimed at any more */
-int is_over_0601BC86(Enemy *e)
-{
-    if (e->distance > 200) return 1;
-    if (e->away != 0) {
-        if (e->kind == 1) return 2;
-        return 1;
-    }
-    if (e->power <= 0 && !(*e->flags & 16)) return 1;
-    return 0;
 }
 
 /* 06004A06: a sign of three by five letters */
