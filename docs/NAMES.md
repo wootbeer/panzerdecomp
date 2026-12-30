@@ -103,3 +103,6 @@ What they say of how Sega named things:
 - `Shot` is the gun, `Ray` the homing laser.
 
 It also prints `DragonInit` and `collisionInitForNext`; which Saturn routines those are is not known yet.
+
+"Panzer Dragoon Flash" (three episodes, for Flash 6; its scores went to a server of sega.com, so it looks like a promotion of Sega's own) has no
+names from the game: those in its scripts, such as `LifeMeter`, `enemieskilled` and `lock1bar`, are its own.

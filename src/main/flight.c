@@ -91,166 +91,6 @@ void place_flier(Flier *t)
     find_turn(t->whole_turn, m);
 }
 
-/* not further than the edges of the way */
-void stay_on_way(Flier *t)
-{
-    Limited *d = (Limited *)&t->how;
-    volatile long limit;
-
-    switch (d->how) {
-    case 12:
-        break;
-    default:
-        AT_LEAST(&d->at[0], t->way->left)
-        AT_MOST(&d->at[1], t->way->right)
-        AT_MOST(&d->at[0], t->way->bottom)
-        AT_LEAST(&d->at[1], t->way->top)
-        break;
-    case 10:
-        break;
-    }
-}
-
-/* 060104AC: the matrix of the way, its opposite, and the matrix of what flies beside it */
-void make_way_matrices(Flier *t)
-{
-    Beside *d = (Beside *)((char *)t + 28);
-    long *m;
-
-    copy_matrix(ram_06046154, ram_0607FBC0);
-    translate_x(t->way->at[0], ram_0607FBC0);
-    translate_y(t->way->at[1], ram_0607FBC0);
-    translate_z(t->way->at[2], ram_0607FBC0);
-    rotate_y(t->way->turn[1], ram_0607FBC0);
-    rotate_x(t->way->turn[0], ram_0607FBC0);
-    rotate_z(t->way->turn[2], ram_0607FBC0);
-    copy_matrix(ram_06046154, ram_0607FC80);
-    rotate_z(-t->way->turn[2], ram_0607FC80);
-    rotate_x(-t->way->turn[0], ram_0607FC80);
-    rotate_y(-t->way->turn[1], ram_0607FC80);
-    translate_z(-t->way->at[2], ram_0607FC80);
-    translate_y(-t->way->at[1], ram_0607FC80);
-    translate_x(-t->way->at[0], ram_0607FC80);
-    copy_matrix(ram_0607FBC0, ram_0607FC20);
-    translate(d->at, ram_0607FC20);
-    copy_matrix(ram_0607FC20, ram_0607FBF0);
-    rotate_y(d->turn[1], ram_0607FBF0);
-    rotate_x(d->turn[0], ram_0607FBF0);
-    rotate_z(d->turn[2], ram_0607FBF0);
-    d->drawn_at[0] = (*(Matrix *)ram_0607FBF0)[9];
-    d->drawn_at[1] = (*(Matrix *)ram_0607FBF0)[10];
-    d->drawn_at[2] = (*(Matrix *)ram_0607FBF0)[11];
-}
-
-void move_wings(char *t)
-{
-    char *d = t + 28;
-    Wings *w = (Wings *)(t + 320);
-
-    switch (w->step) {
-    case 0:
-        ram_0600FBC2(d + 32, &ram_0603F7E0, w->now, t);
-        if (++w->now >= ram_0603F7E2) {
-            w->now = 0;
-            w->step++;
-        }
-        break;
-    case 1:
-        place_eye_0600FE3C(d + 32, (Eyes *)&ram_0603F7E0, w->now, t);
-        if (++w->now >= ram_0603F7E0) w->now--;
-        break;
-    }
-    {
-        long *volatile what = w->what;
-    }
-}
-
-/* 060105F4: the matrix from the dragon's side, and back */
-#pragma inline(flip)
-static void flip(long *m)
-{
-    m[6] = -m[6];
-    m[7] = -m[7];
-    m[8] = -m[8];
-}
-
-void make_flier_matrices(Flier *t)
-{
-    long *m;
-
-    init_matrices(ram_0607CFB4);
-    rotate_top_z(-t->whole_turn[2]);
-    rotate_top_x(-t->whole_turn[0]);
-    rotate_top_y(-t->whole_turn[1]);
-    translate_top_x(-t->moved[0]);
-    translate_top_y(-t->moved[1]);
-    translate_top_z(-t->moved[2]);
-    copy_matrix(ram_0607FD10, ram_0607FCE0);
-    copy_matrix(ram_06046154, ram_0607FD10);
-    translate_z(t->moved[2], ram_0607FD10);
-    translate_y(t->moved[1], ram_0607FD10);
-    translate_x(t->moved[0], ram_0607FD10);
-    rotate_y(t->whole_turn[1], ram_0607FD10);
-    rotate_x(t->whole_turn[0], ram_0607FD10);
-    rotate_z(t->whole_turn[2], ram_0607FD10);
-    flip(ram_0607FD10);
-}
-
-/* 06010D3C: which quarter of the way round something is */
-void look_at_06010D3C(Seer *t, Placed *o)
-{
-    short a[3];
-    long d[3];
-
-    d[0] = o->at[0] - ram_0607FB7C[0];
-    d[1] = o->at[1] - ram_0607FB7C[1];
-    d[2] = o->at[2] - ram_0607FB7C[2];
-    angles_of(d, a);
-    a[1] += 0x200;
-    a[1] = 4095 & a[1];
-    if (a[1] < 0x400) {
-        t->way = 9;
-        t->flags |= 1;
-    } else if (a[1] < 0x800) {
-        t->way = 12;
-        t->flags |= 1;
-    } else if (a[1] < 0xc00) {
-        t->way = 10;
-        t->flags |= 1;
-    } else {
-        t->way = 11;
-        t->flags |= 1;
-    }
-}
-
-/* 060114A0: where the eye is, and what it looks at */
-void place_eye(Eyes *t, int n)
-{
-    long d[3];
-    short a[3];
-    Turn *to;
-
-    if (t->at) {
-        d[0] = t->at[n][0];
-        d[1] = t->at[n][1];
-        d[2] = t->at[n][2];
-    } else {
-        d[0] = d[1] = d[2] = 0;
-    }
-    d[0] -= t->from[n][0];
-    d[1] -= t->from[n][1];
-    d[2] -= t->from[n][2];
-    angles_from(d, a);
-    ram_0607FB4C[0] = t->from[n][0];
-    ram_0607FB4C[1] = t->from[n][1];
-    ram_0607FB4C[2] = t->from[n][2];
-    to = &ram_0607FB58;
-    to->x = a[0];
-    to->y = a[1];
-    if (t->lean) to->z = t->lean[n];
-    else to->z = 0;
-}
-
 /* 06010246: the eye goes to the last of its places */
 typedef struct {
     char unknown_00[320];
@@ -306,6 +146,88 @@ void place_last_eye(char *to, Eyes *e, short now, Eyed *t)
     o->turn[0] = a[0];
     o->turn[1] = a[1];
     o->turn[2] = a[2];
+}
+
+/* not further than the edges of the way */
+void stay_on_way(Flier *t)
+{
+    Limited *d = (Limited *)&t->how;
+    volatile long limit;
+
+    switch (d->how) {
+    case 12:
+        break;
+    default:
+        AT_LEAST(&d->at[0], t->way->left)
+        AT_MOST(&d->at[1], t->way->right)
+        AT_MOST(&d->at[0], t->way->bottom)
+        AT_LEAST(&d->at[1], t->way->top)
+        break;
+    case 10:
+        break;
+    }
+}
+
+/* 060104AC: the matrix of the way, its opposite, and the matrix of what flies beside it */
+void make_way_matrices(Flier *t)
+{
+    Beside *d = (Beside *)((char *)t + 28);
+    long *m;
+
+    copy_matrix(ram_06046154, ram_0607FBC0);
+    translate_x(t->way->at[0], ram_0607FBC0);
+    translate_y(t->way->at[1], ram_0607FBC0);
+    translate_z(t->way->at[2], ram_0607FBC0);
+    rotate_y(t->way->turn[1], ram_0607FBC0);
+    rotate_x(t->way->turn[0], ram_0607FBC0);
+    rotate_z(t->way->turn[2], ram_0607FBC0);
+    copy_matrix(ram_06046154, ram_0607FC80);
+    rotate_z(-t->way->turn[2], ram_0607FC80);
+    rotate_x(-t->way->turn[0], ram_0607FC80);
+    rotate_y(-t->way->turn[1], ram_0607FC80);
+    translate_z(-t->way->at[2], ram_0607FC80);
+    translate_y(-t->way->at[1], ram_0607FC80);
+    translate_x(-t->way->at[0], ram_0607FC80);
+    copy_matrix(ram_0607FBC0, ram_0607FC20);
+    translate(d->at, ram_0607FC20);
+    copy_matrix(ram_0607FC20, ram_0607FBF0);
+    rotate_y(d->turn[1], ram_0607FBF0);
+    rotate_x(d->turn[0], ram_0607FBF0);
+    rotate_z(d->turn[2], ram_0607FBF0);
+    d->drawn_at[0] = (*(Matrix *)ram_0607FBF0)[9];
+    d->drawn_at[1] = (*(Matrix *)ram_0607FBF0)[10];
+    d->drawn_at[2] = (*(Matrix *)ram_0607FBF0)[11];
+}
+
+/* 060105F4: the matrix from the dragon's side, and back */
+#pragma inline(flip)
+static void flip(long *m)
+{
+    m[6] = -m[6];
+    m[7] = -m[7];
+    m[8] = -m[8];
+}
+
+void make_flier_matrices(Flier *t)
+{
+    long *m;
+
+    init_matrices(ram_0607CFB4);
+    rotate_top_z(-t->whole_turn[2]);
+    rotate_top_x(-t->whole_turn[0]);
+    rotate_top_y(-t->whole_turn[1]);
+    translate_top_x(-t->moved[0]);
+    translate_top_y(-t->moved[1]);
+    translate_top_z(-t->moved[2]);
+    copy_matrix(ram_0607FD10, ram_0607FCE0);
+    copy_matrix(ram_06046154, ram_0607FD10);
+    translate_z(t->moved[2], ram_0607FD10);
+    translate_y(t->moved[1], ram_0607FD10);
+    translate_x(t->moved[0], ram_0607FD10);
+    rotate_y(t->whole_turn[1], ram_0607FD10);
+    rotate_x(t->whole_turn[0], ram_0607FD10);
+    rotate_z(t->whole_turn[2], ram_0607FD10);
+    flip(ram_0607FD10);
 }
 
 /* 06010710: how fast the dragon goes; where the eye is, the rider and what the rider aims at, for all to read */
@@ -371,4 +293,240 @@ void tell_places(Eyed *t)
     ram_0607FBB2.x = t->aim_x;
     ram_0607FBB2.y = t->aim_y;
     ram_0607FBB2.z += 102;
+}
+
+/* 06010D3C: which quarter of the way round something is */
+void look_at_06010D3C(Seer *t, Placed *o)
+{
+    short a[3];
+    long d[3];
+
+    d[0] = o->at[0] - ram_0607FB7C[0];
+    d[1] = o->at[1] - ram_0607FB7C[1];
+    d[2] = o->at[2] - ram_0607FB7C[2];
+    angles_of(d, a);
+    a[1] += 0x200;
+    a[1] = 4095 & a[1];
+    if (a[1] < 0x400) {
+        t->way = 9;
+        t->flags |= 1;
+    } else if (a[1] < 0x800) {
+        t->way = 12;
+        t->flags |= 1;
+    } else if (a[1] < 0xc00) {
+        t->way = 10;
+        t->flags |= 1;
+    } else {
+        t->way = 11;
+        t->flags |= 1;
+    }
+}
+
+void move_wings(char *t)
+{
+    char *d = t + 28;
+    Wings *w = (Wings *)(t + 320);
+
+    switch (w->step) {
+    case 0:
+        ram_0600FBC2(d + 32, &ram_0603F7E0, w->now, t);
+        if (++w->now >= ram_0603F7E2) {
+            w->now = 0;
+            w->step++;
+        }
+        break;
+    case 1:
+        place_eye_0600FE3C(d + 32, (Eyes *)&ram_0603F7E0, w->now, t);
+        if (++w->now >= ram_0603F7E0) w->now--;
+        break;
+    }
+    {
+        long *volatile what = w->what;
+    }
+}
+
+/* 060114A0: where the eye is, and what it looks at */
+void place_eye(Eyes *t, int n)
+{
+    long d[3];
+    short a[3];
+    Turn *to;
+
+    if (t->at) {
+        d[0] = t->at[n][0];
+        d[1] = t->at[n][1];
+        d[2] = t->at[n][2];
+    } else {
+        d[0] = d[1] = d[2] = 0;
+    }
+    d[0] -= t->from[n][0];
+    d[1] -= t->from[n][1];
+    d[2] -= t->from[n][2];
+    angles_from(d, a);
+    ram_0607FB4C[0] = t->from[n][0];
+    ram_0607FB4C[1] = t->from[n][1];
+    ram_0607FB4C[2] = t->from[n][2];
+    to = &ram_0607FB58;
+    to->x = a[0];
+    to->y = a[1];
+    if (t->lean) to->z = t->lean[n];
+    else to->z = 0;
+}
+
+#define BYTES(t) ((char *)(t))
+#define SHORT(t, n) (*(short *)(BYTES(t) + (n)))
+#define LONG(t, n) (*(long *)(BYTES(t) + (n)))
+
+/* 06011582: the sight: four squares, one behind the other, that turn; faster while the button is held */
+typedef struct { unsigned short a[4]; } Shades;
+typedef struct {
+    char unknown_00[20];
+    long time;                          /* 14 */
+    char unknown_18[48];
+    long drawn_at[3];                   /* 48 */
+    char unknown_54[290];
+    short turn_x, turn_y;               /* 176 */
+    char unknown_17a[6];
+    short turning[2];              /* 180 */
+} Aimer;
+extern long ram_0607FBC0[], ram_0603F800[], ram_0603F80C[], ram_0603F818[], ram_0603F824[], ram_0603F7F8[];
+extern Shades ram_0603F830[];
+extern long ram_06082378;
+void copy_matrix(long *from, long *to);
+void translate(long *v, long *m);
+void rotate_x(short a, long *m);
+void rotate_y(short a, long *m);
+void translate_by(long x, long y, long z, long *m);
+void transform_0601F224(long *v, long *to, long *m);
+int is_box_at_seen(long *at, long *size, short *to, long *depth);
+void turn_square(short *at, short *size, short angle, short *to);
+int clip_06026AA8(short *p);
+void draw_shaded_edge(short *p, long depth, unsigned short colour, Shades *shades);
+
+void draw_sight(Aimer *t)
+{
+    long m[12];
+    long at[3];
+    short corners[8];
+    short seen[2][2];
+    char *d = BYTES(t) + 28;
+    long depth;
+    short *q;
+
+    copy_matrix(ram_0607FBC0, m);
+    translate((long *)(d + 44), m);
+    rotate_y(t->turn_y, m);
+    rotate_x(t->turn_x, m);
+    translate_by(-4, 131, -265, m);
+    if (ram_06082378) {
+        t->turning[0] -= 341;
+        t->turning[1] += 159;
+    } else {
+        t->turning[0] += 85;
+        t->turning[1] -= 39;
+    }
+    transform_0601F224(ram_0603F800, at, m);
+    if (is_box_at_seen(at, ram_0603F7F8, seen[0], &depth)) {
+        turn_square(seen[0], seen[1], t->turning[0], corners);
+        if (clip_06026AA8(corners)) draw_shaded_edge(corners, depth, 0xc210, &ram_0603F830[t->time & 7]);
+    }
+    transform_0601F224(ram_0603F80C, at, m);
+    if (is_box_at_seen(at, ram_0603F7F8, seen[0], &depth)) {
+        turn_square(seen[0], seen[1], t->turning[1], corners);
+        if (clip_06026AA8(corners)) draw_shaded_edge(corners, depth, 0xd294, &ram_0603F830[t->time & 7]);
+    }
+    transform_0601F224(ram_0603F818, at, m);
+    if (is_box_at_seen(at, ram_0603F7F8, seen[0], &depth)) {
+        turn_square(seen[0], seen[1], t->turning[0], corners);
+        if (clip_06026AA8(corners)) draw_shaded_edge(corners, depth, 0xe318, &ram_0603F830[t->time & 7]);
+    }
+    transform_0601F224(ram_0603F824, at, m);
+    if (is_box_at_seen(at, ram_0603F7F8, seen[0], &depth)) {
+        turn_square(seen[0], seen[1], t->turning[1], corners);
+        if (clip_06026AA8(corners)) draw_shaded_edge(corners, depth, 0xf39c, &ram_0603F830[t->time & 7]);
+    }
+}
+
+/* 060117D4: the rider's weapon: what is in its sight, a shot when the button is pressed, more of them while it's held */
+typedef struct { short x0, y0, x1, y1; } Box;
+typedef struct { long at[3]; Task **shot; } Target;     /* the shot tells itself there */
+typedef struct { signed char kind, unknown_01[2], shots; short is_off; } Weapon;
+typedef struct { long held, pressed, unknown_08[6], held_20, released; } Buttons;
+typedef struct {
+    char unknown_00[20];
+    short n;                            /* 14 */
+    char unknown_16[390];
+    long to[3];                         /* 19C */
+} Shot;
+extern long ram_0603F888[];
+extern Box ram_0603F870, ram_0603F878, ram_0603F880;
+extern long difficulty, ram_06081FE0[], ram_0607FBB8;
+extern TaskRoutine ram_0608681C, ram_06086824;
+extern Buttons ram_06082358;
+int is_point_seen(long *at, short *to, long *depth);
+Target *find_target(short *box);
+void draw_06011D48(Task *t, int now, int kind);
+
+Task *add_task(Task *parent, TaskRoutine routine);
+
+void step_060117D4(Task *t)
+{
+    Weapon *w = (Weapon *)(BYTES(t) + 368);
+    char *d = BYTES(t) + 28;
+    long at[3];
+    short to[2];
+    short box[4];
+    long m[12];
+    long depth;
+    Target *target;
+    Shot *shot;
+
+    copy_matrix(ram_0607FBC0, m);
+    translate((long *)(d + 44), m);
+    rotate_y(SHORT(t, 376), m);
+    rotate_x(SHORT(t, 374), m);
+    translate_by(-4, 131, -265, m);
+    transform_0601F224(ram_0603F888, at, m);
+    is_point_seen(at, to, &depth);
+    if (SHORT(t, 320) == 1 || SHORT(t, 320) == 2) {
+        short *b = box;
+
+        b[0] = ram_0603F870.x0;
+        b[1] = ram_0603F870.y0;
+        b[2] = ram_0603F870.x1;
+        b[3] = ram_0603F870.y1;
+    } else if (difficulty == 0) {
+        short *b = box;
+
+        b[0] = ram_0603F878.x0 + to[0];
+        b[1] = ram_0603F878.y0 + to[1];
+        b[2] = ram_0603F878.x1 + to[0];
+        b[3] = ram_0603F878.y1 + to[1];
+    } else {
+        short *b = box;
+
+        b[0] = ram_0603F880.x0 + to[0];
+        b[1] = ram_0603F880.y0 + to[1];
+        b[2] = ram_0603F880.x1 + to[0];
+        b[3] = ram_0603F880.y1 + to[1];
+    }
+    target = find_target(box);
+    if (ram_06082358.pressed & ram_06081FE0[0] && ram_0607FBB8 < w->kind) add_task(t, ram_0608681C);
+    if (ram_06082358.held_20) {
+        w->is_off = 0;
+        if (((signed char *)t)[371] < ((signed char *)t)[370] && target) {
+            shot = (Shot *)add_task(t, ram_06086824);
+            shot->n = w->shots;
+            shot->to[0] = target->at[0];
+            shot->to[1] = target->at[1];
+            shot->to[2] = target->at[2];
+            if (target->shot) *target->shot = (Task *)shot;
+            w->shots++;
+        }
+        draw_06011D48(t, LONG(t, 20), w->shots);
+    }
+    if (ram_06082358.released) {
+        w->is_off = 1;
+        w->shots = 0;
+    }
 }

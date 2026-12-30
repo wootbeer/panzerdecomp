@@ -1,5 +1,5 @@
 /* 0602BDF4: from one part of the game to the next: the title, and what comes before and after a round. */
-/* compiler: PEP_OLD_POOL=31 */
+/* compiler: PEP_OLD_POOL=287 */
 #include "task.h"
 #include "drawing.h"
 

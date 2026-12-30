@@ -804,7 +804,7 @@ void draw_06014068(Rider *t)
     if (t->asked == 9 || t->asked == 10 || t->asked == 11 || t->asked == 12) {
         t->kind = 1;
         t->now = 0;
-    } else if (ram_0608237C && t->is_hit && d->how != 10 && d->how != 12) {
+    } else if (ram_0608237C && t->is_hit != 0 && d->how != 10 && d->how != 12) {
         t->kind = 2;
         t->now = 0;
     }

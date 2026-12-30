@@ -9,13 +9,13 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-577 routines of `main` so far: **412 have the game's code**, 259 of them also the constants in the same places. The other places depend on the
+577 routines of `main` so far: **413 have the game's code**, 259 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
 |---|---|---|
 | `collide.c` | bodies, layers and cells, what hits what | 27 of 39 |
-| `matrix.c` | matrices and their stack | 36 of 41 |
+| `matrix.c` | matrices and their stack | 37 of 41 |
 | `transform.c` | points and directions through a matrix | 13 of 15 |
 | `screen.c` | the display's registers, transfers in the blanking time | 17 of 20 |
 | `sound.c` | the sound driver's side, the second processor, what can be aimed at | 16 of 30 |
@@ -55,8 +55,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `corner.c` | where the corners of a flat thing are on the screen | 2 of 2 |
 | `fade.c` | windows for the sprites, the shifts of the colours | 0 of 4 |
 | `script.c` | lists of orders that tasks follow | 0 of 1 |
-| `flight.c` | the dragon's matrix, how far it may go from the way, its wings | 5 of 9 |
-| `sight.c` | what the rider aims with: the sight, and firing | 0 of 2 |
+| `flight.c` | the dragon's matrix, how far it may go from the way, its wings; the eye; the sight, and firing | 5 of 11 |
 | `settings.c` | the settings at the start, and the files that stay loaded | 1 of 1 |
 | `title.c` | the movies before the title | 1 of 2 |
 | `programs.c` | the files that a program needs | 1 of 1 |
