@@ -51,7 +51,7 @@ int start_song(int n, int how);
 void ram_0600697E(Task *t);
 void ram_06010E80(Task *t);
 void limit_06011330(Task *t);
-void ram_060104AC(Task *t);
+void make_way_matrices(Task *t);
 void move_wings(Task *t);
 void make_flier_matrices(Task *t);
 void ram_06010710(Task *t);
@@ -184,7 +184,7 @@ void step_060081E4(Task *t)
     ram_0600697E(t);
     ram_06010E80(t);
     limit_06011330(t);
-    ram_060104AC(t);
+    make_way_matrices(t);
     move_wings(t);
     make_flier_matrices(t);
     ram_06010710(t);

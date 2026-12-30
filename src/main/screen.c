@@ -377,3 +377,44 @@ void set_priorities(long *p)
         }
     }
 }
+
+/* 060327B8: which planes are mixed with what's below them, by number and value */
+void set_mixing_options(long *options)
+{
+    Registers *r = registers;
+    long code, v;
+
+    while ((code = *options++) != 0) {
+        v = *options++;
+        switch (code) {
+        case 33:
+            r->priority_d6 = r->priority_d6 & ~0x8000 | v << 15;
+            changed = 1;
+            break;
+        case 34:
+            r->priority_d6 = r->priority_d6 & ~0x200 | v << 9;
+            changed = 1;
+            break;
+        case 35:
+            r->priority_d6 = r->priority_d6 & ~0x800 | v << 11;
+            changed = 1;
+            break;
+        case 36:
+            r->priority_d6 = r->priority_d6 & ~0x2000 | v << 13;
+            changed = 1;
+            break;
+        case 37:
+            r->priority_d6 = r->priority_d6 & ~0x100 | v << 8;
+            changed = 1;
+            break;
+        case 38:
+            r->priority_d6 = r->priority_d6 & ~0x400 | v << 10;
+            changed = 1;
+            break;
+        case 39:
+            r->priority_d6 = r->priority_d6 & ~0x1000 | v << 12;
+            changed = 1;
+            break;
+        }
+    }
+}

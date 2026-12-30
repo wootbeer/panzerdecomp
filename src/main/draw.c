@@ -54,6 +54,7 @@ void rotate_y(short a, long *m);
 void turn_point_near(Point *from, long *to, long *m);
 void turn_direction(Point *from, Point *to, long *m);
 long dot_point(Point *a, long *b);
+long dot_points(Point *a, Point *b);
 void project_06026858(Seen *p);
 void draw_060207E8(Model *m);
 void second_06021C84();
@@ -1945,4 +1946,36 @@ void draw_or_wait(Face *f, int second)
     j->c = 0;
     j->d = 0;
     CALL_SECOND = 0xffff;
+}
+
+/* 06024B6C: a colour in the light: what faces away from it gets only the little that's everywhere */
+unsigned short shade_colour(Point *normal, unsigned short colour)
+{
+    long facing;
+    unsigned short c;
+    long red, green, blue;
+    long lit_red, lit_green, lit_blue;
+    long s, t, u;
+    long r, g, b;
+
+    facing = dot_points(normal, &light.from);
+    if (facing > 0) facing = 0;
+    red = colour & 31;
+    green = colour >> 5 & 31;
+    blue = colour >> 10 & 31;
+    red = red * light.red >> 5;
+    green = green * light.green >> 5;
+    blue = blue * light.blue >> 5;
+    lit_red = fixed_mul(red, -facing);
+    lit_green = fixed_mul(green, -facing);
+    lit_blue = fixed_mul(blue, -facing);
+    s = lit_red + light.dark_red;
+    r = s > 31 ? 31 : s;
+    t = lit_green + light.dark_green;
+    g = t > 31 ? 31 : t;
+    u = lit_blue + light.dark_blue;
+    b = u > 31 ? 31 : u;
+    c = b << 10 | g << 5 | r | 0x8000;
+    if (c == 0x7ffe || c == 0xfffe) return 0x83e0;
+    return b << 10 | g << 5 | r | 0x8000;
 }

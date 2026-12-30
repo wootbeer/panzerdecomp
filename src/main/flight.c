@@ -2,7 +2,9 @@
 #include "task.h"
 
 typedef struct {
-    char unknown_00[32];
+    char unknown_00[12];
+    short turn[3], unknown_12;          /* 0C */
+    long at[3];                         /* 14 */
     long left, right, bottom, top;      /* 20 */
 } Way;
 
@@ -39,7 +41,11 @@ typedef struct {
     long (*from)[3];                    /* 08 */
     long (*at)[3];                      /* 0C */
     short *lean;                        /* 10 */
+    long *unknown_14;
 } Eyes;
+typedef long Matrix[12];
+typedef struct { char unknown_00[32]; long drawn_at[3], at[3]; char unknown_38[48]; short turn[3]; } Beside;
+extern long ram_0607FC80[], ram_0607FC20[], ram_0607FBF0[];
 extern Turn ram_0607FB58;
 extern long ram_0607FB4C[3], ram_0607FB7C[3], ram_0607CFB4[], ram_0607FD10[], ram_0607FCE0[], ram_06046154[];
 void init_matrices(long *stack);
@@ -63,7 +69,7 @@ void translate_y(long y, long *m);
 void translate_z(long z, long *m);
 void find_turn(short *to, long *m);
 void ram_0600FBC2(char *to, short *moves, short now, void *t);
-void ram_0600FE3C(char *to, short *moves, short now, void *t);
+void place_eye_0600FE3C(char *to, Eyes *e, short now, void *t);
 
 #define AT_LEAST(p, v) { long *x = p; long a = *x; if (a > (limit = v)) *x = a; else *x = limit; }
 #define AT_MOST(p, v) { long *x = p; long a = *x; if (a < (limit = v)) *x = a; else *x = limit; }
@@ -105,6 +111,37 @@ void stay_on_way(Flier *t)
     }
 }
 
+/* 060104AC: the matrix of the way, its opposite, and the matrix of what flies beside it */
+void make_way_matrices(Flier *t)
+{
+    Beside *d = (Beside *)((char *)t + 28);
+    long *m;
+
+    copy_matrix(ram_06046154, ram_0607FBC0);
+    translate_x(t->way->at[0], ram_0607FBC0);
+    translate_y(t->way->at[1], ram_0607FBC0);
+    translate_z(t->way->at[2], ram_0607FBC0);
+    rotate_y(t->way->turn[1], ram_0607FBC0);
+    rotate_x(t->way->turn[0], ram_0607FBC0);
+    rotate_z(t->way->turn[2], ram_0607FBC0);
+    copy_matrix(ram_06046154, ram_0607FC80);
+    rotate_z(-t->way->turn[2], ram_0607FC80);
+    rotate_x(-t->way->turn[0], ram_0607FC80);
+    rotate_y(-t->way->turn[1], ram_0607FC80);
+    translate_z(-t->way->at[2], ram_0607FC80);
+    translate_y(-t->way->at[1], ram_0607FC80);
+    translate_x(-t->way->at[0], ram_0607FC80);
+    copy_matrix(ram_0607FBC0, ram_0607FC20);
+    translate(d->at, ram_0607FC20);
+    copy_matrix(ram_0607FC20, ram_0607FBF0);
+    rotate_y(d->turn[1], ram_0607FBF0);
+    rotate_x(d->turn[0], ram_0607FBF0);
+    rotate_z(d->turn[2], ram_0607FBF0);
+    d->drawn_at[0] = (*(Matrix *)ram_0607FBF0)[9];
+    d->drawn_at[1] = (*(Matrix *)ram_0607FBF0)[10];
+    d->drawn_at[2] = (*(Matrix *)ram_0607FBF0)[11];
+}
+
 void move_wings(char *t)
 {
     char *d = t + 28;
@@ -119,7 +156,7 @@ void move_wings(char *t)
         }
         break;
     case 1:
-        ram_0600FE3C(d + 32, &ram_0603F7E0, w->now, t);
+        place_eye_0600FE3C(d + 32, (Eyes *)&ram_0603F7E0, w->now, t);
         if (++w->now >= ram_0603F7E0) w->now--;
         break;
     }

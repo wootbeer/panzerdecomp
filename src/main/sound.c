@@ -45,8 +45,14 @@ void fatal(int a, int b);
 void add_command(Command *c);
 void run_second_processor(void);
 void silence_song(void);
-void ram_0602F720(void);
-void ram_0602F84A(void);
+void step_song(void);
+void step_06086D1B(void);
+void unsilence_song(void);
+int places_free(int first, int n);
+typedef struct { char unknown_00, unknown_01, unknown_02[4], volume; } Files;
+extern Files files;
+#define PLACE(n) (*(volatile long *)(0x25a00700 + (n) * 16))
+#define VOLUME(v) (v << 13 | v << 5 | 0x80000000)
 void find_free_places(void);
 void play_sounds(void);
 void change_sound(void);
@@ -235,12 +241,12 @@ void send_commands(void)
 
     if (ram_06086D19) {
         command_first = command_last;
-        ram_0602F720();
+        step_song();
         return;
     }
     if (ram_06086D1B) {
         command_first = command_last;
-        ram_0602F84A();
+        step_06086D1B();
         return;
     }
     to = (long *)0x25a00704;
@@ -255,6 +261,128 @@ void send_commands(void)
         *to = c->a;
         wait();
         to += 5;
+    }
+}
+
+/* 0602F720: a song is started: one step each time */
+void step_song(void)
+{
+    volatile long *p = (volatile long *)0x25a00700;
+    volatile long *q;
+
+    switch (ram_06086D19) {
+    case 1:
+        *p = 0x0d000000;
+        ram_06086D19++;
+        break;
+    case 2:
+        if (places_free(0, 1) == 1) {
+            *p = 0x87000001;
+            q = (volatile long *)0x25a00710;
+            *q = 0x87000101;
+            q += 4;
+            *q = 0x87000201;
+            ram_06086D19++;
+        }
+        break;
+    case 3:
+        if (places_free(0, 3) == 1) {
+            *p = 0x0c000000;
+            ram_06086D19++;
+        }
+        break;
+    case 4:
+        if (places_free(0, 1) == 1) {
+            *p = song->f4 << 8 | 0x08000000;
+            ram_06086D19++;
+        }
+        break;
+    case 5:
+        if (places_free(0, 1) == 1) {
+            unsilence_song();
+            *p = 0x83000000;
+            ram_06086D19++;
+        }
+        break;
+    case 65:
+        if (places_free(0, 1) == 1) {
+            *p = 0x87000000;
+            q = (volatile long *)0x25a00710;
+            *q = 0x87000100;
+            q += 4;
+            *q = 0x87000200;
+            if (ram_06086D18) {
+                Files *f = &files;
+
+                f->unknown_01 = ram_06086D18;
+                ram_06086D18 = 0;
+            }
+            ram_06086D19 = 0;
+            ram_06086D1A = 1;
+        }
+        break;
+    default:
+        ram_06086D19++;
+        break;
+    }
+}
+
+/* 0602F84A: the same for what the driver plays by itself */
+void step_06086D1B(void)
+{
+    switch (ram_06086D1B) {
+    case 1:
+        PLACE(0) = 0x0d000000;
+        PLACE(1) = VOLUME(files.volume);
+        PLACE(2) = 0x81001f0f;
+        ram_06086D1B++;
+        break;
+    case 2:
+        if (places_free(0, 3) == 1) {
+            PLACE(0) = 0x87000001;
+            PLACE(1) = 0x87000101;
+            PLACE(2) = 0x87000201;
+            PLACE(3) = VOLUME(files.volume);
+            PLACE(4) = 0x81001f0f;
+            ram_06086D1B++;
+        }
+        break;
+    case 3:
+        if (places_free(0, 5) == 1) {
+            PLACE(0) = 0x0c000000;
+            PLACE(1) = VOLUME(files.volume);
+            PLACE(2) = 0x81001f0f;
+            ram_06086D1B++;
+        }
+        break;
+    case 4:
+        if (places_free(0, 3) == 1) {
+            PLACE(0) = ram_06086D1C << 8 | 0x83000000;
+            PLACE(1) = VOLUME(files.volume);
+            PLACE(2) = 0x81001f0f;
+            ram_06086D1B++;
+        }
+        break;
+    case 64:
+        if (places_free(0, 3) == 1) {
+            PLACE(0) = 0x87000000;
+            PLACE(1) = 0x87000100;
+            PLACE(2) = 0x87000200;
+            PLACE(3) = VOLUME(files.volume);
+            PLACE(4) = 0x81001f0f;
+            ram_06086D1B++;
+        }
+        break;
+    case 65:
+        if (places_free(0, 5) == 1) {
+            PLACE(0) = VOLUME(files.volume);
+            PLACE(1) = 0x81001f0f;
+            ram_06086D1B = 0;
+        }
+        break;
+    default:
+        ram_06086D1B++;
+        break;
     }
 }
 

@@ -27,8 +27,8 @@ typedef struct { long sines[1024], cosines[4096]; } Sines;
 typedef struct {
     long xst, yst, zst, dxst, dyst, dx, dy;             /* 00 */
     long xx, xy, xz, yx, yy, yz;        /* 1C */
-    long unknown_34[2];
-    short px, py, unknown_40[2];
+    short ex, ey, ez, unknown_3a;                       /* 34: the eye */
+    short px, py, pz, unknown_42;                       /* 3C: what it turns about */
     long x, y, unknown_4c[2], table, table_down, table_across, unknown_60[4];
 } Rotation;       /* the table that the display turns a plane by */
 extern Rotation ram_060829A4[4];
@@ -39,7 +39,11 @@ long fixed_mul(long a, long b);
 long fixed_div(long a, long b);
 extern long *tables_06082608[];
 void init_plane_matrix(void);
-void ram_0602B928(int first, int last);
+void make_factors(int first, int last);
+void start_fixed_div(long a, long b);
+long end_div(void);
+void set_plane_angles(short a, short b);
+void turn_rotation(short a);
 void add_frame_copy(int n);
 void set_double_frame_copy(int n, void *from, void *other, void *to, short count);
 void copy_words(void *from, void *to, int size);
@@ -356,8 +360,7 @@ void start_turning(int how)
 
 void set_rotation(void)
 {
-    short i = turning.which * 2 + which;
-    Rotation *r = &ram_060829A4[i];
+    Rotation *r = &ram_060829A4[(short)(turning.which * 2 + which)];
     PlaneMatrix *m = &plane_matrix;
 
     r->xx = m->xx;
@@ -399,17 +402,17 @@ void update_rotation(void)
             r->table = r->xst + ram_06076E28;
             r->table_down = 0;
             r->table_across = 0x10000;
-            ram_0602B928(0, 322);
+            make_factors(0, 322);
         } else {
             r->table = r->yst + ram_06076E28;
             r->table_down = 0x10000;
             r->table_across = 0;
-            ram_0602B928(0, 226);
+            make_factors(0, 226);
         }
         break;
     case 2:
-        if (t->turns_x) ram_0602B928(-35, 389);
-        else ram_0602B928(-100, 324);
+        if (t->turns_x) make_factors(-35, 389);
+        else make_factors(-100, 324);
         break;
     }
     set_rotation();
@@ -609,4 +612,75 @@ void init_factors(long *a, long *b, int n)
         *p++ = 65536;
         *q++ = 65536;
     }
+}
+
+/* 0602B928: how far away each line is, from the first to the last: what the display multiplies by there */
+void make_factors(int first, int last)
+{
+    Turning *t = &turning;
+    int n = t->which * 2 + which;
+    Rotation *r = &ram_060829A4[(short)n];
+    PlaneMatrix *m = &plane_matrix;
+    long above, below;
+    long *to;
+    int count;
+
+    above = (r->ex - r->px) * m->zx + (r->ey - r->py) * m->zy + (r->ez - r->pz) * m->zz + (r->pz << 16) + m->z;
+    to = ram_06084B68[n];
+    count = last - first;
+    if (t->turns_x) {
+        below = m->zx * (r->ex - first + 1) + m->zy * r->ey;
+        below += fixed_mul(m->zz, (r->ez << 16) - r->zst);
+        while (count--) {
+            below -= m->zx;
+            *to++ = fixed_div(above, below);
+        }
+    } else {
+        below = m->zx * r->ex + m->zy * (r->ey - first + 1);
+        below += fixed_mul(m->zz, (r->ez << 16) - r->zst);
+        while (count--) {
+            below -= m->zy;
+            *to++ = fixed_div(above, below);
+        }
+    }
+}
+
+/* 0602BA7C: the same with the divider working meanwhile */
+void make_factors_faster(int first, int count)
+{
+    int n = (short)(turning.which * 2 + which);
+    Rotation *r = &ram_060829A4[n];
+    PlaneMatrix *m = &plane_matrix;
+    long above, below;
+    long *to;
+    long pz = r->pz;
+
+    above = m->zx * (r->ex - r->px) + m->zy * (r->ey - r->py) + m->zz * (r->ez - pz) + (pz << 16) + m->z;
+    to = ram_06084B68[n];
+    below = m->zx * (r->ex - first) + m->zy * r->ey;
+    below += fixed_mul(m->zz, (r->ez << 16) - r->zst);
+    while (count--) {
+        start_fixed_div(above, below);
+        below -= m->zx;
+        *to++ = end_div();
+    }
+}
+
+/* 0602BB86: a plane as it's seen from a place, so turned */
+void look_at_plane(long *at, short *angles)
+{
+    short i = turning.which * 2 + which;
+    Rotation *r = &ram_060829A4[i];
+    PlaneMatrix *m = &plane_matrix;
+    struct { long x, y, z; } d, *s;
+
+    set_plane_angles(-0x400 - angles[0], -angles[1]);
+    turn_rotation(-angles[2]);
+    s = &d;
+    s->x = r->ex - r->px;
+    s->y = r->ey - r->py;
+    s->z = r->ez - r->pz;
+    m->x = (at[0] << 8) - m->xx * s->x - m->xy * s->y - m->xz * s->z - (r->px << 16);
+    m->y = (at[2] << 8) - m->yx * s->x - m->yy * s->y - m->yz * s->z - (r->py << 16);
+    m->z = (at[1] << 8) - m->zx * s->x - m->zy * s->y - m->zz * s->z - (r->pz << 16);
 }

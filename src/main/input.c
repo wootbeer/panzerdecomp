@@ -1,7 +1,7 @@
 /* 06025DA8, 0602636A: the controllers: what the buttons mean, repeats, taps and long presses. */
 
 typedef struct {
-    long unknown_00;
+    char x, y, z;                       /* 00 */
     long held, pressed, let_go;         /* 04, a bit for each button */
     long repeated, repeated_fast, tapped;       /* 10 */
     long held_on, tapped_twice;         /* 1C */
@@ -19,6 +19,7 @@ typedef struct {
     long repeats[32], fast_repeats[32], taps[32], holds[32];            /* 2C */
     long buttons[16];                   /* 22C: which does what */
     long kept_buttons[16];              /* 26C */
+    Pad pads[16];                       /* 2AC: the last ones */
 } Input;
 
 #define COMMAND (*(volatile unsigned char *)0x2010001f)
@@ -43,6 +44,17 @@ typedef struct {
     long buttons[8];                    /* 3C */
 } Settings;
 
+typedef struct { long stopped, once, step, unknown_0c, unknown_10, again; } Hidden;
+typedef struct { long count, held[128]; } History;
+extern Hidden ram_0608239C;
+int read_060261E0(long *held, char *stick);
+void read_060265D8(long held, char *stick);
+void repeat_buttons(Input *in, Pad *p);
+void repeat_buttons_fast(Input *in, Pad *p);
+void tap_buttons(Input *in, Pad *p);
+void hold_buttons(Input *in, Pad *p);
+void press_long(Input *in, Pad *p);
+void press_both(Input *in, Pad *p);
 extern Input input;
 extern long ram_06082358[15], ram_060823B8;
 extern char ram_06081D1E;
@@ -76,6 +88,66 @@ void ask_smpc_memory(void)
     to[1] = FROM_SMPC->memory_1;
     to[2] = FROM_SMPC->memory_2;
     to[3] = FROM_SMPC->memory_3;
+}
+
+/* 06025EE4: once for each picture: what's held, and what follows from it */
+void read_input(void)
+{
+    char now[3];
+    long held;
+    Input *in = &input;
+    Hidden *h = &ram_0608239C;
+    History *history = (History *)&ram_060823B8;
+    long before;
+    int next;
+    long n;
+    char c;
+    Pad *p;
+
+    if ((in->unknown_1c = read_060261E0(&held, now)) != 2) read_060265D8(held, now);
+    else {
+        in->c2 = 0;
+        in->c3 = 0;
+        in->c4 = 0;
+        in->c5 = 0;
+        in->c6 = 0;
+        in->c7 = 0;
+        in->c8 = 0;
+    }
+    before = in->buttons_16;
+    in->buttons_16 = held;
+    if (~before & held & 8) {
+        h->step = 1;
+        h->once = 0;
+        if ((held & 7) == 7) h->again = 1;
+    }
+    if ((held & 0x7000) == 0x7000) h->once = 1;
+    if (h->stopped == 1) return;
+    next = in->c0 + 1;
+    next &= 15;
+    if (next == in->c1) return;
+    c = next;
+    in->c0 = c;
+    p = &in->pads[c];
+    p->x = now[0];
+    p->y = now[1];
+    p->z = now[2];
+    before = in->buttons_12;
+    in->buttons_12 = held;
+    p->held = held;
+    p->pressed = ~before & held;
+    p->let_go = ~held & before;
+    repeat_buttons(in, p);
+    repeat_buttons_fast(in, p);
+    tap_buttons(in, p);
+    hold_buttons(in, p);
+    press_long(in, p);
+    press_both(in, p);
+    n = history->count;
+    history->held[n] = held;
+    n = n + 1;
+    n &= 127;
+    history->count = n;
 }
 
 /* a held button counts as pressed again after 20 frames, and then each frame */

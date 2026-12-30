@@ -1,4 +1,4 @@
-/* 06028310: the shifts of the colours, by which the screen fades. */
+/* 06028050: the shifts of the colours, by which the screen fades. */
 typedef unsigned short Word;
 
 typedef struct {
@@ -21,12 +21,36 @@ typedef struct {
 } Registers;                                    /* 288 bytes */
 
 typedef struct {
-    long unknown_00, unknown_04, unknown_08;
-    char unknown_0c[20], unknown_20, unknown_21[3];
+    long red, green, blue;              /* 00: now, 16.16 */
+    long red_step, green_step, blue_step;       /* 0C */
+    short to_red, to_green, to_blue;    /* 18 */
+    short left;                         /* 1E */
+    char over;                          /* 20 */
 } Fade;
 extern Fade ram_060825BC, ram_060825E0;
 
 extern Registers register_sets[2];
+void start_div(long a, long b);
+long end_div(void);
+
+/* 06028050: from one colour to another in so many pictures; the divider works meanwhile */
+void fade_06028050(Fade *f, unsigned short from, unsigned short colour, int n)
+{
+    f->red = ((from & 31) - 16) << 20;
+    f->to_red = ((colour & 31) - 16) << 4;
+    start_div((f->to_red << 16) - f->red, n);
+    f->green = ((from >> 5 & 31) - 16) << 20;
+    f->to_green = ((colour >> 5 & 31) - 16) << 4;
+    f->red_step = end_div();
+    start_div((f->to_green << 16) - f->green, n);
+    f->blue = ((from >> 10 & 31) - 16) << 20;
+    f->to_blue = ((colour >> 10 & 31) - 16) << 4;
+    f->green_step = end_div();
+    start_div((f->to_blue << 16) - f->blue, n);
+    f->left = n;
+    f->over = 0;
+    f->blue_step = end_div();
+}
 
 /* no fading */
 void clear_fades(void)
@@ -35,14 +59,14 @@ void clear_fades(void)
     r[0].colour_shift[0] = s->colour_shift[0] = 0x7f;
     s->colour_shift[1] = 0;
     r[0].colour_shift[1] = 0;
-    ram_060825BC.unknown_20 = 1;
-    ram_060825E0.unknown_20 = 1;
-    ram_060825BC.unknown_00 = 0;
-    ram_060825BC.unknown_04 = 0;
-    ram_060825BC.unknown_08 = 0;
-    ram_060825E0.unknown_00 = 0;
-    ram_060825E0.unknown_04 = 0;
-    ram_060825E0.unknown_08 = 0;
+    ram_060825BC.over = 1;
+    ram_060825E0.over = 1;
+    ram_060825BC.red = 0;
+    ram_060825BC.green = 0;
+    ram_060825BC.blue = 0;
+    ram_060825E0.red = 0;
+    ram_060825E0.green = 0;
+    ram_060825E0.blue = 0;
     ((volatile Word *)0x25f80114)[0] = 0;
     ((volatile Word *)0x25f80114)[1] = 0;
     ((volatile Word *)0x25f80114)[2] = 0;

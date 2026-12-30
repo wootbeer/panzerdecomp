@@ -9,16 +9,16 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-496 routines of `main` so far: **375 have the game's code**, 215 of them also the constants in the same places. The other places depend on the
+514 routines of `main` so far: **377 have the game's code**, 217 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
 |---|---|---|
-| `collide.c` | bodies, layers and cells, what hits what | 25 of 36 |
-| `matrix.c` | matrices and their stack | 36 of 38 |
-| `transform.c` | points and directions through a matrix | 13 of 14 |
-| `screen.c` | the display's registers, transfers in the blanking time | 15 of 19 |
-| `sound.c` | the sound driver's side, the second processor, what can be aimed at | 16 of 28 |
+| `collide.c` | bodies, layers and cells, what hits what | 25 of 37 |
+| `matrix.c` | matrices and their stack | 36 of 39 |
+| `transform.c` | points and directions through a matrix | 13 of 15 |
+| `screen.c` | the display's registers, transfers in the blanking time | 15 of 20 |
+| `sound.c` | the sound driver's side, the second processor, what can be aimed at | 16 of 30 |
 | `step.c` | counters, by kind | 9 of 9 |
 | `copy.c` | copying, copies put off | 8 of 8 |
 | `task.c` | the list of tasks | 6 of 8 |
@@ -26,20 +26,20 @@ routines before them in the file, and so does the order of a few instructions, s
 | `trig.c` | arctangent, arcsine, square root, directions to angles | 3 of 9 |
 | `angle.c` | the nearest of four directions | 4 of 4 |
 | `codes.c` | the hidden codes | 14 of 17 |
-| `view.c` | the scroll planes: place, size, loading, turning | 21 of 30 |
+| `view.c` | the scroll planes: place, size, loading, turning | 22 of 33 |
 | `memory.c` | memory by the piece | 5 of 5 |
 | `main.c` | parts of the start, the displays of the logos and the movie, the film stream | 8 of 12 |
-| `draw.c` | drawing shapes on either processor, the light | 42 of 68 |
+| `draw.c` | drawing shapes on either processor, the light | 42 of 69 |
 | `sort.c` | what is drawn, sorted by depth | 4 of 6 |
-| `sprite.c` | sprites, moving pictures, what is on the screen | 17 of 19 |
+| `sprite.c` | sprites, moving pictures, what is on the screen | 17 of 20 |
 | `line.c` | lines, plain, clear and shaded | 9 of 9 |
-| `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 13 |
-| `text.c` | text on a scroll plane | 8 of 11 |
+| `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 14 |
+| `text.c` | text on a scroll plane | 8 of 12 |
 | `files.c` | reading files, and the queue of them | 3 of 4 |
 | `state.c` | what something does, and what it does next | 6 of 6 |
 | `puff.c` | small tasks: moving pictures that go by themselves | 7 of 9 |
 | `round.c` | odds and ends of a round | 13 of 20 |
-| `area.c` | the area of a flat shape | 0 of 2 |
+| `area.c` | the area of a flat shape | 0 of 3 |
 | `rider.c` | drawing the dragon and its rider, in each way of moving | 18 of 20 |
 | `burst.c` | what bursts | 6 of 10 |
 | `picture.c` | pictures on the screen | 4 of 4 |
@@ -53,11 +53,13 @@ routines before them in the file, and so does the order of a few instructions, s
 | `reel.c` | reels of pictures | 2 of 2 |
 | `shape.c` | pictures that stand upright, as big as they are far | 3 of 6 |
 | `corner.c` | where the corners of a flat thing are on the screen | 2 of 2 |
-| `fade.c` | the shifts of the colours | 0 of 1 |
-| `flight.c` | the dragon's matrix, how far it may go from the way, its wings | 4 of 6 |
+| `fade.c` | the shifts of the colours | 0 of 2 |
+| `flight.c` | the dragon's matrix, how far it may go from the way, its wings | 5 of 7 |
 | `settings.c` | the settings at the start, and the files that stay loaded | 0 of 1 |
 | `title.c` | the title: its display, words that come and go, the movie before it | 4 of 5 |
 | `programs.c` | the files that a program needs | 1 of 1 |
+| `begin.c` | VDP1 and the lists of what is drawn, at the start | 0 of 1 |
+| `eye.c` | the eye that goes with the dragon | 0 of 1 |
 
 Nearly all of the others have the right instructions and differ in the register or the place of a few; `python tools/match.py FILE` lists them.
 

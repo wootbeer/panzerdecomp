@@ -363,3 +363,35 @@ int fits_06026A0C(short *q)
     if (*(p = q) > -512 && *p < 511 && p[1] > -512 && p[1] < 511 && p[2] > -512 && p[2] < 511 && p[3] > -512 && p[3] < 511 && p[4] > -512 && p[4] < 511 && p[5] > -512 && p[5] < 511 && p[6] > -512 && p[6] < 511 && p[7] > -512 && p[7] < 511) return 1;
     return 0;
 }
+
+/* 06026AA8: the four corners are brought to where they can be drawn. 0: one of them isn't on the screen */
+int clip_06026AA8(short (*p)[2])
+{
+    int out = 0;
+    int i = 3;
+
+    do {
+        if (p[i][0] < -512 || p[i][0] > 511) {
+            if (p[i][0] > 176) {
+                out |= 1;
+                if (p[i][0] > 511) p[i][0] = 511;
+            }
+            if (p[i][0] < -176) {
+                out |= 1;
+                if (p[i][0] < -512) p[i][0] = -512;
+            }
+        }
+        if (p[i][1] < -512 || p[i][1] > 511) {
+            if (p[i][1] < -112) {
+                out |= 1;
+                if (p[i][1] < -512) p[i][1] = -512;
+            }
+            if (p[i][1] > 112) {
+                out |= 1;
+                if (p[i][1] > 511) p[i][1] = 511;
+            }
+        }
+    } while (--i >= 0);
+    if (out == 0) return 1;
+    return 0;
+}

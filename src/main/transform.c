@@ -1,4 +1,5 @@
 /* 0601F1A8: a point through a matrix: all of it, or one coordinate; and 060267C0: where it is on the screen. */
+typedef struct { long at[3]; short x, y, flags, unknown_12; } Seen;     /* 1, 2: outside, far outside; 4: too far; 8: near */
 typedef long Matrix[12];
 
 extern Matrix *top_matrix;
@@ -90,6 +91,54 @@ int project(long *v, short *to)
     to[0] = v[0] * 175 / v[2];
     x = v[1] * 159 / v[2];
     to[1] = x;
+    return 1;
+}
+
+/* 06026858: where a point is on the screen, and what's wrong with it. 0: something is */
+int project_06026858(Seen *p)
+{
+    volatile long far = 0x7d000;
+
+    p->flags = 0;
+    if (p->at[2] > far) {
+        p->flags |= 4;
+        return 0;
+    }
+    if (p->at[2] < 128) {
+        p->at[2] = 128;
+        p->flags |= 8;
+    }
+    p->x = p->at[0] * 175 / p->at[2];
+    if (p->x > 176) {
+        p->flags |= 1;
+        if (p->x > 511) {
+            p->x = 511;
+            p->flags |= 2;
+        }
+    }
+    if (p->x < -176) {
+        p->flags |= 1;
+        if (p->x < -512) {
+            p->x = -512;
+            p->flags |= 2;
+        }
+    }
+    p->y = p->at[1] * 159 / p->at[2];
+    if (p->y > 112) {
+        p->flags |= 1;
+        if (p->y > 511) {
+            p->y = 511;
+            p->flags |= 2;
+        }
+    }
+    if (p->y < -112) {
+        p->flags |= 1;
+        if (p->y < -512) {
+            p->y = -512;
+            p->flags |= 2;
+        }
+    }
+    if (p->flags) return 0;
     return 1;
 }
 

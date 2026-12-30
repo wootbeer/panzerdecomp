@@ -409,6 +409,55 @@ typedef struct { Line line; long radius; } ThickLine;
 #define POSITIVE(x) ((x) > 0 ? (x) : -(x))
 #define FAR 0x7fffffff
 
+#pragma inline(across_x, across_y, across_z, squared_length, divide)
+static long across_x(long *a, long *b)
+{
+    return a[1] * b[2] - a[2] * b[1] >> 16;
+}
+static long across_y(long *a, long *b)
+{
+    return a[2] * b[0] - a[0] * b[2] >> 16;
+}
+static long across_z(long *a, long *b)
+{
+    return a[0] * b[1] - a[1] * b[0] >> 16;
+}
+static long squared_length(long *v)
+{
+    long x = v[0], y = v[1], z = v[2];
+
+    return x * x + y * y + z * z;
+}
+static void divide(long *v, long by)
+{
+    *v = fixed_div(*v, by);
+}
+
+/* 06005858: by its three corners; and which way it faces */
+void set_triangle(Body *b, Vector p0, Vector p1, Vector p2)
+{
+    long *p = b->size;
+    long size;
+
+    b->place.shape = 3;
+    p[0] = p0[0];
+    p[1] = p0[1];
+    p[2] = p0[2];
+    p[3] = p1[0] - p0[0];
+    p[4] = p1[1] - p0[1];
+    p[5] = p1[2] - p0[2];
+    p[6] = p2[0] - p0[0];
+    p[7] = p2[1] - p0[1];
+    p[8] = p2[2] - p0[2];
+    p[9] = across_x(&p[3], &p[6]);
+    p[10] = across_y(&p[3], &p[6]);
+    p[11] = across_z(&p[3], &p[6]);
+    size = square_root(squared_length(&p[9]));
+    divide(&p[9], size);
+    divide(&p[10], size);
+    divide(&p[11], size);
+}
+
 /* 06005980: a line and a sphere; both get the place where */
 int line_and_sphere(Body *a, Body *b)
 {

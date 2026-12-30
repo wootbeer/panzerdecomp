@@ -110,6 +110,55 @@ int print_high(char *s)
     return n;
 }
 
+/* 06027C40: a number by its digits of 10 */
+void put_number(unsigned long v, int is_signed, Format *f)
+{
+    char sign = ' ';
+    char text[16];
+    char *p;
+    int n = 0;
+    char blank;
+    char c;
+
+    if (is_signed && (v & 0x80000000)) {
+        v = ~v + 1;
+        sign = '-';
+    }
+    blank = f->blanks == 0 ? '0' : ' ';
+    p = &text[14];
+    *p-- = 0;
+    if (v) {
+        while (v) {
+            *p-- = '0' + (char)(v % 10);
+            v /= 10;
+            n++;
+        }
+        if (sign == '-') {
+            *f->to++ = sign;
+            f->count++;
+        }
+        if ((f->width -= n) > 0) {
+            while (f->width--) {
+                *f->to++ = blank;
+                f->count++;
+            }
+        }
+        while ((c = *++p) != 0) {
+            *f->to++ = c;
+            f->count++;
+        }
+    } else {
+        if (--f->width > 0) {
+            while (f->width--) {
+                *f->to++ = blank;
+                f->count++;
+            }
+        }
+        *f->to++ = '0';
+        f->count++;
+    }
+}
+
 /* 06027D5E: a number by its digits of 16, small letters or large */
 void put_hex(unsigned long v, int large, Format *f)
 {

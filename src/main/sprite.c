@@ -12,6 +12,7 @@ typedef struct {
     unsigned short how;                 /* 0E: a sprite is scaled */
     char unknown_10[10];
     short at[8];                        /* 1A: up to four corners */
+    long place[3];                      /* 2C */
 } Sprite;
 
 typedef struct {
@@ -180,6 +181,40 @@ void draw_line_of(Sprite *s)
     d->last = ((long)c - COMMANDS) >> 3;
     d->commands++;
     add_entry(d, 0);
+}
+
+/* 060306DC: a sprite at a place, as large as it looks from here */
+void draw_sprite_at(Sprite *s)
+{
+    long at[3];
+    long size[3];
+    short to[2];
+    short wide[2];
+    Drawn *d;
+    Command *c;
+    Picture *p;
+
+    transform_0601F2BC(s->place, at, top_matrix);
+    if (project(at, to) == 0) return;
+    size[0] = s->at[2];
+    size[1] = s->at[3];
+    size[2] = at[2];
+    project(size, wide);
+    d = &drawn;
+    c = d->command++;
+    c->control = s->how | 0x1001;
+    c->mode = s->mode;
+    c->colour = s->colour;
+    p = &pictures[s->picture];
+    c->address = p->address;
+    c->size = p->size;
+    c->xa = to[0];
+    c->ya = -to[1];
+    c->xb = wide[0];
+    c->yb = wide[1];
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    add_entry(d, at[2] >> 4);
 }
 
 /* a line of letters, eight dots each */

@@ -98,6 +98,24 @@
 0603010A sort_drawn
 06027D5E put_hex
 06024FB2 step_06024FB2
+060327B8 set_mixing_options
+0602B928 make_factors
+0602BA7C make_factors_faster
+0602BB86 look_at_plane
+060306DC draw_sprite_at
+0602F720 step_song
+0602F84A step_06086D1B
+06006F44 show_areas
+06007070 clip_06007070
+06026AA8 clip_06026AA8
+06027C40 put_number
+060104AC make_way_matrices
+0600FE3C place_eye_0600FE3C
+06005858 set_triangle
+06025EE4 read_input
+060261E0 read_060261E0
+060265D8 read_060265D8
+0602FF8C init_drawing
 0601E0E0 load_file             ; (name, to): kind 1 in a program's list of files
 0601E1A0 queue_file            ; (name, to): kind 2 in the list: ? put in a queue of 8
 0602BD18 init_game_settings    ; every hidden setting off, 3 frames a picture; loads COMMON.*
@@ -844,7 +862,6 @@
 06007856 step_06007856
 060081E4 step_060081E4
 0600697E ram_0600697E
-060104AC ram_060104AC
 06010710 ram_06010710
 06010E80 ram_06010E80
 06011330 limit_06011330

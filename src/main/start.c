@@ -58,7 +58,7 @@ extern char ram_06086D7A;
 extern char ram_060825BC[];
 void init_loader(void);
 void init_screen(void);
-void ram_0602FF8C(void);
+void init_drawing(void);
 void clear_input_06025E24(void);
 void init_files(void);
 void reset_06004CA4(void);
@@ -72,7 +72,7 @@ void ram_060348D4(void);
 void fade_06028050(void *to, long from, long colour, int n);
 void update_screen(void);
 void do_copies(void);
-void ram_06025EE4(void);
+void read_input(void);
 void send_commands(void);
 void ram_06028154(void);
 void ram_0601E1E0(void);
@@ -127,7 +127,7 @@ void init_game(void)
     set_imask(15);
     init_loader();
     init_screen();
-    ram_0602FF8C();
+    init_drawing();
     clear_input_06025E24();
     init_files();
     reset_06004CA4();
@@ -170,7 +170,7 @@ void end_frame(void)
                 }
             }
         }
-        ram_06025EE4();
+        read_input();
         send_commands();
         ram_06028154();
         ram_0601E1E0();
