@@ -71,6 +71,9 @@ typedef struct {
     long value;                         /* 48 */
 } Limited;
 
+/* from 1C on */
+typedef struct { char unknown_00[44]; long value; } Kept;
+
 typedef struct {
     char unknown_00[28];
     short unknown_1c[126];
@@ -132,8 +135,6 @@ typedef struct {
 typedef struct { long x, y, z; } At;
 struct Keys { long unknown_00[6], a, b; };
 
-#define HIGHER(a, b) ((a) > (b) ? (a) : (b))
-#define LOWER(a, b) ((a) < (b) ? (a) : (b))
 
 void choose_06007810(Ship *s)
 {
@@ -174,10 +175,20 @@ void step_060081E4(Task *t)
 
 void limit_06011330(Task *task)
 {
-    Limited *t = (Limited *)task;
+    Kept *k = (Kept *)((char *)task + 28);
 
-    t->value = HIGHER(t->value, t->limits->lowest);
-    t->value = LOWER(t->value, t->limits->highest);
+    {
+        long limit[1], v, *p;
+
+        if ((v = *(p = &k->value)) > (limit[0] = ((Limited *)task)->limits->lowest)) *p = v;
+        else *p = limit[0];
+    }
+    {
+        long limit[1], v, *p;
+
+        if ((v = *(p = &k->value)) < (limit[0] = ((Limited *)task)->limits->highest)) *p = v;
+        else *p = limit[0];
+    }
 }
 
 int is_reached_0601B328(void *a, int n)

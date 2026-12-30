@@ -211,9 +211,11 @@ void set_volume(int volume)
 
 void play_track(short n)
 {
-    ram_06086D1D = 2;
-    *(long *)0x25a00774 = ((Track *)ram_06086C54)[n].last << 24;
-    *(long *)0x25a00770 = ((Track *)ram_06086C54)[n].track | 0x1000700;
+    Track *t;
+
+    t = (Track *)ram_06086C54 + n, ram_06086D1D = 2;
+    *(long *)0x25a00774 = t->last << 24;
+    *(long *)0x25a00770 = t->track | 0x1000700;
 }
 
 void stop_track(void)
