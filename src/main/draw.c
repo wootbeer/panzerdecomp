@@ -369,7 +369,6 @@ void draw_06021096(Model *m, unsigned short a)
     Face *f;
     Command *c;
     Drawn *d;
-    long *z = depth;
     Shades *s;
     Seen *points = seen;
 
@@ -383,7 +382,7 @@ void draw_06021096(Model *m, unsigned short a)
             if (!faces_us(f, points)) continue;
             if (!in_sight(points, f, &x)) continue;
             c = d->command++;
-            put_picture(c, points, f, z, &x);
+            put_picture(c, points, f, depth, &x);
             c->mode |= 4;
             SHADE_COMMAND(d, c, s, a)
             END_COMMAND(d, c)
@@ -393,7 +392,7 @@ void draw_06021096(Model *m, unsigned short a)
             if (!faces_us(f, points)) continue;
             if (!in_sight(points, f, &x)) continue;
             c = d->command++;
-            put_polygon(c, points, f, z);
+            put_polygon(c, points, f, depth);
             c->mode |= 4;
             SHADE_COMMAND(d, c, s, a)
             END_COMMAND(d, c)
@@ -401,11 +400,11 @@ void draw_06021096(Model *m, unsigned short a)
         case 6:
             if (!line_in_sight(points, f)) continue;
             c = d->command++;
-            put_line(c, points, f, z);
+            put_line(c, points, f, depth);
             END_COMMAND(d, c)
             break;
         }
-        sort_by_mean(z);
+        sort_by_mean(depth);
     }
 }
 
@@ -418,7 +417,6 @@ void draw_06021278(Model *m, unsigned short a)
     Round *f;
     Command *c;
     Drawn *d;
-    long *z = depth;
     Shades *s;
     Seen *points = seen;
 
@@ -432,7 +430,7 @@ void draw_06021278(Model *m, unsigned short a)
             if (!faces_us((Face *)f, points)) continue;
             if (!in_sight(points, (Face *)f, &x)) continue;
             c = d->command++;
-            put_picture(c, points, (Face *)f, z, &x);
+            put_picture(c, points, (Face *)f, depth, &x);
             SHADE_COMMAND(d, c, s, a)
             END_COMMAND(d, c)
             break;
@@ -441,18 +439,18 @@ void draw_06021278(Model *m, unsigned short a)
             if (!faces_us((Face *)f, points)) continue;
             if (!in_sight(points, (Face *)f, &x)) continue;
             c = d->command++;
-            put_polygon(c, points, (Face *)f, z);
+            put_polygon(c, points, (Face *)f, depth);
             SHADE_COMMAND(d, c, s, a)
             END_COMMAND(d, c)
             break;
         case 6:
             if (!line_in_sight(points, (Face *)f)) continue;
             c = d->command++;
-            put_line(c, points, (Face *)f, z);
+            put_line(c, points, (Face *)f, depth);
             END_COMMAND(d, c)
             break;
         }
-        sort_by_mean(z);
+        sort_by_mean(depth);
     }
 }
 
@@ -465,7 +463,6 @@ void draw_06021450(Model *m, unsigned short a)
     Shaded *f;
     Command *c;
     Drawn *d;
-    long *z = depth;
     Shades *s;
     Seen *points = seen;
 
@@ -479,7 +476,7 @@ void draw_06021450(Model *m, unsigned short a)
             if (!faces_us((Face *)f, points)) continue;
             if (!in_sight(points, (Face *)f, &x)) continue;
             c = d->command++;
-            put_picture(c, points, (Face *)f, z, &x);
+            put_picture(c, points, (Face *)f, depth, &x);
             SHADE_COMMAND(d, c, s, a)
             END_COMMAND(d, c)
             break;
@@ -488,18 +485,18 @@ void draw_06021450(Model *m, unsigned short a)
             if (!faces_us((Face *)f, points)) continue;
             if (!in_sight(points, (Face *)f, &x)) continue;
             c = d->command++;
-            put_polygon(c, points, (Face *)f, z);
+            put_polygon(c, points, (Face *)f, depth);
             SHADE_COMMAND(d, c, s, a)
             END_COMMAND(d, c)
             break;
         case 6:
             if (!line_in_sight(points, (Face *)f)) continue;
             c = d->command++;
-            put_line(c, points, (Face *)f, z);
+            put_line(c, points, (Face *)f, depth);
             END_COMMAND(d, c)
             break;
         }
-        sort_by_mean(z);
+        sort_by_mean(depth);
     }
 }
 
@@ -639,7 +636,6 @@ void draw_06021AC2(Model *m, long a, long b)
     Face *f;
     Command *c;
     Drawn *d;
-    long *z = depth;
     long more;
     Seen *points = seen;
 
@@ -664,7 +660,7 @@ void draw_06021AC2(Model *m, long a, long b)
             if (!faces_us(f, points)) continue;
             if (!in_sight(points, f, &x)) continue;
             c = d->command++;
-            put_picture(c, points, f, z, &x);
+            put_picture(c, points, f, depth, &x);
             c->colour += more;
             END_COMMAND(d, c)
             break;
@@ -673,17 +669,17 @@ void draw_06021AC2(Model *m, long a, long b)
             if (!faces_us(f, points)) continue;
             if (!in_sight(points, f, &x)) continue;
             c = d->command++;
-            put_polygon(c, points, f, z);
+            put_polygon(c, points, f, depth);
             END_COMMAND(d, c)
             break;
         case 6:
             if (!line_in_sight(points, f)) continue;
             c = d->command++;
-            put_line(c, points, f, z);
+            put_line(c, points, f, depth);
             END_COMMAND(d, c)
             break;
         }
-        sort_by_far(z);
+        sort_by_far(depth);
     }
 }
 
@@ -940,7 +936,6 @@ void second_0602252C(Model *m, unsigned short a)
     Face *f;
     Command *c;
     Drawn *d;
-    long *z = depth;
     Shades *s;
     Seen *points = second_seen;
 
@@ -954,7 +949,7 @@ void second_0602252C(Model *m, unsigned short a)
             if (!second_faces_us(f, points)) continue;
             if (!in_sight(points, f, &x)) continue;
             c = d->command++;
-            put_picture(c, points, f, z, &x);
+            put_picture(c, points, f, depth, &x);
             c->mode |= 4;
             SHADE_COMMAND(d, c, s, a)
             END_COMMAND(d, c)
@@ -964,7 +959,7 @@ void second_0602252C(Model *m, unsigned short a)
             if (!second_faces_us(f, points)) continue;
             if (!in_sight(points, f, &x)) continue;
             c = d->command++;
-            put_polygon(c, points, f, z);
+            put_polygon(c, points, f, depth);
             c->mode |= 4;
             SHADE_COMMAND(d, c, s, a)
             END_COMMAND(d, c)
@@ -972,11 +967,11 @@ void second_0602252C(Model *m, unsigned short a)
         case 6:
             if (!line_in_sight(points, f)) continue;
             c = d->command++;
-            put_line(c, points, f, z);
+            put_line(c, points, f, depth);
             END_COMMAND(d, c)
             break;
         }
-        second_sort_by_mean(z);
+        second_sort_by_mean(depth);
     }
 }
 
@@ -989,7 +984,6 @@ void second_06022714(Model *m, unsigned short a)
     Round *f;
     Command *c;
     Drawn *d;
-    long *z = depth;
     Shades *s;
     Seen *points = second_seen;
 
@@ -1003,7 +997,7 @@ void second_06022714(Model *m, unsigned short a)
             if (!second_faces_us((Face *)f, points)) continue;
             if (!in_sight(points, (Face *)f, &x)) continue;
             c = d->command++;
-            put_picture(c, points, (Face *)f, z, &x);
+            put_picture(c, points, (Face *)f, depth, &x);
             SHADE_COMMAND(d, c, s, a)
             END_COMMAND(d, c)
             break;
@@ -1012,18 +1006,18 @@ void second_06022714(Model *m, unsigned short a)
             if (!second_faces_us((Face *)f, points)) continue;
             if (!in_sight(points, (Face *)f, &x)) continue;
             c = d->command++;
-            put_polygon(c, points, (Face *)f, z);
+            put_polygon(c, points, (Face *)f, depth);
             SHADE_COMMAND(d, c, s, a)
             END_COMMAND(d, c)
             break;
         case 6:
             if (!line_in_sight(points, (Face *)f)) continue;
             c = d->command++;
-            put_line(c, points, (Face *)f, z);
+            put_line(c, points, (Face *)f, depth);
             END_COMMAND(d, c)
             break;
         }
-        second_sort_by_mean(z);
+        second_sort_by_mean(depth);
     }
 }
 
@@ -1036,7 +1030,6 @@ void second_060228EC(Model *m, unsigned short a)
     Shaded *f;
     Command *c;
     Drawn *d;
-    long *z = depth;
     Shades *s;
     Seen *points = second_seen;
 
@@ -1050,7 +1043,7 @@ void second_060228EC(Model *m, unsigned short a)
             if (!second_faces_us((Face *)f, points)) continue;
             if (!in_sight(points, (Face *)f, &x)) continue;
             c = d->command++;
-            put_picture(c, points, (Face *)f, z, &x);
+            put_picture(c, points, (Face *)f, depth, &x);
             SHADE_COMMAND(d, c, s, a)
             END_COMMAND(d, c)
             break;
@@ -1059,18 +1052,18 @@ void second_060228EC(Model *m, unsigned short a)
             if (!second_faces_us((Face *)f, points)) continue;
             if (!in_sight(points, (Face *)f, &x)) continue;
             c = d->command++;
-            put_polygon(c, points, (Face *)f, z);
+            put_polygon(c, points, (Face *)f, depth);
             SHADE_COMMAND(d, c, s, a)
             END_COMMAND(d, c)
             break;
         case 6:
             if (!line_in_sight(points, (Face *)f)) continue;
             c = d->command++;
-            put_line(c, points, (Face *)f, z);
+            put_line(c, points, (Face *)f, depth);
             END_COMMAND(d, c)
             break;
         }
-        second_sort_by_mean(z);
+        second_sort_by_mean(depth);
     }
 }
 
@@ -1210,7 +1203,6 @@ void second_06022F4E(Model *m, long a, long b)
     Face *f;
     Command *c;
     Drawn *d;
-    long *z = depth;
     long more;
     Seen *points = second_seen;
 
@@ -1235,7 +1227,7 @@ void second_06022F4E(Model *m, long a, long b)
             if (!second_faces_us(f, points)) continue;
             if (!in_sight(points, f, &x)) continue;
             c = d->command++;
-            put_picture(c, points, f, z, &x);
+            put_picture(c, points, f, depth, &x);
             c->colour += more;
             END_COMMAND(d, c)
             break;
@@ -1244,17 +1236,17 @@ void second_06022F4E(Model *m, long a, long b)
             if (!second_faces_us(f, points)) continue;
             if (!in_sight(points, f, &x)) continue;
             c = d->command++;
-            put_polygon(c, points, f, z);
+            put_polygon(c, points, f, depth);
             END_COMMAND(d, c)
             break;
         case 6:
             if (!line_in_sight(points, f)) continue;
             c = d->command++;
-            put_line(c, points, f, z);
+            put_line(c, points, f, depth);
             END_COMMAND(d, c)
             break;
         }
-        second_sort_by_far(z);
+        second_sort_by_far(depth);
     }
 }
 
