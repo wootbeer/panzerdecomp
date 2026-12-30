@@ -38,12 +38,6 @@ typedef struct {
 typedef struct { unsigned char unknown_00[9], b9, gap_10, b11, gap_12, b13, gap_14, b15; } Smpc70;
 #define SMPC_70 ((Smpc70 *)0x20100070)
 
-typedef struct {
-    char unknown_00[32];
-    long line, kind, unknown_28, sound, unknown_30, unknown_34, unknown_38;     /* 20 */
-    long buttons[8];                    /* 3C */
-} Settings;
-
 typedef struct { long stopped, once, step, unknown_0c, unknown_10, again; } Hidden;
 typedef struct { long count, held[128]; } History;
 extern Hidden ram_0608239C;
@@ -78,7 +72,6 @@ extern long ram_06046274[16];           /* how fast the stick follows the button
 extern Recorded *ram_06082394;
 struct Fire { long unknown_00[11], first, unknown_30[3], second; };      /* the buttons that fire */
 extern struct Fire ram_06081FD8;
-extern long ram_00237EF0[], ram_00237F00[], ram_00237F0C[], ram_00237F2C[];
 extern unsigned char smpc_memory[4];
 
 void ask_smpc_memory(void);
@@ -615,28 +608,4 @@ void clear_input_06025E24(void)
     in->unknown_14 = 0;
     in->unknown_18 = 0;
     ram_060823B8 = 0;
-}
-
-/* where the menu of the settings stands: which line each of them is on now */
-void find_settings(Settings *t)
-{
-    unsigned long i, n;
-    long mask;
-
-    t->line = 0;
-    i = 0;
-    while (input.unknown_20 != ram_00237EF0[i]) i++;
-    t->kind = i;
-    t->sound = (smpc_memory[2] & 2) >> 1;
-    i = 0;
-    while (ram_06081D1E != ram_00237F00[i]) i++;
-    t->unknown_30 = i;
-    t->unknown_34 = 0;
-    for (n = 0; n < 8; n++) {
-        mask = ram_00237F0C[n];
-        for (i = 0; i < 6; i++) {
-            if (input.buttons[ram_00237F2C[i]] & mask) break;
-        }
-        t->buttons[n] = i;
-    }
 }

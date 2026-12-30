@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-533 routines of `main` so far: **395 have the game's code**, 239 of them also the constants in the same places. The other places depend on the
+541 routines of `main` so far: **397 have the game's code**, 239 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -33,7 +33,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `sort.c` | what is drawn, sorted by depth | 4 of 6 |
 | `sprite.c` | sprites, moving pictures, what is on the screen | 17 of 20 |
 | `line.c` | lines, plain, clear and shaded | 9 of 9 |
-| `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 17 |
+| `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 16 |
 | `text.c` | text on a scroll plane | 8 of 12 |
 | `files.c` | reading files, and the queue of them | 3 of 4 |
 | `state.c` | what something does, and what it does next | 6 of 6 |
@@ -62,6 +62,9 @@ routines before them in the file, and so does the order of a few instructions, s
 | `eye.c` | the eye that goes with the dragon | 0 of 1 |
 | `gauge.c` | the life that is left, the enemy's, and the radar | 4 of 7 |
 | `ending.c` | the endings: the movies, and the pictures and names after them | 4 of 6 |
+| `words.c` | the words over the movies, and before the game | 1 of 2 |
+| `options.c` | the menu of the settings | 1 of 2 |
+| `passages.c` | from one part of the game to the next: the title, a round from start to end, what comes after | 0 of 5 |
 
 Nearly all of the others have the right instructions and differ in the register or the place of a few; `python tools/match.py FILE` lists them.
 
