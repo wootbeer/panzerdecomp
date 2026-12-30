@@ -82,11 +82,13 @@ void do_copies(void)
     int last = copies.last, k = copies.done;
     Copy *c;
 
-    while (last != k) {
-        k++;
-        k &= 15;
-        c = &copies.list[(unsigned char)k];
-        copy_words(c->from, c->to, c->n);
+    if (last != k) {
+        do {
+            k++;
+            k &= 15;
+            c = &copies.list[(unsigned char)k];
+            copy_words(c->from, c->to, c->n);
+        } while (last != k);
+        copies.done = k;
     }
-    copies.done = k;
 }

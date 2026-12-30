@@ -7,9 +7,9 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 ## The game's own C
 
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
-constants and addresses. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
+constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-442 routines of `main` so far: **342 have the game's code**, 185 of them also the constants in the same places. The other places depend on the
+442 routines of `main` so far: **349 have the game's code**, 192 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -34,13 +34,13 @@ routines before them in the file, and so does the order of a few instructions, s
 | `sprite.c` | sprites, moving pictures, what is on the screen | 16 of 17 |
 | `line.c` | lines, plain, clear and shaded | 9 of 9 |
 | `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 11 |
-| `text.c` | text on a scroll plane | 8 of 10 |
+| `text.c` | text on a scroll plane | 7 of 10 |
 | `files.c` | reading files, and the queue of them | 3 of 4 |
 | `state.c` | what something does, and what it does next | 6 of 6 |
-| `puff.c` | small tasks: moving pictures that go by themselves | 3 of 8 |
-| `round.c` | odds and ends of a round | 14 of 19 |
+| `puff.c` | small tasks: moving pictures that go by themselves | 5 of 8 |
+| `round.c` | odds and ends of a round | 13 of 19 |
 | `area.c` | the area of a flat shape | 0 of 2 |
-| `rider.c` | drawing the dragon and its rider, in each way of moving | 11 of 20 |
+| `rider.c` | drawing the dragon and its rider, in each way of moving | 18 of 20 |
 | `burst.c` | what bursts | 3 of 7 |
 | `picture.c` | pictures on the screen | 4 of 4 |
 | `start.c` | the start of a program | 3 of 3 |
@@ -66,6 +66,8 @@ anything. Their names are ours.
 - `if (++n >= 20)` in one, not two statements; `x = p->q - 1; p->q = x;` instead of `x = --p->q`
 - one variable that holds a constant twice; the order of the declarations is the order of their constants
 - the address of a local array passed as it is, or through a pointer variable of its own
+- a pointer copied before it is used, and the first field named by its own name: `q = &p->x0; p->x1 -= 5;`
+- `(x & 2 ? 1 : 0)` as a condition: `bt` to the end, `bra` to the body
 - the routines of a file not in the order of their addresses, or one of them missing
 - `if (t->from)` where `from` is an array: its address is tested, always true, and the compiler leaves the test in
 
@@ -73,8 +75,8 @@ How the C of the game was written, and what it showed about its compiler: `docs/
 
 ## The weapons
 
-`src/round1/weapon.c` is the dragon's shots and its homing laser, 25 routines and 7,900 instructions. All of it is in C; **4 routines have the
-game's code** (2 of them the constants too), the others are 0.78 to 0.99 like it, most of them different in the choice of registers. DragonRay, the
+`src/round1/weapon.c` is the dragon's shots and its homing laser, 25 routines and 7,900 instructions. All of it is in C; **5 routines have the
+game's code** (3 of them the constants too), the others are 0.78 to 0.98 like it, most of them different in the choice of registers. DragonRay, the
 biggest (1,912 instructions), is at 0.92.
 
 The same file is in twelve programs. In `round0`, `1`, `2`, `3`, `5`, `8` and `10` all 25 have the same instructions; in `title`,

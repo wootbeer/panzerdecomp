@@ -26,7 +26,7 @@ typedef struct {
     short now;                          /* 74 */
 } Puff;
 
-typedef struct { short a[8]; } Corners;
+typedef struct { short x0, y0, x1, y1, x2, y2, x3, y3; } Corners;
 extern Moment ram_060401F8[], ram_060403D8[][8];
 extern unsigned long ram_0604AF20;
 extern char ram_06045B14[];
@@ -118,8 +118,8 @@ void step_06015AC8(Task *t)
         t->step++;
     case 1:
         if (LONG(t, 20)-- == 0) t->routine = 0;
-        p->a[2] -= 5;
-        q = p->a;
+        q = &p->x0;
+        p->x1 -= 5;
         q[4] -= 5;
         q[3] -= 2;
         q[5] += 2;
@@ -137,8 +137,8 @@ void step_06015B26(Task *t)
         t->step++;
     case 1:
         if (LONG(t, 20)-- == 0) t->routine = 0;
-        p->a[6] += 5;
-        q = p->a;
+        q = &p->x0;
+        p->x3 += 5;
         q[0] += 5;
         q[1] -= 2;
         q[7] += 2;

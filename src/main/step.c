@@ -33,8 +33,7 @@ void counter_06011DE0(Counter *p)
 
 void counter_06011E04(Counter *p)
 {
-    if (p->flags & 2) {
-    } else {
+    if (p->flags & 2 ? 1 : 0) {
         p->now = p->next;
         p->next = 0;
     }
@@ -47,8 +46,7 @@ void counter_06011E1E(Counter *p)
         p->next = 0;
         p->fC = 0;
     }
-    if (p->flags & 2) {
-    } else {
+    if (p->flags & 2 ? 1 : 0) {
         p->now = p->next;
         p->next = 0;
     }
@@ -56,16 +54,14 @@ void counter_06011E1E(Counter *p)
 
 void counter_06011E56(Counter *p)
 {
-    if (p->flags & 2) {
-    } else {
+    if (p->flags & 2 ? 1 : 0) {
         p->now++;
     }
 }
 
 void counter_06011E6E(Counter *p)
 {
-    if (p->flags & 2) {
-    } else {
+    if (p->flags & 2 ? 1 : 0) {
         p->now = 0;
         p->next = 0;
     }
@@ -87,8 +83,7 @@ void counter_0601226C(Counter *p)
         mask = *m;
         if ((q->pressed & mask) | (q->repeated & mask)) p->now++;
     }
-    if (p->flags & 2) {
-    } else {
+    if (p->flags & 2 ? 1 : 0) {
         p->now = p->next;
     }
 }
@@ -105,8 +100,7 @@ void counter_060122BC(Counter *p)
         mask = *m;
         if ((q->pressed & mask) | (q->repeated & mask)) p->now++;
     }
-    if (p->flags & 2) {
-    } else {
+    if (p->flags & 2 ? 1 : 0) {
         p->now = p->next;
     }
 }

@@ -44,7 +44,8 @@ class Program(M.Game):
         s.st={x for x in st if after_end(x)}|{x for x in s.names.values() if x in c.ins}      # codemap also has places in a routine
     def theirs(s,a,end=None):
         z=end or min((x for x in s.st if x>a),default=max(s.c.ins)+2)
-        return [s.text(s.c.ins[k],a,z) for k in range(a,z,2) if k in s.c.ins]
+        K=[k for k in range(a,z,2) if k in s.c.ins]
+        return M.Listing([(k,s.text(s.c.ins[k],a,z)) for k in K],{k:s.c.ins[k].target for k in K if s.c.ins[k].kind in M.JUMPS and a<=s.c.ins[k].target<z})
 
 
 _programs={}
