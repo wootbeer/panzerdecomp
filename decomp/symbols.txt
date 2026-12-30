@@ -53,6 +53,7 @@
 060202BC find_turn              ; (to, matrix): the three angles of a matrix
 06024F48 step_06024F48
 0602B0B0 set_plane_angles_0602B0B0
+0602E558 choose_difficulty
 0602E93C step_0602E93C
 0602EA9C init_display_0602EA9C
 0603146C see_corners

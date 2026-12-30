@@ -9,12 +9,12 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-547 routines of `main` so far: **397 have the game's code**, 243 of them also the constants in the same places. The other places depend on the
+548 routines of `main` so far: **401 have the game's code**, 247 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
 |---|---|---|
-| `collide.c` | bodies, layers and cells, what hits what | 25 of 37 |
+| `collide.c` | bodies, layers and cells, what hits what | 27 of 37 |
 | `matrix.c` | matrices and their stack | 36 of 39 |
 | `transform.c` | points and directions through a matrix | 13 of 15 |
 | `screen.c` | the display's registers, transfers in the blanking time | 17 of 20 |
@@ -63,7 +63,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `ending.c` | the endings: the movies, and the pictures and names after them | 4 of 6 |
 | `words.c` | the words over the movies, and before the game | 1 of 2 |
 | `options.c` | the menus of the settings and the buttons, and lists of pictures | 5 of 8 |
-| `passages.c` | from one part of the game to the next: the title, a round from start to end, what comes after | 4 of 13 |
+| `passages.c` | from one part of the game to the next: the title, a round from start to end, what comes after | 6 of 14 |
 
 Nearly all of the others have the right instructions and differ in the register or the place of a few; `python tools/match.py FILE` lists them.
 

@@ -1,4 +1,5 @@
 /* 060283B4: what's shown over the game: the life that's left, the enemy's, and the radar. */
+/* compiler: PEP_OLD_POOL=31 */
 #include "drawing.h"
 
 typedef struct {

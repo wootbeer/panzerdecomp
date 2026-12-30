@@ -1,4 +1,5 @@
 /* 0602BDF4: from one part of the game to the next: the title, and what comes before and after a round. */
+/* compiler: PEP_OLD_POOL=31 */
 #include "task.h"
 #include "drawing.h"
 
@@ -65,6 +66,18 @@ typedef struct {
     long shown;                         /* 18 */
 } Words;
 
+typedef struct {
+    void (*routine)();
+    long unknown_04[2];
+    char unknown_0c, step, number, level;
+    Passage *parent;                    /* 10 */
+    long time;                          /* 14 */
+    long bright;                        /* 18: what is chosen, now: it blinks */
+    long place;                         /* 1C: 1: the options */
+    unsigned long difficulty;           /* 20 */
+} Choosing;
+
+typedef struct { char *name; char x, y; short unknown_06; } Item;
 typedef struct { char next; } Next;
 typedef struct { short least, x; char *name; } Rank;     /* least: thousandths */
 typedef struct { short at[8]; void (*next)(); } Choice;  /* its mark's corners, and what follows */
@@ -84,6 +97,7 @@ extern Counts ram_06082940[8];          /* of each round */
 extern Switches ram_0608239C;
 extern long difficulty, frames_per_picture, invincible, extra_weapons_xyz, extra_weapons_abc, logo_a, logo_b;
 extern long ram_06082390, ram_06084BBC, ram_06084BC0, ram_06084BCC, ram_06084BDC, ram_06084BE0, ram_06084BE4, ram_06084BEC;
+extern long ram_06082364;               /* and again and again while held */
 extern long ram_0608235C;               /* pressed just now */
 extern long ram_06082394, ram_06082398, ram_06084BB4, ram_06084BC4, ram_06084BC8, ram_06084BD4;
 extern long rider_only;
@@ -100,6 +114,11 @@ extern Choice ram_06047FF8[2];
 extern long ram_06048020[];
 extern char ram_0604802C[], ram_06048038[], ram_06048044[], ram_060480D8[], ram_060480EC[], ram_060480F4[], ram_06048114[];
 extern Rank ram_06048048[];
+extern Item ram_06048148[3][2];         /* by difficulty: its name, and the options */
+extern long ram_06048178[3];            /* credits */
+extern short ram_06048184[2];  /* colours: not chosen, chosen */
+extern char ram_06048188[], ram_06048198[], ram_060481A4[];
+extern long rolling_mode;
 extern long dragon_only_open;
 extern char plane, ram_060481B1[];
 extern short ram_0607FB9C;              /* the most it can have */
@@ -147,7 +166,8 @@ void play_round();
 void play_hard_ending();
 void ram_06027ED0(long *options);
 void set_plane_place(long x, long y);
-void ram_0602E558();
+void choose_difficulty(Choosing *t);
+void check_hidden_codes();
 
 /* the shift that a fade has come to, as a colour */
 #define PART(n) (((n) >> 20) + 16)
@@ -393,7 +413,7 @@ void step_title(Passage *t)
         end_tasks_below(t->level);
         if (1) play_sound(0);
         clear_text();
-        add_task(t, ram_0602E558);
+        add_task(t, choose_difficulty);
         fade_06028050(&ram_060825BC, 0xc210, 0xc210, 1);
         t->time = 3600;
         t->chosen = -1;
@@ -1139,6 +1159,110 @@ void show_rank(Results *t)
         if (ram_06084BDC != 0 && difficulty == 2) t->routine = play_hard_ending;
         else t->routine = step_opening;
         t->step = 0;
+        break;
+    }
+}
+
+/* 0602E558: under the title: easy, normal or hard, or the options */
+#define PRINT_ITEM(p) { \
+    text_x = (p)->x; \
+    text_y = (p)->y; \
+    print_high_line((p)->name); \
+}
+#define SET_COLOUR(n) text_base = (ram_06048184[n] & 15) << 12
+
+void choose_difficulty(Choosing *t)
+{
+    Item *p;
+    long n;
+
+    switch (t->step) {
+    case 0:
+        t->bright = 0;
+        t->place = 0;
+        t->difficulty = difficulty;
+        t->step++;
+        add_task(t, check_hidden_codes);
+        SET_COLOUR(0);
+        p = ram_06048148[t->difficulty];
+        n = 2;
+        do {
+            PRINT_ITEM(p)
+            p++;
+        } while (--n);
+    case 1:
+        t->time = 1;
+        t->step++;
+    case 2:
+        if (invincible != 0) {
+            text_base = 0xe000;
+            text_x = 14;
+            text_y = 17;
+            print_line(ram_06048188);
+        }
+        if (frames_per_picture == 2) {
+            text_base = 0xa000;
+            text_x = 16;
+            text_y = 18;
+            print_line(ram_06048198);
+        }
+        if (rolling_mode != 0) {
+            text_base = 0xc000;
+            text_x = 16;
+            text_y = 19;
+            print_line(ram_060481A4);
+        }
+        difficulty = t->difficulty;
+        ram_06084BA8 = ram_06048178[t->difficulty];
+        if (ram_0608235C & 14) {
+            p = &ram_06048148[t->difficulty][t->place];
+            play_sound(0);
+            t->parent->chosen = t->place;
+            SET_COLOUR(1);
+            PRINT_ITEM(p)
+            t->routine = 0;
+            break;
+        }
+        if (ram_06082364 & 0x30) {
+            p = &ram_06048148[t->difficulty][t->place];
+            play_sound(9);
+            SET_COLOUR(0);
+            PRINT_ITEM(p)
+            if (ram_06082364 & 16) {
+                if (--t->place < 0) t->place = 1;
+            }
+            if (ram_06082364 & 32) {
+                if (++t->place > 1) t->place = 0;
+            }
+            p = &ram_06048148[t->difficulty][t->place];
+            SET_COLOUR(1);
+            PRINT_ITEM(p)
+            t->bright = 1;
+            goto back;
+        } else if (ram_06082364 & 0xc0 && t->place == 0) {
+            p = ram_06048148[t->difficulty];
+            play_sound(10);
+            SET_COLOUR(0);
+            PRINT_ITEM(p)
+            if (ram_06082364 & 128) {
+                if (++t->difficulty > 2) t->difficulty = 0;
+            }
+            if (ram_06082364 & 64) {
+                if ((long)--t->difficulty < 0) t->difficulty = 2;
+            }
+            p = &ram_06048148[t->difficulty][t->place];
+            SET_COLOUR(1);
+            PRINT_ITEM(p)
+            t->bright = 1;
+back:
+            t->step--;
+        } else if (t->time-- == 0) {
+            p = &ram_06048148[t->difficulty][t->place];
+            t->bright ^= 1;
+            SET_COLOUR(t->bright);
+            PRINT_ITEM(p)
+            t->step--;
+        }
         break;
     }
 }
