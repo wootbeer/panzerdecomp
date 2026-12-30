@@ -17,20 +17,20 @@ extern char text_off;
 extern char ram_06046406[], ram_06046417[];
 extern long ram_060462B4[], ram_060463B4[];
 
-void show_06029D8A(void *a);
-void show_0602A072(void *a);
+void set_display_2(long *options);
+void set_display_3(long *options);
 void unpack_0601DEB4(void *from, void *to);
-void set_maps_0602A438(int plane, void *a, void *b, void *c, void *d);
+void set_maps(int plane, void *a, void *b, void *c, void *d);
 void copy_later(void *from, void *to, int n);
 
 void init_text(int plane)
 {
     char *p;
 
-    if (plane == 2) show_06029D8A(ram_060463B4);
-    else if (plane == 3) show_0602A072(ram_060463B4);
+    if (plane == 2) set_display_2(ram_060463B4);
+    else if (plane == 3) set_display_3(ram_060463B4);
     unpack_0601DEB4((void *)0x237f44, (void *)0x25e00000);
-    set_maps_0602A438(plane, MAP, MAP, MAP, MAP);
+    set_maps(plane, MAP, MAP, MAP, MAP);
     copy_later(ram_060462B4, (void *)0x25f00b00, 128);
     p = TEXT_OFF;
     *p = 0;

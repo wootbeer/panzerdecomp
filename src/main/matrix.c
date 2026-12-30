@@ -340,6 +340,24 @@ void scale(long *v, Matrix *m)
     (*m)[8] = fixed_mul((*m)[8], v[2]);
 }
 
+/* 0601FFF0: one, then the other; what mul_matrix does, before it was written by hand */
+void mul_matrix_0601FFF0(Matrix *first, Matrix *second, Matrix *to)
+{
+
+    (*to)[0] = fixed_mul((*first)[0], (*second)[0]) + fixed_mul((*first)[1], (*second)[3]) + fixed_mul((*first)[2], (*second)[6]);
+    (*to)[1] = fixed_mul((*first)[0], (*second)[1]) + fixed_mul((*first)[1], (*second)[4]) + fixed_mul((*first)[2], (*second)[7]);
+    (*to)[2] = fixed_mul((*first)[0], (*second)[2]) + fixed_mul((*first)[1], (*second)[5]) + fixed_mul((*first)[2], (*second)[8]);
+    (*to)[3] = fixed_mul((*first)[3], (*second)[0]) + fixed_mul((*first)[4], (*second)[3]) + fixed_mul((*first)[5], (*second)[6]);
+    (*to)[4] = fixed_mul((*first)[3], (*second)[1]) + fixed_mul((*first)[4], (*second)[4]) + fixed_mul((*first)[5], (*second)[7]);
+    (*to)[5] = fixed_mul((*first)[3], (*second)[2]) + fixed_mul((*first)[4], (*second)[5]) + fixed_mul((*first)[5], (*second)[8]);
+    (*to)[6] = fixed_mul((*first)[6], (*second)[0]) + fixed_mul((*first)[7], (*second)[3]) + fixed_mul((*first)[8], (*second)[6]);
+    (*to)[7] = fixed_mul((*first)[6], (*second)[1]) + fixed_mul((*first)[7], (*second)[4]) + fixed_mul((*first)[8], (*second)[7]);
+    (*to)[8] = fixed_mul((*first)[6], (*second)[2]) + fixed_mul((*first)[7], (*second)[5]) + fixed_mul((*first)[8], (*second)[8]);
+    (*to)[9] = fixed_mul((*first)[9], (*second)[0]) + fixed_mul((*first)[10], (*second)[3]) + fixed_mul((*first)[11], (*second)[6]) + (*second)[9];
+    (*to)[10] = fixed_mul((*first)[9], (*second)[1]) + fixed_mul((*first)[10], (*second)[4]) + fixed_mul((*first)[11], (*second)[7]) + (*second)[10];
+    (*to)[11] = fixed_mul((*first)[9], (*second)[2]) + fixed_mul((*first)[10], (*second)[5]) + fixed_mul((*first)[11], (*second)[8]) + (*second)[11];
+}
+
 /* 0601F224: the same as transform, once more */
 /* 060267C0: where a point is on the screen, if it is in front of the camera */
 /* is the top matrix's place in view, with something of this size round it? */

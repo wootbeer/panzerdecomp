@@ -8,7 +8,7 @@ extern Stream ram_0604CF34;
 extern long ram_060455F8[];
 extern char ram_0604530C[];
 void set_display(long *options);
-void ram_060299A6(long *options);
+void set_display_1(long *options);
 void unpack_later(void *from, void *to);
 int copy_later(void *from, void *to, int n);
 typedef struct { char *name; long with; } MovieOf;

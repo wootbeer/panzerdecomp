@@ -37,7 +37,7 @@ typedef struct { short x, y, z; } Turn;
 typedef struct { char unknown_00[76]; long at[3]; } Placed;
 typedef struct { short unknown_00[65], flags, way; } Seer;          /* 82 */
 typedef struct {
-    short count, unknown_02[3];         /* 00 */
+    short count, steps, steps_back, unknown_06; /* 00 */
     long (*from)[3];                    /* 08 */
     long (*at)[3];                      /* 0C */
     short *lean;                        /* 10 */
@@ -68,8 +68,8 @@ void translate_x(long x, long *m);
 void translate_y(long y, long *m);
 void translate_z(long z, long *m);
 void find_turn(short *to, long *m);
-void ram_0600FBC2(char *to, short *moves, short now, void *t);
-void place_eye_0600FE3C(char *to, Eyes *e, short now, void *t);
+void transform_0601F224(long *v, long *to, long *m);
+long fixed_mul_div(long a, long b, long c);
 
 #define AT_LEAST(p, v) { long *x = p; long a = *x; if (a > (limit = v)) *x = a; else *x = limit; }
 #define AT_MOST(p, v) { long *x = p; long a = *x; if (a < (limit = v)) *x = a; else *x = limit; }
@@ -91,9 +91,10 @@ void place_flier(Flier *t)
     find_turn(t->whole_turn, m);
 }
 
-/* 06010246: the eye goes to the last of its places */
 typedef struct {
-    char unknown_00[320];
+    char unknown_00[136];
+    short lean;                         /* 88 */
+    char unknown_8a[182];
     long unknown_140[3];
     long from[3];                       /* 14C */
     long at[3];                         /* 158 */
@@ -110,6 +111,144 @@ typedef struct {
     short turn[3], whole_turn[3];       /* 24 */
 } Seen;
 
+/* from b to a the shorter way round; a turn is 1000h */
+#define DIFFERENCE(a, b) ((d = (a) - (b) & 4095) >= 2048 ? -4096 + d : d)
+#define PART_OF_TURN(i, steps) { \
+    long d; \
+    o->whole_turn[i] = DIFFERENCE(there[i], here[i]) * n / steps + here[i]; \
+}
+
+/* 0600FBC2: the eye on its way to its place beside the dragon: so many steps of all of them */
+void move_eye(char *to, Eyes *e, int n, Eyed *t)
+{
+    long d[3];
+    short a[3];
+    long m[12];
+    long from[3], at[3];
+    short here[3], there[3];
+    long *what;
+    Seen *o = (Seen *)((char *)t + 320);
+
+    if (e->unknown_14 == 0) what = (long *)to;
+    else what = (long *)*e->unknown_14;
+    if (e->at) {
+        d[0] = e->at[0][0];
+        d[1] = e->at[0][1];
+        d[2] = e->at[0][2];
+    } else {
+        d[0] = d[1] = d[2] = 0;
+    }
+    d[0] -= e->from[0][0];
+    d[1] -= e->from[0][1];
+    d[2] -= e->from[0][2];
+    angles_from(d, a);
+    if (e->lean) a[2] = e->lean[0];
+    else a[2] = 0;
+    copy_matrix(ram_0607FC20, m);
+    rotate_y(o->turn[1], m);
+    rotate_x(o->turn[0], m);
+    rotate_z(o->turn[2], m);
+    transform_0601F224(o->from, from, m);
+    find_turn(here, m);
+    copy_matrix(ram_0607FBF0, m);
+    rotate_z(-t->lean, m);
+    transform_0601F224(e->from[0], at, m);
+    rotate_y(a[1], m);
+    rotate_x(a[0], m);
+    rotate_z(a[2], m);
+    find_turn(there, m);
+    o->at[0] = fixed_mul_div(at[0] - from[0], n, e->steps) + from[0];
+    o->at[1] = fixed_mul_div(at[1] - from[1], n, e->steps) + from[1];
+    o->at[2] = fixed_mul_div(at[2] - from[2], n, e->steps) + from[2];
+    PART_OF_TURN(0, e->steps)
+    PART_OF_TURN(1, e->steps)
+    PART_OF_TURN(2, e->steps)
+}
+
+/* 0600FE3C: where the eye is beside the dragon, and which way it looks */
+void place_eye_0600FE3C(char *to, Eyes *e, int n, Eyed *t)
+{
+    long d[3];
+    short a[3];
+    long m[12];
+    long *what;
+    Seen *o = (Seen *)((char *)t + 320);
+
+    if (e->unknown_14 == 0) what = (long *)to;
+    else what = (long *)*e->unknown_14;
+    if (e->at) {
+        d[0] = e->at[n][0];
+        d[1] = e->at[n][1];
+        d[2] = e->at[n][2];
+    } else {
+        d[0] = d[1] = d[2] = 0;
+    }
+    d[0] -= e->from[n][0];
+    d[1] -= e->from[n][1];
+    d[2] -= e->from[n][2];
+    angles_from(d, a);
+    if (e->lean) a[2] = e->lean[n];
+    else a[2] = 0;
+    copy_matrix(ram_0607FBF0, m);
+    rotate_z(-t->lean, m);
+    translate(e->from[n], m);
+    rotate_y(a[1], m);
+    rotate_x(a[0], m);
+    rotate_z(a[2], m);
+    { long *q = m; o->at[0] = q[9]; o->at[1] = q[10]; o->at[2] = q[11]; }
+    find_turn(o->whole_turn, m);
+}
+
+/* 0600FF84: the way back from the last of those places */
+void move_eye_back(char *to, Eyes *e, int n, Eyed *t)
+{
+    long d[3];
+    short a[3];
+    long m[12];
+    long unused[3];
+    short unused_turn[3];
+    long from[3], at[3];
+    short here[3], there[3];
+    long *what;
+    Seen *o = (Seen *)((char *)t + 320);
+
+    if (e->unknown_14 == 0) what = (long *)to;
+    else what = (long *)*e->unknown_14;
+    if (e->at) {
+        d[0] = e->at[e->count - 1][0];
+        d[1] = e->at[e->count - 1][1];
+        d[2] = e->at[e->count - 1][2];
+    } else {
+        d[0] = d[1] = d[2] = 0;
+    }
+    d[0] -= e->from[e->count - 1][0];
+    d[1] -= e->from[e->count - 1][1];
+    d[2] -= e->from[e->count - 1][2];
+    angles_from(d, a);
+    if (e->lean) a[2] = e->lean[e->count - 1];
+    else a[2] = 0;
+    copy_matrix(ram_0607FC20, m);
+    rotate_y(o->turn[1], m);
+    rotate_x(o->turn[0], m);
+    rotate_z(o->turn[2], m);
+    transform_0601F224(o->from, at, m);
+    find_turn(there, m);
+    copy_matrix(ram_0607FBF0, m);
+    rotate_z(-t->lean, m);
+    transform_0601F224(e->from[e->count - 1], from, m);
+    rotate_y(a[1], m);
+    rotate_x(a[0], m);
+    rotate_z(a[2], m);
+    find_turn(here, m);
+    o->at[0] = fixed_mul_div(at[0] - from[0], n, e->steps_back) + from[0];
+    o->at[1] = fixed_mul_div(at[1] - from[1], n, e->steps_back) + from[1];
+    o->at[2] = fixed_mul_div(at[2] - from[2], n, e->steps_back) + from[2];
+    PART_OF_TURN(0, e->steps_back)
+    PART_OF_TURN(1, e->steps_back)
+    PART_OF_TURN(2, e->steps_back)
+}
+
+/* 06010246: the eye goes to the last of its places */
 void place_last_eye(char *to, Eyes *e, short now, Eyed *t)
 {
     long d[3];
@@ -329,7 +468,7 @@ void move_wings(char *t)
 
     switch (w->step) {
     case 0:
-        ram_0600FBC2(d + 32, &ram_0603F7E0, w->now, t);
+        move_eye(d + 32, (Eyes *)&ram_0603F7E0, w->now, t);
         if (++w->now >= ram_0603F7E2) {
             w->now = 0;
             w->step++;

@@ -5,9 +5,15 @@
 typedef struct {
     short unknown_00[16];
     short shown;                /* 20: a bit for each plane */
-    short unknown_22[13];
+    short unknown_22[3];
+    short cells_01, cells_23;                           /* 28: how the planes' cells are */
+    short unknown_2c[2];
+    short names_0, names_1, names_2, names_3;           /* 30: how a cell is told */
+    short unknown_38[2];
     short map_high;             /* 3c: the high bits of the maps' addresses, 4 bits for each plane */
-    short unknown_3e[25];
+    short unknown_3e;
+    short maps_0ab, maps_0cd, maps_1ab, maps_1cd, maps_2ab, maps_2cd, maps_3ab, maps_3cd;       /* 40 */
+    short unknown_50[16];
     long x0, y0, zoom_x0, zoom_y0;                      /* 70 */
     long x1, y1, zoom_x1, zoom_y1;                      /* 80 */
     short x2, y2, x3, y3;                               /* 90 */
@@ -74,6 +80,54 @@ void set_plane_zoom(long x, long y)
     } else if (plane == 1) {
         registers->zoom_x1 = x;
         registers->zoom_y1 = y;
+    }
+}
+
+/* the four maps of a plane; how far apart they can begin depends on the size of the cells and of what tells them */
+#define MAP_AT(a) ((long)(a) - 0x25e00000)
+void set_maps(int number, long a, long b, long c, long d)
+{
+    short big, one, shift, high;
+    long at;
+
+    if (number == 0) {
+        big = registers->cells_01 & 1;
+        one = registers->names_0 & 0x8000;
+    } else if (number == 1) {
+        big = registers->cells_01 & 0x100;
+        one = registers->names_1 & 0x8000;
+    } else if (number == 2) {
+        big = registers->cells_23 & 1;
+        one = registers->names_2 & 0x8000;
+    } else if (number == 3) {
+        big = registers->cells_23 & 16;
+        one = registers->names_3 & 0x8000;
+    }
+    if (one) {
+        if (!big) shift = 13;
+        else shift = 11;
+    } else {
+        if (!big) shift = 14;
+        else shift = 12;
+    }
+    at = MAP_AT(a);
+    high = at >> shift + 6 & 7;
+    if (number == 0) {
+        registers->map_high = registers->map_high & 0xfff0 | high;
+        registers->maps_0ab = (MAP_AT(b) >> shift & 63) << 8 | at >> shift & 63;
+        registers->maps_0cd = (MAP_AT(d) >> shift & 63) << 8 | MAP_AT(c) >> shift & 63;
+    } else if (number == 1) {
+        registers->map_high = registers->map_high & 0xff0f | high << 4;
+        registers->maps_1ab = (MAP_AT(b) >> shift & 63) << 8 | at >> shift & 63;
+        registers->maps_1cd = (MAP_AT(d) >> shift & 63) << 8 | MAP_AT(c) >> shift & 63;
+    } else if (number == 2) {
+        registers->map_high = registers->map_high & 0xf0ff | high << 8;
+        registers->maps_2ab = (MAP_AT(b) >> shift & 63) << 8 | at >> shift & 63;
+        registers->maps_2cd = (MAP_AT(d) >> shift & 63) << 8 | MAP_AT(c) >> shift & 63;
+    } else if (number == 3) {
+        registers->map_high = registers->map_high & 0x0fff | high << 12;
+        registers->maps_3ab = (MAP_AT(b) >> shift & 63) << 8 | at >> shift & 63;
+        registers->maps_3cd = (MAP_AT(d) >> shift & 63) << 8 | MAP_AT(c) >> shift & 63;
     }
 }
 

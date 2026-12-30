@@ -63,7 +63,7 @@ extern Slide ram_060451DC[];
 
 void init_registers(void);
 void set_display(long *options);
-void ram_060299A6(long *options);
+void set_display_1(long *options);
 void unpack_later(void *from, void *to);
 void unpack_0601DEB4(long from, void *to);
 int copy_later(void *from, void *to, int n);
@@ -77,7 +77,7 @@ void open_stream(Stream *s, char *name);
 int play_stream(Stream *s);
 void close_stream(Stream *s);
 void fade_06028050(Fade *f, unsigned short from, unsigned short colour, int n);
-void set_maps_0602A438(int plane, void *a, void *b, void *c, void *d);
+void set_maps(int plane, void *a, void *b, void *c, void *d);
 void step_0601EAEC(Task *t);
 void ram_0602BE14(Task *t);
 void ram_0602E160(Task *t);
@@ -264,7 +264,7 @@ void show_names(Ending *t)
 
             if (s->with != 0) add_task(t, s->with);
             t->time = s->show;
-            set_maps_0602A438(0, s->map, 0, 0, 0);
+            set_maps(0, s->map, 0, 0, 0);
         }
         changed = 1;
         fade_06028050(&ram_060825E0, NOW(ram_060825E0), 0xc210, 60);
@@ -350,7 +350,7 @@ void init_display_06015B80(void)
     registers->cycle_a0 = 0x0fffffff, changed = 1;
     (&registers->cycle_a0)[2] = 0x44ffffff, changed = 1;
     set_display(ram_060455F8);
-    ram_060299A6(ram_060455F8);
+    set_display_1(ram_060455F8);
     unpack_later((void *)0x2864c6, (void *)0x25e00000);
     unpack_later((void *)0x280000, (void *)0x25e40000);
     copy_later(ram_0604530C, (void *)0x25f00000, 256);

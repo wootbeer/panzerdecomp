@@ -46,6 +46,7 @@
 06004E68 init_movie_display
 06004F30 show_movie             ; a picture of the movie goes to the screen, if there is one
 06029624 set_display            ; (list): options of the display, each a number and a value; 0: the end
+060299A6 set_display_1
 06034924 DMA_ScuMemCopy
 06034A54 DMA_ScuResult
 0600FB40 place_flier
@@ -59,6 +60,7 @@
 0602EA9C init_display_0602EA9C
 0603146C see_corners
 06031508 see_corners_deep
+060315C0 see_band
 06005094 nothing_06005094
 06005098 test_collisions_06005098
 06005D1E sphere_and_thick_line
@@ -122,7 +124,9 @@
 06026AA8 clip_06026AA8
 06027C40 put_number
 060104AC make_way_matrices
+0600FBC2 move_eye
 0600FE3C place_eye_0600FE3C
+0600FF84 move_eye_back
 06005858 set_triangle
 06025EE4 read_input
 060261E0 read_060261E0
@@ -545,6 +549,7 @@
 0601FE88 scale_y
 0601FED8 scale_z
 0601FF2C scale
+0601FFF0 mul_matrix_0601FFF0
 06046184 identity
 0607CFB0 top_matrix
 
@@ -791,9 +796,9 @@
 06027E44 put_formatted
 06027EB0 stop_text
 06027EBC allow_text
-06029D8A show_06029D8A
-0602A072 show_0602A072
-0602A438 set_maps_0602A438
+06029D8A set_display_2
+0602A072 set_display_3
+0602A438 set_maps
 06082618 text_x
 0608261C text_y
 06082628 text_base
@@ -1018,6 +1023,8 @@
 0602B010 set_plane_angles
 06010E28 warn_06010E28
 0600BA0C set_colours_0600BA0C
+0600C108 roll_left
+0600C2FE roll_right
 06011412 set_06011412
 06023D2A in_sight
 06023E0C in_sight_turned
