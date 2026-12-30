@@ -84,6 +84,8 @@ don't belong there. Sorting the sources that way gave 28 routines their bytes, a
 `sprite.c`, `sight.c`, `shown.c`). What isn't in C yet, or isn't right, still spoils the places after it.
 
 ### What a last difference often came from
+- helpers that never existed: in the tests of what hits what and in the angles, every sum is written out, `fixed_mul(v[0], v[0]) + fixed_mul(v[2], v[2])` and not an inlined `square`. The argument of an inlined routine gets a place of its own, and that alone moves the registers
+- no loop at all: a `bra` to the next instruction with a `nop` only goes around the constants that stand there
 - `if (x) return; ... goto draw;` where a `break` would do: the jump goes straight to the end instead of to a second jump (`step_06028B1E`)
 - a block in braces, as a macro makes it, instead of an inlined routine or variables of the whole routine; only one level is inlined
 - `short at[4]` instead of two pairs: the order of stores to it
