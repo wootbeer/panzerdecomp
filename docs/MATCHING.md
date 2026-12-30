@@ -9,12 +9,12 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-560 routines of `main` so far: **411 have the game's code**, 258 of them also the constants in the same places. The other places depend on the
+568 routines of `main` so far: **412 have the game's code**, 259 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
 |---|---|---|
-| `collide.c` | bodies, layers and cells, what hits what | 27 of 37 |
+| `collide.c` | bodies, layers and cells, what hits what | 27 of 39 |
 | `matrix.c` | matrices and their stack | 36 of 39 |
 | `transform.c` | points and directions through a matrix | 13 of 15 |
 | `screen.c` | the display's registers, transfers in the blanking time | 17 of 20 |
@@ -31,7 +31,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `main.c` | parts of the start, the displays of the logos and the movie, the film stream | 8 of 12 |
 | `draw.c` | drawing shapes on either processor, the light | 49 of 71 |
 | `sort.c` | what is drawn, sorted by depth | 4 of 6 |
-| `sprite.c` | sprites, moving pictures, what is on the screen | 17 of 20 |
+| `sprite.c` | sprites, moving pictures, what is on the screen | 18 of 24 |
 | `line.c` | lines, plain, clear and shaded | 9 of 9 |
 | `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 16 |
 | `text.c` | text on a scroll plane | 8 of 12 |
@@ -53,7 +53,8 @@ routines before them in the file, and so does the order of a few instructions, s
 | `reel.c` | reels of pictures | 2 of 2 |
 | `shape.c` | pictures that stand upright, as big as they are far, and lines of light | 3 of 9 |
 | `corner.c` | where the corners of a flat thing are on the screen | 2 of 2 |
-| `fade.c` | the shifts of the colours | 0 of 3 |
+| `fade.c` | windows for the sprites, the shifts of the colours | 0 of 4 |
+| `script.c` | lists of orders that tasks follow | 0 of 1 |
 | `flight.c` | the dragon's matrix, how far it may go from the way, its wings | 5 of 7 |
 | `settings.c` | the settings at the start, and the files that stay loaded | 1 of 1 |
 | `title.c` | the movies before the title | 1 of 2 |
@@ -90,6 +91,10 @@ matching until the file is whole.
   change places. Both are found in `draw.c`
 - a counter alone at its address may be the first of an array: `count[0]` gives other scratch registers than `count`
 - a pointer copied before it is used, and the first field named by its own name: `q = &p->x0; p->x1 -= 5;`
+- corners in an array of `short`: read through a `short *q` that is set right where the first is projected; the address of the second corner is
+  then kept for the call and the first test only. Where a call takes `&high[0][2]` and later reads say `high[1][0]`, the two don't share an address
+- a pointer copied to a second one (`short *q = p;`) goes to a saved register though no call follows
+- the matrix handed on as a local pointer (`long *m = top_matrix;`), not as the global itself
 - `(x & 2 ? 1 : 0)` as a condition: `bt` to the end, `bra` to the body
 - the routines of a file not in the order of their addresses, or one of them missing
 - `if (t->from)` where `from` is an array: its address is tested, always true, and the compiler leaves the test in

@@ -16,11 +16,14 @@ typedef struct {
     Word prisa_b0, b2, b4;
     short table_b6;
     long b8, table_bc;                          /* BC */
-    char c0[0x16];
-    short priority_d6;                          /* D6 */
+    char c0[0x14];
+    short windows_d4, priority_d6;              /* D4 */
     long table_d8, table_dc;                    /* D8 */
-    char e0[0x30];
-    short colour_shift[8];                       /* 110: which planes, which of the two; red, green, blue of each */
+    char e0[8];
+    short line_colour, unknown_ea, mixing;      /* E8 */
+    char ee[0x22];
+    short shift_planes, shift_choice;           /* 110: which planes change colour, which of the two shifts */
+    short shifts[6];                            /* 114: red, green, blue of each */
 } Registers;                                    /* 288 bytes */
 
 typedef struct Transfer Transfer;

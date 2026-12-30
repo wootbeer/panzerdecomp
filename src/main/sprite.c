@@ -12,7 +12,7 @@ typedef struct {
     unsigned short how;                 /* 0E: a sprite is scaled */
     char unknown_10[10];
     short at[8];                        /* 1A: up to four corners */
-    long place[3];                      /* 2C */
+    long place[3], second[3];           /* 2C */
 } Sprite;
 
 typedef struct {
@@ -20,21 +20,52 @@ typedef struct {
     unsigned short mode, colour;        /* 06 */
 } Look;
 
+typedef struct {                        /* a picture is made of pieces */
+    short x, y, width, height;          /* its first corner, from the place */
+    unsigned short picture;
+} Piece;
+
 typedef struct {
-    signed char time, unknown_01[7];
+    signed char time, count, unknown_02[2];
+    Piece *pieces;                      /* 04 */
 } Moment;
 
 typedef struct {
-    signed char state;                  /* 00: 1: it starts again; 2: the next picture */
-    signed char unknown_01, count, left, now;
-    char unknown_05[7];
+    signed char state;                  /* 00: 1: it starts again; 2: the next picture; 4: too near or far to be seen */
+    signed char mirrored;               /* 01: 1 across, 2 upside down */
+    signed char count, left, now;
+    char unknown_05;
+    unsigned short mode, colour;        /* 06 */
+    char unknown_0a[2];
     Moment *moments;                    /* 0C */
 } Moving;
 
+typedef long Matrix[12];
 extern long *top_matrix;
 int see_point(long *p, short *to);
 int project(long *p, short *to);
 void transform_0601F2BC(long *from, long *to, long *m);
+
+typedef struct { short x, y; } Spot;
+
+/* where the matrix is */
+#define GET_PLACE(v) { \
+    Matrix *m = (Matrix *)top_matrix; \
+    v[0] = (*m)[9]; \
+    v[1] = (*m)[10]; \
+    v[2] = (*m)[11]; \
+}
+
+/* the last command is sorted by its depth */
+#define ADD_ENTRY(drawn, z) { \
+    Drawn *e = drawn; \
+    Entry *n = e->next; \
+    n->depth = (z) >> 4; \
+    n->first = e->last; \
+    n->last = e->last; \
+    e->next++; \
+    e->count++; \
+}
 
 #pragma inline(add_entry)
 static void add_entry(Drawn *d, long depth)
@@ -190,11 +221,12 @@ void draw_sprite_at(Sprite *s)
     long size[3];
     short to[2];
     short wide[2];
+    long *m = top_matrix;
     Drawn *d;
     Command *c;
     Picture *p;
 
-    transform_0601F2BC(s->place, at, top_matrix);
+    transform_0601F2BC(s->place, at, m);
     if (project(at, to) == 0) return;
     size[0] = s->at[2];
     size[1] = s->at[3];
@@ -214,7 +246,73 @@ void draw_sprite_at(Sprite *s)
     c->yb = wide[1];
     d->last = ((long)c - COMMANDS) >> 3;
     d->commands++;
-    add_entry(d, at[2] >> 4);
+    {
+        Drawn *e = d;
+        Entry *n = e->next;
+
+        n->depth = (at[2]) >> 4;
+        n->first = e->last;
+        n->last = e->last;
+        e->next++;
+        e->count++;
+    }
+}
+
+/* 060307E6: from one place to another, as high at each end as it is far */
+void draw_sprite_between(Sprite *s)
+{
+    long at[3];
+    long size[3];
+    short to[2][2];
+    short high[2][2];
+    long *m = top_matrix;
+    Drawn *d;
+    Command *c;
+    Picture *p;
+
+    transform_0601F2BC(s->place, at, m);
+    if (project(at, to[0]) == 0) return;
+    size[0] = s->at[2];
+    size[1] = s->at[3];
+    size[2] = at[2];
+    project(size, high[0]);
+    transform_0601F2BC(s->second, at, m);
+    if (project(at, to[1]) == 0) return;
+    size[0] = s->at[2];
+    size[1] = s->at[3];
+    size[2] = at[2];
+    project(size, &high[0][2]);
+    d = &drawn;
+    c = d->command++;
+    c->control = 0x1002;
+    c->mode = s->mode;
+    c->colour = s->colour;
+    p = &pictures[s->picture];
+    c->address = p->address;
+    c->size = p->size;
+    {
+        short *q = to[0];
+        c->xa = to[0][0];
+        c->ya = -(high[0][0] / 2) - q[1];
+        c->xb = q[0];
+        c->yb = high[0][0] / 2 - q[1];
+        c->xd = q[2];
+        c->yd = -(high[1][0] / 2) - q[3];
+        c->xc = q[2];
+        c->yc = high[1][0] / 2 - q[3];
+    }
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    {
+        Drawn *e = d;
+        Entry *n = e->next;
+
+        n->depth = at[2] >> 4;
+        n->first = e->last;
+        n->last = e->last;
+        e->next++;
+        e->count++;
+    }
 }
 
 /* a line of letters, eight dots each */
@@ -416,4 +514,155 @@ int are_four_seen(long p[4][3], short to[4][2])
 {
     if (see_point(p[0], to[0]) && see_point(p[1], to[1]) && see_point(p[2], to[2]) && see_point(p[3], to[3])) return 1;
     return 0;
+}
+
+/* 06030B64: the picture that it is at, upright, where the matrix is */
+int draw_moving(Moving *m)
+{
+    long at[3];
+    short from[2], by[2];
+    short to[4];
+    short *q;
+    Moment *now;
+    Piece *p;
+    long z;
+    int n;
+
+    m->state = 0;
+    z = top_matrix[11];
+    if (z < 128 || z > 0x7d000) {
+        m->state = 4;
+        return 4;
+    }
+    now = &m->moments[m->now];
+    p = now->pieces;
+    for (n = now->count; n > 0; n--, p++) {
+        GET_PLACE(at)
+        if ((m->mirrored & 1) == 0) {
+            from[0] = p->x;
+            by[0] = p->width;
+        } else {
+            from[0] = -p->x;
+            by[0] = -p->width;
+        }
+        if ((m->mirrored & 2) == 0) {
+            from[1] = p->y;
+            by[1] = p->height;
+        } else {
+            from[1] = -p->y;
+            by[1] = -p->height;
+        }
+        q = to;
+        at[0] += from[0];
+        at[1] -= from[1];
+        project(at, &q[0]);
+        at[0] += by[0];
+        at[1] -= by[1];
+        project(at, &q[2]);
+        if (q[2] < -176 || q[0] > 176 || q[1] < -112 || q[3] > 112) continue;
+        draw_stretched((Look *)m, p->picture, to);
+        ADD_ENTRY(&drawn, z)
+    }
+    return m->state;
+}
+
+/* 06030D2C: the same, never larger than at 2560; sorted as if so much farther */
+int draw_moving_nearer(Moving *m, long behind)
+{
+    long at[3];
+    short from[2], by[2];
+    short to[4];
+    short *q;
+    Moment *now;
+    Piece *p;
+    long z;
+    int n;
+
+    m->state = 0;
+    z = top_matrix[11];
+    if (z < 128 || z > 0x7d000) {
+        m->state = 4;
+        return 4;
+    }
+    now = &m->moments[m->now];
+    p = now->pieces;
+    for (n = now->count; n > 0; n--, p++) {
+        GET_PLACE(at)
+        if ((m->mirrored & 1) == 0) {
+            from[0] = p->x;
+            by[0] = p->width;
+        } else {
+            from[0] = -p->x;
+            by[0] = -p->width;
+        }
+        if ((m->mirrored & 2) == 0) {
+            from[1] = p->y;
+            by[1] = p->height;
+        } else {
+            from[1] = -p->y;
+            by[1] = -p->height;
+        }
+        at[2] = at[2] < 2560 ? 2560 : at[2];
+        q = to;
+        at[0] += from[0];
+        at[1] -= from[1];
+        project(at, &q[0]);
+        at[0] += by[0];
+        at[1] -= by[1];
+        project(at, &q[2]);
+        if (q[2] < -176 || q[0] > 176 || q[1] < -112 || q[3] > 112) continue;
+        draw_stretched((Look *)m, p->picture, to);
+        ADD_ENTRY(&drawn, z + behind)
+    }
+    return m->state;
+}
+
+/* 06030F18: the same at a place */
+int draw_moving_at(Moving *m, long *place)
+{
+    long at[3];
+    short from[2], by[2];
+    short to[4];
+    short *q;
+    Moment *now;
+    Piece *p;
+    int n;
+
+    m->state = 0;
+    if (place[2] < 128 || place[2] > 0x7d000) {
+        m->state = 4;
+        return 4;
+    }
+    now = &m->moments[m->now];
+    p = now->pieces;
+    for (n = now->count; n > 0; n--, p++) {
+        at[0] = place[0];
+        at[1] = place[1];
+        at[2] = place[2];
+        if ((m->mirrored & 1) == 0) {
+            from[0] = p->x;
+            by[0] = p->width;
+        } else {
+            from[0] = -p->x;
+            by[0] = -p->width;
+        }
+        if ((m->mirrored & 2) == 0) {
+            from[1] = p->y;
+            by[1] = p->height;
+        } else {
+            from[1] = -p->y;
+            by[1] = -p->height;
+        }
+        q = to;
+        at[0] += from[0];
+        at[1] -= from[1];
+        project(at, &q[0]);
+        at[0] += by[0];
+        at[1] -= by[1];
+        project(at, &q[2]);
+        if (q[2] < -176 || q[0] > 176 || q[1] < -112 || q[3] > 112) continue;
+        draw_stretched((Look *)m, p->picture, to);
+        ADD_ENTRY(&drawn, place[2])
+    }
+    return m->state;
 }

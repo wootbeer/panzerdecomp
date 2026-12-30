@@ -405,6 +405,8 @@ long dot3(long *a, long *b);
 
 typedef struct { long at[3], radius; } Sphere;
 typedef struct { Line line; long radius; } ThickLine;
+typedef struct { long at[3], side[3], second[3], normal[3]; } Triangle;    /* 0, 0C, 18, 24 */
+void find_in_triangle(long *at, Triangle *t, long *along, long *along_second);
 
 #define POSITIVE(x) ((x) > 0 ? (x) : -(x))
 #define FAR 0x7fffffff
@@ -492,6 +494,38 @@ int line_and_thick_line(Body *a, Body *b)
     return 0;
 }
 
+/* 06005AC4: a line and a triangle; both get the place where */
+int line_and_triangle(Body *a, Body *b)
+{
+    Line *line = (Line *)a->size;
+    Triangle *triangle = (Triangle *)b->size;
+    long across, along, along_second;
+    long at[3], d[3];
+    long n;
+
+    across = triangle->normal[0] * line->step[0] + triangle->normal[1] * line->step[1] + triangle->normal[2] * line->step[2];
+    d[0] = triangle->at[0] - line->at[0];
+    d[1] = triangle->at[1] - line->at[1];
+    d[2] = triangle->at[2] - line->at[2];
+    n = triangle->normal[0] * d[0] + triangle->normal[1] * d[1] + triangle->normal[2] * d[2];
+    along = fixed_div(n, across);
+    if (along < 0) goto leave;
+    if (along <= 0x10000) {
+        at[0] = fixed_mul(along, line->step[0]) + line->at[0];
+        at[1] = fixed_mul(along, line->step[1]) + line->at[1];
+        at[2] = fixed_mul(along, line->step[2]) + line->at[2];
+        find_in_triangle(at, triangle, &along, &along_second);
+        if (along >= 0 && along <= 0x10000 && along_second >= 0 && along_second <= 0x10000) {
+            a->size[12] = b->size[12] = triangle->at[0] + fixed_mul(along, triangle->side[0]) + fixed_mul(along_second, triangle->second[0]);
+            a->size[13] = b->size[13] = triangle->at[1] + fixed_mul(along, triangle->side[1]) + fixed_mul(along_second, triangle->second[1]);
+            a->size[14] = b->size[14] = triangle->at[2] + fixed_mul(along, triangle->side[2]) + fixed_mul(along_second, triangle->second[2]);
+            return 1;
+        }
+    }
+leave:
+    return 0;
+}
+
 #pragma inline(square)
 static long square(long x)
 {
@@ -566,6 +600,44 @@ int thick_line_and_thick_line(Body *a, Body *b)
         return 1;
     }
     return 0;
+}
+
+/* 06006694: how far along its two sides a place in the plane of a triangle is, seen along the axis that allows it */
+void find_in_triangle(long *at, Triangle *t, long *along, long *along_second)
+{
+    long d[3];
+    long by;
+    long unused[4];
+    long n;
+
+    d[0] = at[0] - t->at[0];
+    d[1] = at[1] - t->at[1];
+    d[2] = at[2] - t->at[2];
+    if (t->normal[0]) {
+        n = t->second[2] * d[1] - t->second[1] * d[2];
+        by = t->side[1] * t->second[2] - t->side[2] * t->second[1];
+        start_fixed_div(n, by);
+        n = -t->side[2] * d[1] + t->side[1] * d[2];
+        *along = end_div();
+        start_fixed_div(n, by);
+        *along_second = end_div();
+    } else if (t->normal[1]) {
+        n = t->second[0] * d[2] - t->second[2] * d[0];
+        by = t->side[2] * t->second[0] - t->side[0] * t->second[2];
+        start_fixed_div(n, by);
+        n = -t->side[0] * d[2] + t->side[2] * d[0];
+        *along = end_div();
+        start_fixed_div(n, by);
+        *along_second = end_div();
+    } else if (t->normal[2]) {
+        n = t->second[1] * d[0] - t->second[0] * d[1];
+        by = t->side[0] * t->second[1] - t->side[1] * t->second[0];
+        start_fixed_div(n, by);
+        n = -t->side[1] * d[0] + t->side[0] * d[1];
+        *along = end_div();
+        start_fixed_div(n, by);
+        *along_second = end_div();
+    }
 }
 
 /* 0600619E: how far a point is from a line, squared; and how far along the line the nearest point is, 0 to 1.0 */

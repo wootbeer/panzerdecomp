@@ -132,7 +132,7 @@ void fade_06028050(void *to, long colour, int from, int n);
 Task *add_task(Task *parent, TaskRoutine routine);
 void ram_06015E10(Task *t);
 void ram_0601AB6A(Task *t);
-void ram_0601AF9C(Task *t);
+void follow_orders(Task *t);
 void draw_shown(Task *t);
 typedef struct {
     char unknown_00[20];
@@ -322,7 +322,7 @@ void step_06015DE6(Task *t)
 {
     ram_06015E10(t);
     ram_0601AB6A(t);
-    ram_0601AF9C(t);
+    follow_orders(t);
     draw_shown(t);
 }
 

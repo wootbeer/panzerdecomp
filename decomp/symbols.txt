@@ -79,6 +79,7 @@
 0601E708 end_frame              ; an interrupt calls it
 0601E7EC start_frame            ; an interrupt calls it
 060309AC draw_letters
+06030B64 draw_moving
 06030A6C draw_number_06030A6C
 0602FAE8 find_free_places
 0602FBAC play_sounds
@@ -106,10 +107,12 @@
 06027D5E put_hex
 06024FB2 step_06024FB2
 060327B8 set_mixing_options
+06027ED0 set_sprite_options
 0602B928 make_factors
 0602BA7C make_factors_faster
 0602BB86 look_at_plane
 060306DC draw_sprite_at
+060307E6 draw_sprite_between
 0602F720 step_song
 0602F84A step_06086D1B
 06006F44 show_areas
@@ -854,8 +857,8 @@
 0601F118 add_0601F118
 0601F14E draw_0601F14E
 0601F1A8 draw_0601F1A8
-06030D2C draw_06030D2C
-06030F18 draw_06030F18
+06030D2C draw_moving_nearer
+06030F18 draw_moving_at
 060274F4 print_060274F4
 060401F8 ram_060401F8
 060403D8 ram_060403D8
@@ -957,7 +960,7 @@
 06015DE6 step_06015DE6
 06015E10 ram_06015E10
 0601AB6A ram_0601AB6A
-0601AF9C ram_0601AF9C
+0601AF9C follow_orders
 0601B3F0 step_0601B3F0
 0601B4C8 step_0601B4C8
 0601B5A0 step_0601B5A0
@@ -998,6 +1001,8 @@
 0601E9DA step_0601E9DA
 06005980 line_and_sphere
 06005A20 line_and_thick_line
+06005AC4 line_and_triangle
+06006694 find_in_triangle
 0600619E point_to_line
 060062F0 line_to_line
 06026A0C fits_06026A0C

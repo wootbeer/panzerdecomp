@@ -45,7 +45,7 @@ extern Twenty ram_06045E34[40];
 extern long ram_0607FBF0[];
 
 int next_picture(Moving *m);
-void draw_06030D2C(Moving *m, long depth);
+void draw_moving_nearer(Moving *m, long depth);
 void push_matrix(void);
 void pop_matrix(void);
 void copy_matrix(long *from, long *to);
@@ -175,7 +175,7 @@ void draw_0601F14E(Creature *t)
 {
     push_matrix();
     translate_top(t->at);
-    draw_06030D2C(&t->moving, 0);
+    draw_moving_nearer(&t->moving, 0);
     next_picture(&t->moving);
     pop_matrix();
     draw_shown((Task *)t);
@@ -189,7 +189,7 @@ void draw_0601F1A8(Creature *t)
     translate(t->at, m);
     push_matrix();
     mul_top(m);
-    draw_06030D2C(&t->moving, 0);
+    draw_moving_nearer(&t->moving, 0);
     next_picture(&t->moving);
     pop_matrix();
     draw_shown((Task *)t);

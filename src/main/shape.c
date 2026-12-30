@@ -21,6 +21,7 @@ typedef struct {
 
 extern char ram_06045B24[], ram_06045B56[], ram_06045B92[];     /* Shapes, ten bytes each */
 
+#define IS_OFF(x, y) ((x) < -512 || (x) > 512 || (y) < -512 || (y) > 512)
 #define OFF_SCREEN(p) ((p).x < -512 || (p).x > 512 || (p).y < -512 || (p).y > 512)
 
 /* where the matrix is */
@@ -88,48 +89,66 @@ void step_0601D0BA(Puff *t)
 void draw_0601D114(long *place, Shape *s, unsigned short control, unsigned short mode, unsigned short colour, Shades *shades)
 {
     long at[3];
-    struct { Pixel a, b; } to;
-    Pixel by;
+    short to[4];
+    short by[2];
     Drawn *d;
     Command *c;
 
     if (place[2] > 0x7d000 || place[2] < 128) return;
     if (place[2] < 2560) {
-        project(place, &to.a);
-        at[0] = s->x;
-        at[1] = s->y;
-        at[2] = 2560;
-        project(at, &by);
-        to.a.x += by.x;
-        to.a.y -= by.y;
-        if (OFF_SCREEN(to.a)) return;
-        at[0] = s->width;
-        at[1] = s->height;
-        project(at, &by);
-        to.b.x = to.a.x + by.x;
-        to.b.y = to.a.y - by.y;
-        if (OFF_SCREEN(to.b)) return;
-    } else {
-        at[0] = place[0] + s->x;
-        at[1] = place[1] - s->y;
-        at[2] = place[2];
-        project(at, &to.a);
-        if (OFF_SCREEN(to.a)) return;
-        at[0] += s->width;
-        at[1] -= s->height;
-        project(at, &to.b);
-        if (OFF_SCREEN(to.b)) return;
-    }
+        {
+            short *b = by;
+            {
+                short *p = to;
+
+                project(place, (Pixel *)p);
+                at[0] = s->x;
+                at[1] = s->y;
+                at[2] = 2560;
+                project(at, (Pixel *)b);
+                p[0] += b[0];
+                p[1] -= b[1];
+                if (IS_OFF(p[0], p[1])) return;
+            }
+            at[0] = s->width;
+            at[1] = s->height;
+            project(at, (Pixel *)b);
+            {
+                short *p = to;
+
+                p[2] = p[0] + b[0];
+                p[3] = p[1] - b[1];
+                if (IS_OFF(p[2], p[3])) return;
+            }
+        }
+    } else
+        {
+            short *p = to;
+
+            at[0] = place[0] + s->x;
+            at[1] = place[1] - s->y;
+            at[2] = place[2];
+            project(at, (Pixel *)p);
+            if (IS_OFF(p[0], p[1])) return;
+            at[0] += s->width;
+            at[1] -= s->height;
+            project(at, (Pixel *)&p[2]);
+            if (IS_OFF(p[2], p[3])) return;
+        }
     d = &drawn;
     c = d->command++;
     c->control = control | 1;
     c->mode = mode;
     SET_PICTURE(c, s->picture)
     c->colour = colour;
-    c->xa = to.a.x;
-    c->ya = -to.a.y;
-    c->xc = to.b.x;
-    c->yc = -to.b.y;
+    {
+        short *p = to;
+
+        c->xa = p[0];
+        c->ya = -p[1];
+        c->xc = p[2];
+        c->yc = -p[3];
+    }
     c->shading = (long)shades >> 3;
     d->last = ((long)c - COMMANDS) >> 3;
     d->commands++;
@@ -139,8 +158,9 @@ void draw_0601D114(long *place, Shape *s, unsigned short control, unsigned short
 void draw_0601D34A(long *place, Shape *s, unsigned short control, unsigned short mode, unsigned short colour, Shades *shades)
 {
     long at[3];
-    struct { Pixel a, b; } to;
+    Pixel to[2];
     Pixel by;
+    short *q;
     Drawn *d;
     Command *c;
 
@@ -148,22 +168,26 @@ void draw_0601D34A(long *place, Shape *s, unsigned short control, unsigned short
     at[0] = place[0] + s->x;
     at[1] = place[1] - s->y;
     at[2] = place[2];
-    project(at, &to.a);
-    if (OFF_SCREEN(to.a)) return;
+    project(at, (Pixel *)(q = &to[0].x));
+    if (IS_OFF(q[0], q[1])) return;
     at[0] += s->width;
     at[1] -= s->height;
-    project(at, &to.b);
-    if (OFF_SCREEN(to.b)) return;
+    project(at, (Pixel *)&q[2]);
+    if (IS_OFF(q[2], q[3])) return;
     d = &drawn;
     c = d->command++;
     c->control = control | 1;
     c->mode = mode;
     SET_PICTURE(c, s->picture)
     c->colour = colour;
-    c->xa = to.a.x;
-    c->ya = -to.a.y;
-    c->xc = to.b.x;
-    c->yc = -to.b.y;
+    {
+        short *p = q;
+
+        c->xa = p[0];
+        c->ya = -p[1];
+        c->xc = p[2];
+        c->yc = -p[3];
+    }
     c->shading = (long)shades >> 3;
     d->last = ((long)c - COMMANDS) >> 3;
     d->commands++;
@@ -173,7 +197,7 @@ void draw_0601D34A(long *place, Shape *s, unsigned short control, unsigned short
 void draw_0601D4E8(Shape *s, unsigned short control, unsigned short mode, unsigned short colour, Shades *shades)
 {
     long at[3];
-    struct { Pixel a, b; } to;
+    short to[4];
     Pixel by;
     Drawn *d;
     Command *c;
@@ -181,41 +205,66 @@ void draw_0601D4E8(Shape *s, unsigned short control, unsigned short mode, unsign
     GET_PLACE(at)
     if (at[2] > 0x7d000 || at[2] < 128) return;
     if (at[2] < 2560) {
-        project(at, &to.a);
-        if (OFF_SCREEN(to.a)) return;
-        at[0] = s->x;
-        at[1] = s->y;
-        at[2] = 2560;
-        project(at, &by);
-        to.a.x += by.x;
-        to.a.y -= by.y;
-        if (OFF_SCREEN(to.a)) return;
-        at[0] = s->width;
-        at[1] = s->height;
-        project(at, &by);
-        to.b.x = to.a.x + by.x;
-        to.b.y = to.a.y - by.y;
-        if (OFF_SCREEN(to.b)) return;
-    } else {
-        at[0] += s->x;
-        at[1] -= s->y;
-        project(at, &to.a);
-        if (OFF_SCREEN(to.a)) return;
+        {
+            {
+                short *p = to;
+
+                project(at, (Pixel *)to);
+                if (IS_OFF(p[0], p[1])) return;
+            }
+            at[0] = s->x;
+            at[1] = s->y;
+            at[2] = 2560;
+            project(at, &by);
+            {
+                short *p = to;
+
+                p[0] += by.x;
+                p[1] -= by.y;
+                if (IS_OFF(p[0], p[1])) return;
+            }
+            at[0] = s->width;
+            at[1] = s->height;
+            project(at, &by);
+            {
+                short *p = to;
+
+                p[2] = p[0] + by.x;
+                p[3] = p[1] - by.y;
+                if (IS_OFF(p[2], p[3])) return;
+            }
+        }
+    } else
+        {
+            short *p = to;
+
+            at[0] += s->x;
+            at[1] -= s->y;
+            project(at, (Pixel *)p);
+            if (IS_OFF(p[0], p[1])) return;
+        }
         at[0] += s->width;
         at[1] -= s->height;
-        project(at, &to.b);
-        if (OFF_SCREEN(to.b)) return;
-    }
+        {
+            short *p = to;
+
+            project(at, (Pixel *)&to[2]);
+            if (IS_OFF(p[2], p[3])) return;
+        }
     d = &drawn;
     c = d->command++;
     c->control = control | 1;
     c->mode = mode;
     SET_PICTURE(c, s->picture)
     c->colour = colour;
-    c->xa = to.a.x;
-    c->ya = -to.a.y;
-    c->xc = to.b.x;
-    c->yc = -to.b.y;
+    {
+        short *p = to;
+
+        c->xa = p[0];
+        c->ya = -p[1];
+        c->xc = p[2];
+        c->yc = -p[3];
+    }
     c->shading = (long)shades >> 3;
     d->last = ((long)c - COMMANDS) >> 3;
     d->commands++;
@@ -226,8 +275,9 @@ void draw_0601D4E8(Shape *s, unsigned short control, unsigned short mode, unsign
 void draw_0601D788(Shape *s, unsigned short control, unsigned short mode, unsigned short colour, Shades *shades)
 {
     long at[3];
-    struct { Pixel a, b; } to;
+    Pixel to[2];
     Pixel by;
+    short *q;
     Drawn *d;
     Command *c;
 
@@ -235,22 +285,26 @@ void draw_0601D788(Shape *s, unsigned short control, unsigned short mode, unsign
     if (at[2] > 0x7d000 || at[2] < 128) return;
     at[0] += s->x;
     at[1] -= s->y;
-    project(at, &to.a);
-    if (OFF_SCREEN(to.a)) return;
+    project(at, (Pixel *)(q = &to[0].x));
+    if (IS_OFF(q[0], q[1])) return;
     at[0] += s->width;
     at[1] -= s->height;
-    project(at, &to.b);
-    if (OFF_SCREEN(to.b)) return;
+    project(at, (Pixel *)&q[2]);
+    if (IS_OFF(q[2], q[3])) return;
     d = &drawn;
     c = d->command++;
     c->control = control | 1;
     c->mode = mode;
     SET_PICTURE(c, s->picture)
     c->colour = colour;
-    c->xa = to.a.x;
-    c->ya = -to.a.y;
-    c->xc = to.b.x;
-    c->yc = -to.b.y;
+    {
+        short *p = q;
+
+        c->xa = p[0];
+        c->ya = -p[1];
+        c->xc = p[2];
+        c->yc = -p[3];
+    }
     c->shading = (long)shades >> 3;
     d->last = ((long)c - COMMANDS) >> 3;
     d->commands++;

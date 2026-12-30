@@ -40,8 +40,8 @@ extern long text_x, text_y;
 
 Task *add_task(Task *parent, TaskRoutine routine);
 int next_picture(Moving *m);
-void draw_06030F18(Moving *m, long *at);
-void draw_06030D2C(Moving *m, long depth);
+void draw_moving_at(Moving *m, long *at);
+void draw_moving_nearer(Moving *m, long depth);
 void ram_06011A12(Task *t);
 void run_06015C98();
 void step_06011CD0(Task *t);
@@ -116,7 +116,7 @@ void step_06011B68(Along *t)
         transform_0601F224(&from.x, at, ram_0607FBF0);
         push_matrix();
         translate_top(at);
-        draw_06030D2C(m, 0);
+        draw_moving_nearer(m, 0);
         if (next_picture(m) & 1) t->routine = 0;
         pop_matrix();
     }
@@ -139,7 +139,7 @@ void step_06011CD0(Task *t)
         m->unknown_01 = 0;
         t->step++;
     case 1:
-        draw_06030F18(m, &LONG(t->parent, 120));
+        draw_moving_at(m, &LONG(t->parent, 120));
         if (next_picture(m) & 1) t->routine = 0;
     }
 }
@@ -158,7 +158,7 @@ void draw_06011D48(Task *t, int now, int kind)
     m.colour = 0xf17c;
     m.unknown_01 = 0;
     m.now = now & 7;
-    draw_06030F18(&m, &LONG(t, 120));
+    draw_moving_at(&m, &LONG(t, 120));
 }
 
 Task *add_06015C7C(Task *parent, long n)
