@@ -13,7 +13,7 @@ typedef struct { TASK Task *parent; long unknown_14, at[3]; } Puff;
 typedef struct { TASK Task *parent; void *list; } Runner;
 extern long ram_060B065C[4][3], *ram_060B068C[4][3], *ram_060B06EC[3];
 extern short *ram_060B06BC[4][3], *ram_060B06F8[3];
-extern void *ram_060B0704[4];
+extern struct { void *list; } ram_060B0704[4];
 extern long ram_060B0D38[];
 void step_06090F48(Task *t);
 void run_06015C98(Task *t);
@@ -22,17 +22,18 @@ void aim_06015100(long *from, long *to, long *by);
 
 void start_06093770(Diver *t)
 {
-    Leader *p = (Leader *)t->parent;
+    long *p = ((Leader *)t->parent)->at;
+    int i = t->time;
 
-    t->old_at[0] = p->at[0] + ram_060B065C[t->time][0];
-    t->old_at[1] = ram_060B065C[t->time][1];
-    t->old_at[2] = p->at[2] + ram_060B065C[t->time][2];
+    t->old_at[0] = ram_060B065C[i][0] + p[0];
+    t->old_at[1] = ram_060B065C[i][1];
+    t->old_at[2] = ram_060B065C[i][2] + p[2];
     t->speed[0] = 0;
     t->speed[1] = 0;
     t->speed[2] = 0;
-    t->from[0] = 0;
-    t->from[1] = 0;
-    t->from[2] = 0;
+    ((long *)t->unknown_9c)[0] = 0;
+    ((long *)t->unknown_9c)[1] = 0;
+    ((long *)t->unknown_9c)[2] = 0;
 }
 
 #define DRAW_DIVER { \
@@ -201,7 +202,7 @@ void add_06093D5C(Task *t)
     for (i = 0; i < 4; i++) {
         Runner *p = (Runner *)add_task(t, run_06015C98);
 
-        p->list = ram_060B0704[i];
+        p->list = ram_060B0704[i].list;
     }
 }
 
@@ -221,12 +222,35 @@ void init_06093DB0(Diver *t)
     if (t->time == 0) PLAY(16, 127)
 }
 
+#pragma inline(can_hit)
+static void can_hit(Diver *t, int how, int power)
+{
+    Body *b;
+
+    add_to_layer(&t->body, t->drawn_at);
+    b = &t->body;
+    b->place.c = how;
+    b->place.d = power;
+    if (t->from) {
+        b->place.at[0] = t->from[0];
+        b->place.at[1] = t->from[1];
+        b->place.at[2] = t->from[2];
+    } else {
+        b->place.at[0] = 0;
+        b->place.at[1] = 0;
+        b->place.at[2] = 0;
+    }
+    t->body.is_hit = 0;
+    t->body.tests = 1;
+    set_sphere(&t->body, t->drawn_at, 1280);
+}
+
 void step_06093E2A(Diver *t)
 {
-    DIVER_CAN_HIT(32)
+    can_hit(t, 4, 32);
 }
 
 void hit_06093EB2(Diver *t)
 {
-    if (t->body.is_hit) ;
+    if (t->body.is_hit != 0) ;
 }

@@ -81,12 +81,19 @@ void step_06090F48(Puff *t)
     }
 }
 
+/* another between the 29th and the 58th place of the way */
+#pragma inline(colour_by_place)
+static void colour_by_place(Moving *m, short n)
+{
+    if (n <= 28 || n >= 59) m->colour = 0xf0e0;
+    else m->colour = 0xf0f8;
+}
+
 void step_0609100C(Splash *t)
 {
     Moving *m = &t->moving;
     long *at = t->at;
     Moment *p;
-    int n, colour;
 
     switch (t->step) {
     case 0:
@@ -96,10 +103,7 @@ void step_0609100C(Splash *t)
         m->left = p->time;
         m->now = 0;
         m->mode = 136;
-        n = ram_0607CF48.number;
-        if (n <= 28 || n >= 59) colour = 0xf0e0;
-        else colour = 0xf0f8;
-        m->colour = colour;
+        colour_by_place(m, ram_0607CF48.number);
         m->unknown_01 = 0;
         t->step++;
     case 1:

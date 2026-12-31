@@ -25,6 +25,8 @@ typedef struct { TASK Task *parent; long unknown_14; long at[3]; } Puff;
 extern char ram_060BAFC4[];
 void step_06090F48(Puff *t);
 void step_06091184(Piece *t);
+long dot2(long *a, long *b);
+void angles_of(long *v, short *angles);
 
 void init_06090558(Bee *t)
 {
@@ -95,7 +97,11 @@ void draw_0609075C(Bee *t)
         rotate_top_y(a[1]);
         rotate_top_x(a[0]);
         rotate_top_z(a[2]);
-        copy_matrix(*top_matrix, t->matrix);
+        {
+            long *from = *top_matrix;
+
+            copy_matrix(from, t->matrix);
+        }
         m = top_matrix;
         t->drawn_at[0] = (*m)[9];
         t->drawn_at[1] = (*m)[10];
@@ -150,4 +156,58 @@ void end_06090A3E(Bee *t)
 
 void nothing_06090A5C(Bee *t)
 {
+}
+
+/* a place between others: 0-512 */
+#define MIX(to, a, b) \
+    v[0] = a; \
+    v[1] = b; \
+    to = dot2(w, v) >> 9;
+
+/* a place on the curve from a to c that b pulls at */
+void place_on_curve(long *a, long *b, long *c, int n, long *to)
+{
+    long w[2], v[2];
+    long x;
+
+    w[0] = n << 16;
+    w[1] = (512 - n) << 16;
+    MIX(x, c[0], b[0])
+    MIX(v[1], b[0], a[0])
+    v[0] = x;
+    to[0] = dot2(w, v) >> 9;
+    MIX(x, c[1], b[1])
+    MIX(v[1], b[1], a[1])
+    v[0] = x;
+    to[1] = dot2(w, v) >> 9;
+    MIX(x, c[2], b[2])
+    MIX(v[1], b[2], a[2])
+    v[0] = x;
+    to[2] = dot2(w, v) >> 9;
+}
+
+/* the same, and which way the curve goes there */
+void go_on_curve(long *a, long *b, long *c, int n, long *to, short *angles)
+{
+    long w[2], v[2], way[3];
+    long x;
+
+    w[0] = n << 16;
+    w[1] = (512 - n) << 16;
+    MIX(x, c[0], b[0])
+    MIX(v[1], b[0], a[0])
+    v[0] = x;
+    to[0] = dot2(w, v) >> 9;
+    MIX(x, c[1], b[1])
+    MIX(v[1], b[1], a[1])
+    v[0] = x;
+    to[1] = dot2(w, v) >> 9;
+    MIX(x, c[2], b[2])
+    MIX(v[1], b[2], a[2])
+    v[0] = x;
+    to[2] = dot2(w, v) >> 9;
+    way[0] = (((a[0] - b[0] * 2 + c[0]) * n >> 9) + b[0] - a[0]) >> 8;
+    way[1] = (((a[1] - b[1] * 2 + c[1]) * n >> 9) + b[1] - a[1]) >> 8;
+    way[2] = (((a[2] - b[2] * 2 + c[2]) * n >> 9) + b[2] - a[2]) >> 8;
+    if (way[0] || way[1]) angles_of(way, angles);
 }

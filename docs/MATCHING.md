@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-589 routines of `main` so far: **418 have the game's code**, 305 of them also the constants in the same places. The other places depend on the
+589 routines of `main` so far: **418 have the game's code**, 306 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -226,17 +226,17 @@ the byte. The counter as an array of one is a habit of whoever wrote the episode
 
 ## The second episode
 
-`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 246 routines, 160 with the game's code and 104 with the same bytes:
+`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 125 routines, 85 with the game's code and 55 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, its water and sky | 2 of 4 |
-| `bee.c` | the first small enemy | 6 of 9 |
-| `puffs.c` | smoke, splashes, falling pieces, colours | 6 of 11 |
+| `bee.c` | the first small enemy; a place on a curve, and which way the curve goes there | 7 of 11 |
+| `puffs.c` | smoke, splashes, falling pieces, colours | 7 of 11 |
 | `large.c` | a large one with a gauge of its own | 11 of 17 |
 | `swarm.c` | what is shot at the dragon, and the small ones that come by many | 8 of 15 |
 | `smoke.c` | puffs that other files add, and how they go on | 11 of 16 |
-| `divers.c` | four that come up over the water and dive at the dragon | 9 of 15 |
+| `divers.c` | four that come up over the water and dive at the dragon | 12 of 15 |
 | `flyers.c` | smaller ones that fly, and one that rides | 27 of 36 |
 
 The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind. What these files showed:
@@ -246,7 +246,10 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
   loops give it away: the compiler writes out two rounds of a loop only if its body has nine statements or fewer, four otherwise. With
   a semicolon after each store there were four rounds, with commas two, as in the game. `PLAY` and `GO_ON` aren't such lists.
 - A loop whose rounds can be divided by three is written out three times (`step_06093590`, 24 rounds), if its body has nine statements or fewer.
-- A 0 for a sound's side and one for `t->routine` after it are loaded apart: a rule of the compiler, found in `break_06098978`.
+- A 0 in a macro's braces and another after them are loaded apart: a rule of the compiler, found in `break_06098978`.
+- Some parts are inlined routines and not macros: the colour of a splash is chosen by one that takes a `short` (`step_0609100C`), and what can be hit
+  is told by one in `step_06093E2A`, while its sister `step_06093C20` needs the macro.
+- A curve through three points is mixed from them by `dot2` with `n` and `512 - n`, 512 being the end.
 - Calls tell where a file ends: `break_06092768` reaches a routine 2,300 bytes further on by `jsr`, so that one is in another file (`smoke.c`). In one
   file it would be `bsr`.
 - A table's size matters twice: for `long t[8][3]` the offset fits in a byte, and `exts.b` follows the product.

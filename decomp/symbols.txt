@@ -1325,6 +1325,8 @@
 0609E484 laser2_size
 0609E48C laser2_shades
 [round2]
+06090A78 place_on_curve
+06090C10 go_on_curve
 # the shared files (src/weapon.inc, src/splash.inc)
 06099844 DragonShot
 06099B34 DragonShot2
