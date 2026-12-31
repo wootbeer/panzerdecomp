@@ -258,7 +258,7 @@ Forms of C found with these files:
   something about its C: `draw_06094504` had 253 with a variable for the last part's number, and has 238 with the number itself.
 - `p->at[i][3] - p->at[i][0]` is the way from one point of a line to the next; with `p->at[i + 1][0]` the address goes to the stack as well.
 
-`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 116 with the game's code and 81 with the same bytes:
+`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 117 with the game's code and 82 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -273,7 +273,7 @@ Forms of C found with these files:
 | `swarm.c` | what is shot at the dragon, and the small ones that come by many | 8 of 15 |
 | `smoke.c` | puffs that other files add, and how they go on | 11 of 16 |
 | `divers.c` | four that come up over the water and dive at the dragon | 12 of 15 |
-| `flyers.c` | smaller ones that fly, and one that rides | 27 of 36 |
+| `flyers.c` | smaller ones that fly, and one that rides | 28 of 36 |
 
 The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind. What these files showed:
 
