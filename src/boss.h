@@ -74,7 +74,7 @@ typedef struct {
     short state, wait;                  /* 70 */
     char unknown_74[108];
     long at[3];                         /* E0 */
-    short life;                         /* EC */
+    short life[1];                      /* EC */
 } Shooting;
 typedef struct { long unknown_00, at[3]; short angle[3], unknown_16; long depth, width; void *shape; } Model;
 typedef struct { unsigned long unknown_00 : 2, is_hit : 1, is_shown : 1, unknown_04 : 28; } Seen;
@@ -85,10 +85,10 @@ typedef struct {                        /* two parts of one boss */
     char unknown_14[172];
     Seen a;                             /* C0 */
     long can_be_shot_a, place_a[3];     /* C4, C8 */
-    short life_a, unknown_d6;           /* D4 */
+    short life_a[1], unknown_d6;           /* D4 */
     Seen b;                             /* D8 */
     long can_be_shot_b, place_b[3];     /* DC, E0 */
-    short life_b, unknown_ee;           /* EC */
+    short life_b[1], unknown_ee;           /* EC */
     char unknown_f0[28];
     short angle_a, angle_b;             /* 10C */
 } Turrets;
@@ -105,7 +105,7 @@ typedef struct {
     Body body;                          /* 60 */
     long now;                           /* E0 */
 } Mark;
-typedef struct { unsigned long is_there : 1, is_struck : 1, is_hit : 1, is_shown : 1, is_down : 1, unknown_05 : 27; short can_be_shot, unknown_06; long at[3]; short life; char which, unknown_17; } Piece;
+typedef struct { unsigned long is_there : 1, is_struck : 1, is_hit : 1, is_shown : 1, is_down : 1, unknown_05 : 27; short can_be_shot, unknown_06; long at[3]; short life[1]; char which, unknown_17; } Piece;
 typedef struct { TASK Task *parent; char unknown_14[8]; long life; } Other;    /* 1C */
 typedef struct {
     TASK
@@ -117,17 +117,18 @@ typedef struct {
     char unknown_5c[16];
     short angle[4];                     /* 6C */
     Body body;                          /* 74 */
-    short life;                         /* F4 */
+    short life[1];                      /* F4 */
 } Launched;
 typedef struct { long a, b, c; } Counts;
 typedef struct { long at[3], size; } Sphere;
 extern Sphere ram_00288F40[13], ram_00289010[24], ram_00289190[1], ram_002891A0[1], ram_002891B0[3], ram_002891E0;
 extern Model ram_0028211C, ram_00282148, ram_00282174, ram_002821A0;
 extern void *ram_002846D0, *ram_002846FC, *ram_00284728, *ram_00284754;
-typedef struct { char unknown_00[24]; long time; long at[3]; short angle[3], unknown_2e; long unknown_30; Body *bodies[13], *more_bodies[24], *claws[3], *turrets[2]; long marks[8][3]; } Carrier;   /* 34, 68, C8, D4, DC */
+struct Boss;
+typedef struct { TASK Task *parent; long unknown_14, time; long at[3]; short angle[3], unknown_2e; struct Boss *boss; Body *bodies[13], *more_bodies[24], *claws[3], *turrets[2]; long marks[8][3]; } Carrier;   /* 34, 68, C8, D4, DC */
 typedef struct { TASK Task *parent; char unknown_14[84]; long at[3]; } Flash;            /* 68 */
 typedef struct { TASK Task *parent; long *from, wait, left; short every; } Fires;       /* 14 */
-typedef struct {
+typedef struct Boss {
     TASK
     Carrier *parent;
     long unknown_14;
@@ -295,3 +296,15 @@ extern long ram_060B63E0[], ram_060B6660[20], ram_060B7ED4[3], ram_060B7EE0[3];
 void step_060925BC(Shooting *t);
 void draw_060998D2(Mark *t, long *at);
 void step_06095F4C(Falling *t);
+void step_0609BB78(Task *t);
+void step_060915BC(Boss *t);
+void step_06091D48(Boss *t);
+void step_06092704(Boss *t);
+void step_060939C8(Boss *t);
+void step_06094A40(Boss *t);
+void step_06095698(Boss *t);
+void step_06096040(Boss *t);
+void step_06096C10(Boss *t);
+void step_06097894(Boss *t);
+void step_06098368(Boss *t);
+void step_06098F20(Boss *t);

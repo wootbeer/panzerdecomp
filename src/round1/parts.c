@@ -166,27 +166,27 @@ void step_0609999C(Launched *t)
     case 0:
         t->body.place.group = 2;
         add_child(0, &t->body);
-        t->life = 45;
+        t->life[0] = 45;
         t->step++;
     case 1:
         is_hit = 0;
         if (t->body.is_hit) {
             switch (t->body.hit.group) {
             case 0:
-                t->life = 0;
+                t->life[0] = 0;
                 break;
             case 1:
                 switch (t->body.hit.c) {
                 case 0:
-                    t->life += -6;
+                    t->life[0] -= 6;
                     break;
                 case 6:
-                    t->life += -30;
+                    t->life[0] -= 30;
                     break;
                 }
                 break;
             }
-            if (t->life <= 0) t->step++;
+            if (t->life[0] <= 0) t->step++;
             is_hit = 1;
         }
         switch (t->which) {
@@ -596,7 +596,7 @@ void draw_0609AD40(Turrets *t)
     top = top_matrix;
     transform_0601F2BC(ram_00289190->at, seen, top);
     transform_0601F224(seen, t->place_a, ram_0607FD10);
-    if (t->life_a > 0) {
+    if (t->life_a[0] > 0) {
         part_can_hit(t->parent->a, 1, 30, 0);
         t->parent->a->is_hit = 0;
         t->parent->a->tests = 1;
@@ -627,7 +627,7 @@ void draw_0609AEC8(Turrets *t)
     top = top_matrix;
     transform_0601F2BC(ram_002891A0->at, seen, top);
     transform_0601F224(seen, t->place_b, ram_0607FD10);
-    if (t->life_b > 0) {
+    if (t->life_b[0] > 0) {
         part_can_hit(t->parent->b, 1, 30, 0);
         t->parent->b->is_hit = 0;
         t->parent->b->tests = 1;
@@ -748,7 +748,7 @@ void draw_0609B4D4(Boss *t)
     top = top_matrix;
     transform_0601F2BC(ram_002891B0[0].at, seen, top);
     transform_0601F224(seen, t->c.at, ram_0607FD10);
-    if (t->c.life > 0) {
+    if (t->c.life[0] > 0) {
         part_can_hit(t->parent->claws[0], 1, 30, 0);
         t->parent->claws[0]->is_hit = 0;
         t->parent->claws[0]->tests = 1;

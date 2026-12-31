@@ -9,14 +9,14 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-589 routines of `main` so far: **417 have the game's code**, 303 of them also the constants in the same places. The other places depend on the
+589 routines of `main` so far: **418 have the game's code**, 306 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
 |---|---|---|
 | `collide.c` | bodies, layers and cells, what hits what | 29 of 41 |
 | `matrix.c` | points and directions through a matrix; matrices and their stack | 47 of 51 |
-| `screen.c` | the display's registers, transfers in the blanking time | 17 of 20 |
+| `screen.c` | the display's registers, transfers in the blanking time | 18 of 20 |
 | `sound.c` | the sound driver's side, the second processor, what can be aimed at | 16 of 29 |
 | `copy.c` | copying, copies put off | 8 of 8 |
 | `task.c` | the list of tasks | 6 of 8 |

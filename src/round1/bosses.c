@@ -1,9 +1,9 @@
 /* The first episode's boss: the stages of the fight, how it moves in them, and what it shoots. */
 #include "boss.h"
-#define SCORE(piece) ((piece).life > 0 ? (piece).life * 20 : 0)
+#define SCORE(piece) ((piece).life[0] > 0 ? (piece).life[0] * 20 : 0)
 /* a flash where one of its bodies was hit */
 #define FLASH(t, step_, body) { \
-    long *hit = &(body)->size[12]; \
+    long *hit = (body)->touched; \
     Flash *f = (Flash *)add_task(t, step_); \
     f->at[0] = hit[0]; \
     f->at[1] = hit[1]; \
@@ -19,9 +19,9 @@
     (piece).is_hit = 1; \
     switch ((t)->parent->bodies[(piece).which]->hit.c) { \
     case 0: \
-        (piece).life -= 6; \
+        (piece).life[0] -= 6; \
     case 6: \
-        (piece).life -= 6; \
+        (piece).life[0] -= 6; \
         break; \
     } \
     COUNT(t) \
@@ -34,14 +34,44 @@
     (t)->e.is_hit = 1; \
     switch ((t)->parent->bodies[(piece).which]->hit.c) { \
     case 0: \
-        (t)->e.life -= 6; \
+        (t)->e.life[0] -= 6; \
         break; \
     case 6: \
-        (t)->e.life -= 6; \
+        (t)->e.life[0] -= 6; \
         break; \
     } \
     COUNT(t) \
 }
+/* and one part alone */
+#define HURT_ONE(t, piece, bodies) { \
+    PLAY(18, 127) \
+    FLASH(t, step_0601D070, (t)->parent->bodies[(piece).which]) \
+    (piece).is_hit = 1; \
+    switch ((t)->parent->bodies[(piece).which]->hit.c) { \
+    case 0: \
+        (piece).life[0] -= 6; \
+        break; \
+    case 6: \
+        (piece).life[0] -= 6; \
+        break; \
+    } \
+    COUNT(t) \
+}
+/* what is hit on the body may belong to the turret or to the tail */
+#define HURT_KIND(t, piece) \
+    switch (kind_of_part((piece).which)) { \
+    case 0: \
+        (t)->d.life[0] -= 6; \
+        (t)->d.is_hit = 1; \
+        break; \
+    case 1: \
+        (t)->b.life[0] -= 6; \
+        break; \
+    case 2: \
+        (t)->e.life[0] -= 6; \
+        (t)->e.is_hit = 1; \
+        break; \
+    }
 /* a part is shot off, and burns on; the first fire goes out when there are two more */
 #define BURN(t, piece) { \
     Puff *p; \
@@ -61,6 +91,90 @@
     (piece).is_down = 1; \
     PLAY(19, 127) \
     (t)->fires++; \
+}
+
+/* the next stage begins when the one before says it is over */
+#define THEN(stage) \
+    if (t->boss->now.is_there == 1) { \
+        t->boss->step = 0; \
+        t->boss->routine = (TaskRoutine)stage; \
+        t->boss->now.is_there = 0; \
+        t->step++; \
+    }
+
+/* what the boss is carried by: it has the bodies that can be hit, and takes the boss through its stages */
+void step_060910E8(Carrier *t)
+{
+    int i;
+
+    switch (t->step) {
+    case 0:
+        ram_06082940->b++;
+        new_bodies(13, t->bodies);
+        new_bodies(24, t->more_bodies);
+        new_bodies(3, t->claws);
+        new_bodies(2, t->turrets);
+        t->bodies[0]->place.group = 2;
+        add_child(0, t->bodies[0]);
+        for (i = 1; i < 13; i++) add_child(t->bodies[0], t->bodies[i]);
+        add_child(t->bodies[0], t->more_bodies[0]);
+        for (i = 1; i < 24; i++) add_child(t->more_bodies[0], t->more_bodies[i]);
+        add_child(t->more_bodies[0], t->turrets[0]);
+        add_child(t->more_bodies[0], t->turrets[1]);
+        add_child(t->more_bodies[0], t->claws[0]);
+        add_child(t->claws[0], t->claws[1]);
+        add_child(t->claws[0], t->claws[2]);
+        t->boss = (Boss *)add_task(t, 0);
+        t->boss->a.life[0] = 170;
+        t->boss->b.life[0] = 500;
+        t->boss->c.life[0] = 200;
+        t->boss->d.life[0] = 160;
+        t->boss->e.life[0] = 160;
+        t->boss->step = 0;
+        t->boss->routine = (TaskRoutine)step_060915BC;
+        t->boss->now.is_there = 0;
+        t->step++;
+    case 1:
+        THEN(step_06091D48)
+        break;
+    case 2:
+        THEN(step_06092704)
+        break;
+    case 3:
+        THEN(step_060939C8)
+        break;
+    case 4:
+        THEN(step_06094A40)
+        break;
+    case 5:
+        THEN(step_06095698)
+        break;
+    case 6:
+        THEN(step_06096040)
+        break;
+    case 7:
+        THEN(step_06096C10)
+        break;
+    case 8:
+        THEN(step_06097894)
+        break;
+    case 9:
+        THEN(step_06098368)
+        break;
+    case 10:
+        THEN(step_06098F20)
+        break;
+    case 11:
+        if (t->boss->now.is_there == 1) {
+            free_bodies_of(13, t->bodies);
+            free_bodies_of(24, t->more_bodies);
+            free_bodies_of(3, t->claws);
+            free_bodies_of(2, t->turrets);
+            t->routine = 0;
+        }
+        break;
+    }
+    show_on_radar(t->at, 375);
 }
 
 /* the first stage: what belongs to the boss is made, and four of its parts can be shot */
@@ -89,7 +203,7 @@ void step_060915BC(Boss *t)
         }
         PLAY(15, 127)
         t->parent->time = 73;
-        t->score = (t->b.life > 0 ? t->b.life * 20 : 0) + (t->c.life > 0 ? t->c.life * 20 : 0) + (t->d.life > 0 ? t->d.life * 20 : 0) + (t->e.life > 0 ? t->e.life * 20 : 0);
+        t->score = (t->b.life[0] > 0 ? t->b.life[0] * 20 : 0) + (t->c.life[0] > 0 ? t->c.life[0] * 20 : 0) + (t->d.life[0] > 0 ? t->d.life[0] * 20 : 0) + (t->e.life[0] > 0 ? t->e.life[0] * 20 : 0);
         t->total = t->score + t->parent->time * 3 + 6978;
         ram_06082930.most = ram_06082930.now = t->total;
         t->step++;
@@ -125,7 +239,7 @@ void step_06091884(Boss *t)
     }
     if (t->b.is_struck == 1) HURT_TAIL(t, t->b, more_bodies)
     if (t->e.is_struck == 1) HURT_TAIL(t, t->e, turrets)
-    if (!t->e.is_down && t->e.life <= 0) BURN(t, t->e)
+    if (!t->e.is_down && t->e.life[0] <= 0) BURN(t, t->e)
 }
 
 /* it comes in from above, and stops the one that carries it */
@@ -209,7 +323,7 @@ void step_06091EF8(Boss *t)
     }
     if (t->b.is_struck == 1) HURT_TAIL(t, t->b, more_bodies)
     if (t->e.is_struck == 1) HURT_TAIL(t, t->e, turrets)
-    if (!t->e.is_down && t->e.life <= 0) BURN(t, t->e)
+    if (!t->e.is_down && t->e.life[0] <= 0) BURN(t, t->e)
 }
 
 /* from side to side, until the other is gone or the time is over; then to the middle */
@@ -280,7 +394,7 @@ void step_060925BC(Shooting *t)
 {
     Shot *s;
 
-    if (t->life <= 0) return;
+    if (t->life[0] <= 0) return;
     {
         switch (t->state) {
         case 0:
@@ -484,6 +598,122 @@ void step_060939C8(Boss *t)
     }
 }
 
+/* what is hit in the second stage: the hull and the claws only flash, the body, the turret and the tail can be shot off */
+void step_060928C0(Boss *t)
+{
+    if (t->a.is_struck == 1) {
+        PLAY(17, 127)
+        FLASH(t, step_0601D0BA, t->parent->bodies[t->a.which])
+    }
+    if (t->b.is_struck == 1) {
+        PLAY(18, 127)
+        FLASH(t, step_0601D070, t->parent->more_bodies[t->b.which])
+        t->b.is_hit = 1;
+        switch (t->parent->more_bodies[t->b.which]->hit.c) {
+        case 0:
+            HURT_KIND(t, t->b)
+            break;
+        case 6:
+            HURT_KIND(t, t->b)
+            break;
+        }
+        COUNT(t)
+    }
+    if (!t->b.is_down && t->b.life[0] <= 0) BURN(t, t->b)
+    if (t->c.is_struck == 1) {
+        PLAY(17, 127)
+        FLASH(t, step_0601D0BA, t->parent->claws[t->c.which])
+    }
+    if (t->d.is_struck == 1) HURT_ONE(t, t->d, turrets)
+    if (!t->d.is_down && t->d.life[0] <= 0) BURN(t, t->d)
+    if (t->e.is_struck == 1) HURT_TAIL(t, t->e, turrets)
+    if (!t->e.is_down && t->e.life[0] <= 0) BURN(t, t->e)
+}
+
+/* its fifth gun turns after the player */
+#define AIM_E(t) { \
+    int d; \
+    away[0] = t->e.at[0] - player[0]; \
+    away[1] = t->e.at[1] - player[1]; \
+    away[2] = t->e.at[2] - player[2]; \
+    angles_of(away, angle); \
+    TURN_TO(t->angle_e, angle[1], 34) \
+}
+
+/* its fifth gun, once uncovered, aims, shoots twice and lets go of what it holds */
+void step_06093452(Boss *t)
+{
+    long away[3];
+    short angle[4];
+    Shot *s;
+    long *player = ram_0607FB70;
+
+    switch (t->firing) {
+    case 0:
+        t->wait = 255;
+        t->firing++;
+    case 1:
+        if (--t->wait > 0) break;
+        t->firing++;
+        break;
+    case 2:
+        t->wait = 80;
+        t->firing++;
+    case 3:
+        if (--t->wait <= 0) t->firing++;
+        AIM_E(t)
+        break;
+    case 4:
+        if (t->e.life[0] > 0) {
+            PLAY(23, 127)
+            s = (Shot *)add_task(t, step_0601B890);
+            s->kind = ram_060B3504;
+            s->at[0] = t->e.at[0];
+            s->at[1] = t->e.at[1];
+            s->at[2] = t->e.at[2];
+            s->speed = 256;
+        }
+        t->wait = 12;
+        t->firing++;
+    case 5:
+        if (--t->wait <= 0) {
+            if (t->e.life[0] > 0) {
+                PLAY(23, 127)
+                s = (Shot *)add_task(t, step_0601B890);
+                s->kind = ram_060B3504;
+                s->at[0] = t->e.at[0];
+                s->at[1] = t->e.at[1];
+                s->at[2] = t->e.at[2];
+                s->speed = 256;
+            }
+            t->wait = 48;
+            t->firing++;
+        }
+        AIM_E(t)
+        break;
+    case 6:
+        if (--t->wait <= 0) {
+            t->other = (Other *)add_task(t, step_0609BB78);
+            t->now.is_first = 1;
+            t->firing++;
+        }
+        AIM_E(t)
+        break;
+    case 7:
+        AIM_E(t)
+        {
+            int d;
+
+            away[0] = player[0] - t->d.at[0];
+            away[1] = player[1] - t->d.at[1];
+            away[2] = player[2] - t->d.at[2];
+            angles_of(away, angle);
+            TURN_TO(t->angle, angle[1], 22)
+        }
+        break;
+    }
+}
+
 /* three curves, one after the other */
 void step_060944AA(Boss *t)
 {
@@ -547,7 +777,7 @@ void step_06094734(Boss *t)
     short angle[4];
     Shot *s;
 
-    if (t->d.life <= 0) return;
+    if (t->d.life[0] <= 0) return;
     away[0] = ram_0607FB70[0] - t->d.at[0];
     away[1] = ram_0607FB70[1] - t->d.at[1];
     away[2] = ram_0607FB70[2] - t->d.at[2];
@@ -559,7 +789,7 @@ void step_06094734(Boss *t)
     }
     switch (t->firing) {
     case 0:
-        if (t->e.life > 0) {
+        if (t->e.life[0] > 0) {
             PLAY(23, 127)
             s = (Shot *)add_task(t, step_0601B890);
             s->kind = ram_060B3504;
@@ -572,7 +802,7 @@ void step_06094734(Boss *t)
         t->firing++;
     case 1:
         if (--t->wait > 0) break;
-        if (t->e.life > 0) {
+        if (t->e.life[0] > 0) {
             PLAY(23, 127)
             s = (Shot *)add_task(t, step_0601B890);
             s->kind = ram_060B3504;
@@ -586,7 +816,7 @@ void step_06094734(Boss *t)
         break;
     case 2:
         if (--t->wait > 0) break;
-        if (t->d.life > 0) {
+        if (t->d.life[0] > 0) {
             PLAY(23, 127)
             s = (Shot *)add_task(t, step_0601B890);
             s->kind = ram_060B3504;
@@ -600,7 +830,7 @@ void step_06094734(Boss *t)
         break;
     case 3:
         if (--t->wait > 0) break;
-        if (t->d.life > 0) {
+        if (t->d.life[0] > 0) {
             PLAY(23, 127)
             s = (Shot *)add_task(t, step_0601B890);
             s->kind = ram_060B3504;
@@ -658,6 +888,44 @@ void step_06094A40(Boss *t)
     }
 }
 
+/* what hits the body hurts the turret with it, and one claw can be shot off */
+void step_06094BF0(Boss *t)
+{
+    if (t->a.is_struck == 1) {
+        PLAY(17, 127)
+        FLASH(t, step_0601D0BA, t->parent->bodies[t->a.which])
+    }
+    if (t->b.is_struck == 1) {
+        PLAY(18, 127)
+        FLASH(t, step_0601D070, t->parent->more_bodies[t->b.which])
+        t->b.is_hit = 1;
+        t->d.is_hit = 1;
+        switch (t->parent->more_bodies[t->b.which]->hit.c) {
+        case 0:
+            t->d.life[0] -= 6;
+        case 6:
+            t->d.life[0] -= 6;
+            break;
+        }
+        COUNT(t)
+    }
+    if (!t->b.is_down && t->b.life[0] <= 0) BURN(t, t->b)
+    if (t->c.is_struck == 1) HURT(t, t->c, claws)
+    if (!t->c.is_down && t->c.life[0] <= 0) {
+        Puff *p = (Puff *)add_task(t, step_06090818);
+
+        p->at[0] = t->c.at[0];
+        p->at[1] = t->c.at[1];
+        p->at[2] = t->c.at[2];
+        add_06090D54(t, t->c.at);
+        PLAY(19, 127)
+        t->c.is_down = 1;
+        t->now.is_smoking = 0;
+    }
+    if (t->d.is_struck == 1) HURT_ONE(t, t->d, turrets)
+    if (!t->d.is_down && t->d.life[0] <= 0) BURN(t, t->d)
+}
+
 /* it comes from where it is and goes between two places until its time is over, and then to where the next part begins */
 void step_06095290(Boss *t)
 {
@@ -705,7 +973,7 @@ void step_06095480(Boss *t)
 {
     Shot *s;
 
-    if (t->d.life <= 0) return;
+    if (t->d.life[0] <= 0) return;
     {
         long away[3];
         short angle[4];
@@ -799,9 +1067,9 @@ void step_06095854(Boss *t)
     Puff *p;
 
     if (t->b.is_struck == 1) HURT(t, t->b, more_bodies)
-    if (!t->b.is_down && t->b.life <= 0) BURN(t, t->b)
+    if (!t->b.is_down && t->b.life[0] <= 0) BURN(t, t->b)
     if (t->c.is_struck == 1) HURT(t, t->c, claws)
-    if (!t->c.is_down && t->c.life <= 0) {
+    if (!t->c.is_down && t->c.life[0] <= 0) {
         p = (Puff *)add_task(t, step_06090818);
         p->at[0] = t->c.at[0];
         p->at[1] = t->c.at[1];
@@ -949,6 +1217,38 @@ void step_06096040(Boss *t)
     }
 }
 
+/* the claws are gone */
+#undef COUNT
+#define COUNT(t) \
+    (t)->score = SCORE((t)->b) + SCORE((t)->d) + SCORE((t)->e); \
+    (t)->now.is_down = 1;
+void step_060961F4(Boss *t)
+{
+    if (t->a.is_struck == 1) {
+        PLAY(17, 127)
+        FLASH(t, step_0601D0BA, t->parent->bodies[t->a.which])
+    }
+    if (t->b.is_struck == 1) {
+        PLAY(18, 127)
+        FLASH(t, step_0601D070, t->parent->more_bodies[t->b.which])
+        t->b.is_hit = 1;
+        switch (t->parent->more_bodies[t->b.which]->hit.c) {
+        case 0:
+            HURT_KIND(t, t->b)
+            break;
+        case 6:
+            HURT_KIND(t, t->b)
+            break;
+        }
+        COUNT(t)
+    }
+    if (!t->b.is_down && t->b.life[0] <= 0) BURN(t, t->b)
+    if (t->d.is_struck == 1) HURT_ONE(t, t->d, turrets)
+    if (!t->d.is_down && t->d.life[0] <= 0) BURN(t, t->d)
+    if (t->e.is_struck == 1) HURT_TAIL(t, t->e, turrets)
+    if (!t->e.is_down && t->e.life[0] <= 0) BURN(t, t->e)
+}
+
 void step_06096C10(Boss *t)
 {
     switch (t->step) {
@@ -991,6 +1291,34 @@ void step_06096C10(Boss *t)
         }
         break;
     }
+}
+
+/* the same as step_060961F4 */
+void step_06096DD4(Boss *t)
+{
+    if (t->a.is_struck == 1) {
+        PLAY(17, 127)
+        FLASH(t, step_0601D0BA, t->parent->bodies[t->a.which])
+    }
+    if (t->b.is_struck == 1) {
+        PLAY(18, 127)
+        FLASH(t, step_0601D070, t->parent->more_bodies[t->b.which])
+        t->b.is_hit = 1;
+        switch (t->parent->more_bodies[t->b.which]->hit.c) {
+        case 0:
+            HURT_KIND(t, t->b)
+            break;
+        case 6:
+            HURT_KIND(t, t->b)
+            break;
+        }
+        COUNT(t)
+    }
+    if (!t->b.is_down && t->b.life[0] <= 0) BURN(t, t->b)
+    if (t->d.is_struck == 1) HURT_ONE(t, t->d, turrets)
+    if (!t->d.is_down && t->d.life[0] <= 0) BURN(t, t->d)
+    if (t->e.is_struck == 1) HURT_TAIL(t, t->e, turrets)
+    if (!t->e.is_down && t->e.life[0] <= 0) BURN(t, t->e)
 }
 
 /* like step_06095290, with other places */
@@ -1120,6 +1448,34 @@ void step_06097894(Boss *t)
     }
 }
 
+/* the body isn't hurt with the tail any more */
+void step_06097A1C(Boss *t)
+{
+    if (t->a.is_struck == 1) {
+        PLAY(17, 127)
+        FLASH(t, step_0601D0BA, t->parent->bodies[t->a.which])
+    }
+    if (t->b.is_struck == 1) {
+        PLAY(18, 127)
+        FLASH(t, step_0601D070, t->parent->more_bodies[t->b.which])
+        t->b.is_hit = 1;
+        switch (t->parent->more_bodies[t->b.which]->hit.c) {
+        case 0:
+            HURT_KIND(t, t->b)
+            break;
+        case 6:
+            HURT_KIND(t, t->b)
+            break;
+        }
+        COUNT(t)
+    }
+    if (!t->b.is_down && t->b.life[0] <= 0) BURN(t, t->b)
+    if (t->d.is_struck == 1) HURT_ONE(t, t->d, turrets)
+    if (!t->d.is_down && t->d.life[0] <= 0) BURN(t, t->d)
+    if (t->e.is_struck == 1) HURT_ONE(t, t->e, turrets)
+    if (!t->e.is_down && t->e.life[0] <= 0) BURN(t, t->e)
+}
+
 /* it waits for the way to reach 228, and flies off in a bend */
 void step_0609811A(Boss *t)
 {
@@ -1232,6 +1588,38 @@ void step_06098368(Boss *t)
     }
 }
 
+/* in the end only the body counts */
+#undef COUNT
+#define COUNT(t) \
+    (t)->b.life[0] > 0 ? ((t)->score = (t)->b.life[0] * 20) : ((t)->score = 0); \
+    (t)->now.is_down = 1;
+void step_0609856C(Boss *t)
+{
+    if (t->a.is_struck == 1) {
+        PLAY(17, 127)
+        FLASH(t, step_0601D0BA, t->parent->bodies[t->a.which])
+    }
+    if (t->b.is_struck == 1) {
+        PLAY(18, 127)
+        FLASH(t, step_0601D070, t->parent->more_bodies[t->b.which])
+        if (t->b.life[0] > 0) t->b.is_hit = 1;
+        switch (t->parent->more_bodies[t->b.which]->hit.c) {
+        case 0:
+            t->b.life[0] -= 6;
+            break;
+        case 6:
+            t->b.life[0] -= 6;
+            break;
+        }
+        COUNT(t)
+    }
+    if (!t->b.is_down && t->b.life[0] <= 0) BURN(t, t->b)
+    if (t->d.is_struck == 1) HURT_ONE(t, t->d, turrets)
+    if (!t->d.is_down && t->d.life[0] <= 0) BURN(t, t->d)
+    if (t->e.is_struck == 1) HURT_ONE(t, t->e, turrets)
+    if (!t->e.is_down && t->e.life[0] <= 0) BURN(t, t->e)
+}
+
 /* forth and back beside the way */
 void step_06098B44(Swaying *t)
 {
@@ -1279,7 +1667,7 @@ void step_06098C68(Boss *t)
     Shot *s;
     Puff *p;
 
-    if (t->e.life <= 0) return;
+    if (t->e.life[0] <= 0) return;
     {
         long away[3];
         short angle[4];
@@ -1303,7 +1691,7 @@ void step_06098C68(Boss *t)
         if (--t->wait <= 0) t->firing++;
         break;
     case 2:
-        if (t->e.life > 0) {
+        if (t->e.life[0] > 0) {
             PLAY(23, 127)
             s = (Shot *)add_task(t, step_0601B890);
             s->kind = ram_060B3504;

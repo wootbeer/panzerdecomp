@@ -8,7 +8,8 @@ typedef struct {                /* a place, and what is there */
 
 typedef struct Body {
     Place place;                /* 00 */
-    long size[15];              /* 10: by shape */
+    long size[12];              /* 10: by shape */
+    long touched[3];            /* 40: where it was hit */
     Place hit;                  /* 4C: the one it was hit by */
     char is_hit;                /* 5C */
     struct Body *parent;        /* 60 */

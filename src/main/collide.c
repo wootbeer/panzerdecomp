@@ -439,9 +439,9 @@ int line_and_sphere(Body *a, Body *b)
     long radius;
 
     if (point_to_line(sphere->at, line, &along) <= (radius = sphere->radius, radius * radius)) {
-        a->size[12] = b->size[12] = line->at[0] + fixed_mul(along, line->step[0]);
-        a->size[13] = b->size[13] = line->at[1] + fixed_mul(along, line->step[1]);
-        a->size[14] = b->size[14] = line->at[2] + fixed_mul(along, line->step[2]);
+        a->touched[0] = b->touched[0] = line->at[0] + fixed_mul(along, line->step[0]);
+        a->touched[1] = b->touched[1] = line->at[1] + fixed_mul(along, line->step[1]);
+        a->touched[2] = b->touched[2] = line->at[2] + fixed_mul(along, line->step[2]);
         return 1;
     }
     return 0;
@@ -456,9 +456,9 @@ int line_and_thick_line(Body *a, Body *b)
     long radius;
 
     if (line_to_line(line, &thick->line, &along, &along_thick) <= (radius = thick->radius, radius * radius)) {
-        a->size[12] = b->size[12] = line->at[0] + fixed_mul(along, line->step[0]);
-        a->size[13] = b->size[13] = line->at[1] + fixed_mul(along, line->step[1]);
-        a->size[14] = b->size[14] = line->at[2] + fixed_mul(along, line->step[2]);
+        a->touched[0] = b->touched[0] = line->at[0] + fixed_mul(along, line->step[0]);
+        a->touched[1] = b->touched[1] = line->at[1] + fixed_mul(along, line->step[1]);
+        a->touched[2] = b->touched[2] = line->at[2] + fixed_mul(along, line->step[2]);
         return 1;
     }
     return 0;
@@ -486,9 +486,9 @@ int line_and_triangle(Body *a, Body *b)
         at[2] = fixed_mul(along, line->step[2]) + line->at[2];
         find_in_triangle(at, triangle, &along, &along_second);
         if (along >= 0 && along <= 0x10000 && along_second >= 0 && along_second <= 0x10000) {
-            a->size[12] = b->size[12] = triangle->at[0] + fixed_mul(along, triangle->side[0]) + fixed_mul(along_second, triangle->second[0]);
-            a->size[13] = b->size[13] = triangle->at[1] + fixed_mul(along, triangle->side[1]) + fixed_mul(along_second, triangle->second[1]);
-            a->size[14] = b->size[14] = triangle->at[2] + fixed_mul(along, triangle->side[2]) + fixed_mul(along_second, triangle->second[2]);
+            a->touched[0] = b->touched[0] = triangle->at[0] + fixed_mul(along, triangle->side[0]) + fixed_mul(along_second, triangle->second[0]);
+            a->touched[1] = b->touched[1] = triangle->at[1] + fixed_mul(along, triangle->side[1]) + fixed_mul(along_second, triangle->second[1]);
+            a->touched[2] = b->touched[2] = triangle->at[2] + fixed_mul(along, triangle->side[2]) + fixed_mul(along_second, triangle->second[2]);
             return 1;
         }
     }
@@ -510,8 +510,8 @@ int sphere_and_sphere(Body *a, Body *b)
     d[2] = p->at[2] - q->at[2];
     if (POSITIVE(d[1]) > 16384) return 0;
     if (dot3(d, d) <= fixed_mul(p->radius + q->radius, p->radius + q->radius)) {
-        at = &a->size[12];
-        other = &b->size[12];
+        at = a->touched;
+        other = b->touched;
         at[0] = other[0] = (p->at[0] + q->at[0]) / 2;
         at[1] = other[1] = (p->at[1] + q->at[1]) / 2;
         at[2] = other[2] = (p->at[2] + q->at[2]) / 2;
@@ -530,9 +530,9 @@ int sphere_and_thick_line(Body *a, Body *b)
     long radius;
 
     if (point_to_line(sphere->at, line, &along) <= (radius = sphere->radius + thick->radius, radius * radius)) {
-        a->size[12] = b->size[12] = line->at[0] + fixed_mul(along, line->step[0]);
-        a->size[13] = b->size[13] = line->at[1] + fixed_mul(along, line->step[1]);
-        a->size[14] = b->size[14] = line->at[2] + fixed_mul(along, line->step[2]);
+        a->touched[0] = b->touched[0] = line->at[0] + fixed_mul(along, line->step[0]);
+        a->touched[1] = b->touched[1] = line->at[1] + fixed_mul(along, line->step[1]);
+        a->touched[2] = b->touched[2] = line->at[2] + fixed_mul(along, line->step[2]);
         return 1;
     }
     return 0;
@@ -570,9 +570,9 @@ int sphere_and_triangle(Body *a, Body *b)
     at[2] = fixed_mul(along, triangle->normal[2]) + sphere->at[2];
     find_in_triangle(at, triangle, &along, &along_second);
     if (along >= 0 && along <= 0x10000 && along_second >= 0 && along_second <= 0x10000) {
-        a->size[12] = b->size[12] = triangle->at[0] + fixed_mul(along, triangle->side[0]) + fixed_mul(along_second, triangle->second[0]);
-        a->size[13] = b->size[13] = triangle->at[1] + fixed_mul(along, triangle->side[1]) + fixed_mul(along_second, triangle->second[1]);
-        a->size[14] = b->size[14] = triangle->at[2] + fixed_mul(along, triangle->side[2]) + fixed_mul(along_second, triangle->second[2]);
+        a->touched[0] = b->touched[0] = triangle->at[0] + fixed_mul(along, triangle->side[0]) + fixed_mul(along_second, triangle->second[0]);
+        a->touched[1] = b->touched[1] = triangle->at[1] + fixed_mul(along, triangle->side[1]) + fixed_mul(along_second, triangle->second[1]);
+        a->touched[2] = b->touched[2] = triangle->at[2] + fixed_mul(along, triangle->side[2]) + fixed_mul(along_second, triangle->second[2]);
         return 1;
     }
     difference = along - along_second;
@@ -606,9 +606,9 @@ int sphere_and_triangle(Body *a, Body *b)
         edge.step[2] = triangle->second[2];
     }
     if (point_to_line(sphere->at, &edge, &along) <= (radius = sphere->radius, radius * radius)) {
-        a->size[12] = b->size[12] = (&edge)->at[0] + fixed_mul(along, (&edge)->step[0]);
-        a->size[13] = b->size[13] = (&edge)->at[1] + fixed_mul(along, (&edge)->step[1]);
-        a->size[14] = b->size[14] = (&edge)->at[2] + fixed_mul(along, (&edge)->step[2]);
+        a->touched[0] = b->touched[0] = (&edge)->at[0] + fixed_mul(along, (&edge)->step[0]);
+        a->touched[1] = b->touched[1] = (&edge)->at[1] + fixed_mul(along, (&edge)->step[1]);
+        a->touched[2] = b->touched[2] = (&edge)->at[2] + fixed_mul(along, (&edge)->step[2]);
         return 1;
     }
     return 0;
@@ -630,9 +630,9 @@ int thick_line_and_thick_line(Body *a, Body *b)
     long radius;
 
     if (line_to_line(line, &other->line, &along, &along_other) <= (radius = thick->radius + other->radius, radius * radius)) {
-        a->size[12] = b->size[12] = line->at[0] + fixed_mul(along, line->step[0]);
-        a->size[13] = b->size[13] = line->at[1] + fixed_mul(along, line->step[1]);
-        a->size[14] = b->size[14] = line->at[2] + fixed_mul(along, line->step[2]);
+        a->touched[0] = b->touched[0] = line->at[0] + fixed_mul(along, line->step[0]);
+        a->touched[1] = b->touched[1] = line->at[1] + fixed_mul(along, line->step[1]);
+        a->touched[2] = b->touched[2] = line->at[2] + fixed_mul(along, line->step[2]);
         return 1;
     }
     return 0;

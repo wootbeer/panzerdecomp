@@ -66,9 +66,9 @@ typedef struct {
     char unknown_84[44];
     long off[3], by[3], more[3];        /* B0, BC, C8 */
     char unknown_d4[20];
-    long flies, left;                   /* E8 */
+    long flies[1], left[1];             /* E8 */
     Body body;                          /* F0 */
-    short can_be_shot, shaken, life, unknown_176; /* 170 */
+    short can_be_shot, shaken, life[1], unknown_176; /* 170 */
 } One;
 typedef struct { TASK char unknown_14[4]; long number, count; } Flock;
 typedef struct { TASK char unknown_14[84]; long at[3]; } Flash;    /* 68 */
@@ -108,20 +108,20 @@ void step_060A233E(One *t)
         ram_06082940[0].shown++;
         t->body.place.group = 2;
         add_child(0, &t->body);
-        t->life = 12;
+        t->life[0] = 12;
         t->step++;
     case 1:
         if (t->body.is_hit) {
-            hit = &t->body.size[12];
+            hit = t->body.touched;
             switch (t->body.hit.c) {
             case 0:
-                t->life -= 6;
+                t->life[0] -= 6;
                 break;
             case 6:
-                t->life -= 30;
+                t->life[0] -= 30;
                 break;
             }
-            if (t->life <= 0) {
+            if (t->life[0] <= 0) {
                 ram_06082940[0].gone++;
                 t->step = 2;
             } else {
@@ -574,30 +574,28 @@ void fly_060A32A8(One *t)
     Way *w = &ram_0607CF48;
     long back;
 
-    switch (t->flies) {
+    switch (t->flies[0]) {
     case 0:
-        t->left = 93;
+        t->left[0] = 93;
         t->from[0] = -62720;
         t->from[1] = 42240;
         t->from[2] = -1082880;
-        t->flies++;
+        t->flies[0]++;
     case 1:
-        t->left--;
-        if (t->left <= 0) t->flies++;
+        if (--t->left[0] <= 0) t->flies[0]++;
         t->from[2] += w->back;
         break;
     case 2:
-        t->left = 380;
+        t->left[0] = 380;
         t->off[0] = t->from[0] - w->at[0];
         t->off[1] = t->from[1] - w->at[1];
         t->off[2] = t->from[2] - w->at[2];
         t->by[0] = -57;
         t->by[1] = 0;
         t->by[2] = 19;
-        t->flies++;
+        t->flies[0]++;
     case 3:
-        t->left--;
-        if (t->left <= 0) t->flies++;
+        if (--t->left[0] <= 0) t->flies[0]++;
         if (t->off[0] < -5120 || t->off[0] > 5120) {
             t->by[0] *= -1;
             t->by[2] *= -1;
