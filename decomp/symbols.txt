@@ -1054,6 +1054,22 @@
 # These are the programmers' own names. The PlayStation 2 version (Sega Ages 2500, SLPM-62718) has the same file in the
 # same order, and each routine in it still holds its name; matched by order, by who calls whom and by field offsets.
 [round1]
+# the small enemies (src/round1/enemy.c): ours
+0609DCC4 start_waves
+0609DCD0 stop_waves
+0609DCE0 init_ball
+0609DD48 draw_ball
+0609DE5C move_ball
+0609DF04 hit_ball
+0609DF80 step_ball
+0609E016 end_ball
+0609E04C break_ball
+0609E0AE place_ball
+0609E85C break_0609E85C
+0609ECFC break_0609ECFC
+0609EFB0 shoot_0609EFB0
+0609F46C break_0609F46C
+# the dragon's shots
 060A3444 DragonShot
 060A3734 DragonShot2            ; starts a dragonShot2 each turn, 9 times
 060A3764 dragonShot2            ; the small d is theirs

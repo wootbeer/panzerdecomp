@@ -127,6 +127,27 @@ What it showed:
 - `seen[2][3]` in the lasers with only the second point used, and three unused numbers in the shots: left from copying one routine to make the next.
 - Sums come in two forms: `a += b`, and `a = b + a` with the scrolling first.
 
+## The first episode
+
+`ROUND1.PRG` has 242 routines besides the weapons. 98 are in C, 86 of them with the game's code and 53 also with the constants in the same places:
+
+| File | What | Same code |
+|---|---|---|
+| `start.c` | the start of the episode, its water and sky | 2 of 6 |
+| `burst.c` | what bursts | 9 of 11 |
+| `pieces.c` | what goes off and what flies apart: pictures, parts that fall | 8 of 9 |
+| `enemy.c` | the small enemies, one kind after the other | 38 of 39 |
+| `enemy2.c` | more of them: a boat that sinks, a gate, what is only a picture | 29 of 33 |
+
+Every kind of enemy has the same set of routines (beginning, look, move, hit, step, end, what is left of it), written once and copied with small changes.
+So once one kind is right the next ones mostly are at the first try. What it took to get the first one right:
+
+- a counter that is an array of one: `short wait[1];` and `if (--t->wait[0] <= 0) { t->wait[0] = 10; ...`. A plain `short` gives other registers;
+- tables with their size, `extern Shape table[7];`. With a `char` as the index the compiler then knows that the product fits in a byte;
+- `for (i = 0; i < 12 && table[i] <= n; i++) ;` for a search, not a `break` in the loop;
+- `Motion *m = &t->motion; m->speed[0] += m->pull[0];`, a structure and not an array of numbers;
+- a routine that does nothing with a result of the last call still has `n = f(...)`, which keeps that call a `jsr`.
+
 ## What the Xbox shows
 
 The game is also on the Xbox, on the disc of Panzer Dragoon Orta (`PD1.xbe`), made from the PC's version of the same source. It was compiled
