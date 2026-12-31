@@ -255,7 +255,7 @@ void run_06015C98(Runner *t)
 again:
         p = &r->parts[r->now];
         if (p->flags & 2) {
-            r->now = p->count;
+            { int n = p->count; r->now = n; }
             r->pictures = 0;
             goto again;
         }
@@ -267,8 +267,7 @@ again:
             do {
                 (*f)(t);
                 if (t->routine == 0) return;
-                f++;
-            } while (*f != 0);
+                } while (*++f != 0);
         }
         if (p->count == 0) {
             r->now++;
@@ -279,5 +278,6 @@ again:
             r->now++;
             r->pictures = 0;
         }
+        break;
     }
 }

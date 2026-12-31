@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-589 routines of `main` so far: **414 have the game's code**, 301 of them also the constants in the same places. The other places depend on the
+589 routines of `main` so far: **415 have the game's code**, 303 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -52,7 +52,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `script.c` | lists of orders that tasks follow | 0 of 2 |
 | `flight.c` | the dragon's matrix, the eye and its ways | 4 of 14 |
 | `settings.c` | the settings at the start, and the files that stay loaded | 1 of 1 |
-| `title.c` | the movies before the title | 1 of 2 |
+| `title.c` | the movies before the title | 2 of 2 |
 | `programs.c` | the files that a program needs | 1 of 1 |
 | `begin.c` | VDP1 and the lists of what is drawn, at the start | 0 of 1 |
 | `gauge.c` | the life that is left, the enemy's, and the radar | 4 of 7 |
@@ -87,6 +87,9 @@ don't belong there. Sorting the sources that way gave 28 routines their bytes, a
 - helpers that never existed: in the tests of what hits what and in the angles, every sum is written out, `fixed_mul(v[0], v[0]) + fixed_mul(v[2], v[2])` and not an inlined `square`. The argument of an inlined routine gets a place of its own, and that alone moves the registers
 - a limit with a store in each branch: `(a = to[0]) > most ? (to[0] = most) : (to[0] = a);` keeps the value in a variable and gives the game's code where `to[0] = to[0] > most ? most : to[0]` does not (`stay_on_way` went from 0.74 to 0.93, `find_eye` from 0.78 to 0.92)
 - `register`: `fall_down` went from 0.51 to 0.86 with it on its pointer and its difference. Tried on every other unfinished routine it helped in three and made most of the rest worse, so it is a word for single routines and not a habit of the source
+- an array or one object: `f(table)` and `f(&object)` are the same address and not the same code; the address of an object is read again at each use or kept in another register. `step_06024FB2` is right with it, `step_06004778` and `episode_select` gained 4 of 100 each
+- `while (*++f != 0)` and not `f++; } while (*f != 0)` (`run_06015C98`)
+- the two copies of a register set to 0 through a short: `short n = 0; sets[1].x = n; sets[0].x = n;` (`show_names` from 0.89 to 0.99). In most places it is `sets[0].x = sets[1].x = 0`
 - a rectangle or the like inside another struct is reached through a pointer set in the same expression: `(r = &way->side, (r->left + r->right) / 2)`
 - no loop at all: a `bra` to the next instruction with a `nop` only goes around the constants that stand there
 - `if (x) return; ... goto draw;` where a `break` would do: the jump goes straight to the end instead of to a second jump (`step_06028B1E`)

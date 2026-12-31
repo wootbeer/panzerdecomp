@@ -142,8 +142,8 @@ typedef struct {
     long wait;                          /* 14 */
     short first, second;                /* 18 */
 } Mixing;
-extern long ram_0603E740[], ram_0603E784[], ram_0603E794[];
-extern char ram_060825BC[];
+extern long ram_0603E740, ram_0603E784[], ram_0603E794[];
+extern char ram_060825BC;
 void set_display_1(long *options);
 void set_display_2(long *options);
 int copy_later(void *from, void *to, int n);
@@ -283,9 +283,9 @@ void step_06004778(Mixing *t)
     case 0:
         init_registers();
         copy_later(ram_0603E794, (void *)0x25f00800, 16);
-        set_display(ram_0603E740);
-        set_display_1(ram_0603E740);
-        set_display_2(ram_0603E740);
+        set_display(&ram_0603E740);
+        set_display_1(&ram_0603E740);
+        set_display_2(&ram_0603E740);
         init_text(3);
         unpack_0601DEB4((void *)0x26a3be, (void *)0x25e20000);
         a = 0x25e60000;
@@ -303,7 +303,7 @@ void step_06004778(Mixing *t)
         registers->planes_fc = 0, changed = 1;
         t->first = 0;
         t->second = 0;
-        fade_06028050(ram_060825BC, 0xc210, 0xc210, 1);
+        fade_06028050(&ram_060825BC, 0xc210, 0xc210, 1);
         HIDE(2);
         HIDE(4);
         t->wait = 10;

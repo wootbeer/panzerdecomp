@@ -122,6 +122,7 @@ void step_fades(void)
 {
     Registers *r = register_sets;
     Fade *f;
+    short n;
 
     f = &ram_060825BC;
     if (f->over == 0) {
@@ -129,14 +130,14 @@ void step_fades(void)
             f->red += f->red_step;
             f->green += f->green_step;
             f->blue += f->blue_step;
-            *(Word *)0x25f80114 = f->red >> 16;
-            *(Word *)0x25f80116 = f->green >> 16;
-            *(Word *)0x25f80118 = f->blue >> 16;
+            *(Word *)0x25f80114 = (short)(f->red >> 16);
+            *(Word *)0x25f80116 = (short)(f->green >> 16);
+            *(Word *)0x25f80118 = (short)(f->blue >> 16);
         } else {
-            *(Word *)0x25f80114 = f->to_red;
+            *(Word *)0x25f80114 = n = f->to_red;
             *(Word *)0x25f80116 = f->to_green;
             *(Word *)0x25f80118 = f->to_blue;
-            r[0].shifts[0] = f->to_red;
+            r[0].shifts[0] = n;
             r[0].shifts[1] = f->to_green;
             r[0].shifts[2] = f->to_blue;
             r[1].shifts[0] = f->to_red;
@@ -154,14 +155,14 @@ void step_fades(void)
             f->red += f->red_step;
             f->green += f->green_step;
             f->blue += f->blue_step;
-            *(Word *)0x25f8011a = f->red >> 16;
-            *(Word *)0x25f8011c = f->green >> 16;
-            *(Word *)0x25f8011e = f->blue >> 16;
+            *(Word *)0x25f8011a = (short)(f->red >> 16);
+            *(Word *)0x25f8011c = (short)(f->green >> 16);
+            *(Word *)0x25f8011e = (short)(f->blue >> 16);
         } else {
-            *(Word *)0x25f8011a = f->to_red;
+            *(Word *)0x25f8011a = n = f->to_red;
             *(Word *)0x25f8011c = f->to_green;
             *(Word *)0x25f8011e = f->to_blue;
-            r[0].shifts[3] = f->to_red;
+            r[0].shifts[3] = n;
             r[0].shifts[4] = f->to_green;
             r[0].shifts[5] = f->to_blue;
             r[1].shifts[3] = f->to_red;

@@ -9,7 +9,7 @@ extern FreePiece free_pieces;
 typedef struct { short tvmd, unknown_02[143]; } Registers;
 extern Registers register_sets[2], *registers;
 extern long unpacking, ram_0608239C, ram_06086D7C, text_x, text_y;
-extern char ram_060825BC[];
+extern char ram_060825BC;
 void init_loader(void);
 void init_screen(void);
 void init_drawing(void);
@@ -79,7 +79,7 @@ void init_game(void)
     init_collisions();
     start_second_processor();
     ram_060348D4();
-    fade_06028050(ram_060825BC, 0, 0, 1);
+    fade_06028050(&ram_060825BC, 0, 0, 1);
     *(unsigned short *)0x25f80000 = register_sets[1].tvmd = register_sets[0].tvmd = registers->tvmd | 0x8000;
     set_imask(0);
 }

@@ -592,7 +592,7 @@ again:
         if (unpacking != 0) break;
         draw_sign_06004A06(31, 3, round);
         fade_06028050(&ram_060825E0, 0xc210, 0xc210, 1);
-        register_sets[0].shifted = register_sets[1].shifted = 8;
+        { short n = 8; register_sets[0].shifted = register_sets[1].shifted = n; }
         fade_06028050(&ram_060825BC, NOW(ram_060825BC), 0x8000, 60);
         registers->shown |= 8;
         changed = 1;
@@ -631,8 +631,7 @@ again:
         ram_0602788A(ram_06047F9C, t->time / 10, t->time % 10);
         play_sound(7);
         if (t->time < t->total) {
-            t->time += 23;
-            if (t->time > t->total) t->time = t->total;
+            if ((t->time += 23) > t->total) t->time = t->total;
             break;
         }
         t->time = 20;
@@ -734,8 +733,7 @@ again:
         t->step++;
     case 12:
         if (!ram_060825E0.over) break;
-        register_sets[1].shifted = 0;
-        register_sets[0].shifted = 0;
+        register_sets[0].shifted = register_sets[1].shifted = 0;
         o.c[0] = 13;
         o.c[2] = 0;
         o.c[3] = 0;
@@ -769,8 +767,7 @@ again:
     if (t->shine != 0) {
         text_x = 18;
         text_y = t->y;
-        t->shine--;
-        text_base = (ram_06047F4C[t->shine] & 15) << 12;
+        text_base = (ram_06047F4C[--t->shine] & 15) << 12;
         print_high_line(ram_06047FEC);
         if (t->shine == 0) t->shine = 7;
     }
@@ -1222,7 +1219,7 @@ void choose_difficulty(Choosing *t)
             SET_COLOUR(1);
             PRINT_ITEM(p)
             t->routine = 0;
-            break;
+            return;
         }
         if (ram_06082364 & 0x30) {
             p = &ram_06048148[t->difficulty][t->place];
@@ -1264,7 +1261,6 @@ back:
             PRINT_ITEM(p)
             t->step--;
         }
-        break;
     }
 }
 

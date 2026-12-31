@@ -239,7 +239,7 @@ void show_names(Ending *t)
     case 1:
         if ((p = t->slide->picture) != 0) {
             if (p < 0) {
-                register_sets[0].shifted = register_sets[1].shifted = 0;
+                { short n = 0; register_sets[1].shifted = n; register_sets[0].shifted = n; }
                 ram_06081DA0 = 3;
                 t->routine = ram_0602E160;
                 t->step = 0;

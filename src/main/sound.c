@@ -323,7 +323,6 @@ void step_song(void)
         break;
     default:
         ram_06086D19++;
-        break;
     }
 }
 

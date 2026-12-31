@@ -71,7 +71,7 @@ extern long ram_06084BD4;
 extern long ram_06046274[16];           /* how fast the stick follows the buttons */
 extern Recorded *ram_06082394;
 struct Fire { long unknown_00[11], first, unknown_30[3], second; };      /* the buttons that fire */
-extern struct Fire ram_06081FD8;
+extern struct Fire ram_06081FD8[1];
 extern unsigned char smpc_memory[4];
 
 void ask_smpc_memory(void);
@@ -231,12 +231,12 @@ void gather_input(void)
         to->kind = r->kind;
     }
     {
-        struct Fire *k = &ram_06081FD8;
+        struct Fire *k = ram_06081FD8;
 
         if ((k->first | k->second) & pressed) in->unknown_14 = pressed;
     }
     {
-        struct Fire *k = &ram_06081FD8;
+        struct Fire *k = ram_06081FD8;
         long both = k->first | k->second;
 
         if ((held & both) == both) in->unknown_18 = in->unknown_14;
@@ -293,7 +293,7 @@ int read_060261E0(long *held, char *stick)
                 p++;
                 left--;
                 if (size == 0xff) continue;
-                size &= 15;
+                size = size & 15;
                 if (size == 0) {
                     size = p->value;
                     p++;
@@ -304,7 +304,7 @@ int read_060261E0(long *held, char *stick)
             }
             if (left >= 4 && p[0].value == 0xf1 && p[1].value == 2) more = (p[3].value << 8 | p[2].value) << 16;
             else more = 0xffff0000;
-            now |= more;
+            now = now | more;
             *held = ~now;
             return kind;
         }

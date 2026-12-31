@@ -77,7 +77,7 @@ void move_by_orders(Mover *t)
         } else s->time = 2;
     }
     if (--s->time > 0) goto move;
-    while (1) {
+    do {
         switch (*(*at)++) {
         case 0:
             break;
@@ -163,7 +163,7 @@ void move_by_orders(Mover *t)
             *at = 0;
             goto move;
         }
-    }
+    } while (1);
 move:
     t->spin[0] += t->faster[0];
     t->spin[1] += t->faster[1];

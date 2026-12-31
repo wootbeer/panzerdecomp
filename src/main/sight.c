@@ -253,19 +253,19 @@ void step_060117D4(Task *t)
         b[2] = ram_0603F870.x1;
         b[3] = ram_0603F870.y1;
     } else if (difficulty == 0) {
-        short *b = box;
+        short *b = box, *a = &ram_0603F878.x0;
 
-        b[0] = ram_0603F878.x0 + to[0];
-        b[1] = ram_0603F878.y0 + to[1];
-        b[2] = ram_0603F878.x1 + to[0];
-        b[3] = ram_0603F878.y1 + to[1];
+        b[0] = a[0] + to[0];
+        b[1] = a[1] + to[1];
+        b[2] = a[2] + to[0];
+        b[3] = a[3] + to[1];
     } else {
-        short *b = box;
+        short *b = box, *a = &ram_0603F880.x0;
 
-        b[0] = ram_0603F880.x0 + to[0];
-        b[1] = ram_0603F880.y0 + to[1];
-        b[2] = ram_0603F880.x1 + to[0];
-        b[3] = ram_0603F880.y1 + to[1];
+        b[0] = a[0] + to[0];
+        b[1] = a[1] + to[1];
+        b[2] = a[2] + to[0];
+        b[3] = a[3] + to[1];
     }
     target = find_target(box);
     if (ram_06082358.pressed & ram_06081FE0[0] && ram_0607FBB8 < w->kind) add_task(t, ram_0608681C);

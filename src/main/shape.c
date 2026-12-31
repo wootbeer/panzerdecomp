@@ -93,8 +93,7 @@ long count_0601CFB4(long n)
 {
     long first = ram_0604AF20[0] + 1;
 
-    ram_0604AF20[0] += n;
-    if (ram_0604AF20[0] >= 1023) {
+    if ((ram_0604AF20[0] += n) >= 1023) {
         text_x = 15;
         text_y = 20;
         print_060274F4(ram_06045B14);

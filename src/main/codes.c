@@ -27,7 +27,7 @@ extern Choice episode_menu[7];
 extern long text_x, text_y;
 extern unsigned short text_base;
 extern long ram_06082364;       /* the buttons that are pressed, or held so long that they repeat */
-extern char ram_0604878C[], ram_0604879C[], ram_060487A0[];
+extern char ram_0604878C[], ram_0604879C, ram_060487A0[];
 void clear_text(void);
 int print_line(char *s);
 
@@ -216,7 +216,7 @@ void episode_select(Task *task)
         t->now = 0;
         text_x = episode_menu[0].x - 1;
         text_y = episode_menu[0].y;
-        print_line(ram_0604879C);
+        print_line(&ram_0604879C);
         t->step++;
     case 1:
         if (ram_06082364 & 0x30) {
@@ -233,7 +233,7 @@ void episode_select(Task *task)
             }
             text_x = episode_menu[t->now].x - 1;
             text_y = episode_menu[t->now].y;
-            print_line(ram_0604879C);
+            print_line(&ram_0604879C);
         }
         if (ram_0608235C & 0xe) {
             play_sound(0);

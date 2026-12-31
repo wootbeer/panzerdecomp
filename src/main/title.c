@@ -3,7 +3,7 @@
 
 typedef struct { void *file, *pcm; long samples; } Stream;
 
-extern char ram_060461BC[], ram_060825BC[];
+extern char ram_060461BC[], ram_060825BC;
 extern Stream ram_0604CF34;
 extern long ram_060455F8[];
 extern char ram_0604530C[];
@@ -36,14 +36,14 @@ void step_06024F48(Task *t)
     switch (t->step) {
     case 0:
         init_movie_display();
-        fade_06028050(ram_060825BC, 0xc210, 0xc210, 1);
+        fade_06028050(&ram_060825BC, 0xc210, 0xc210, 1);
         open_stream(s, ram_060461BC);
         t->step++;
         break;
     case 1:
         if (play_stream(s)) break;
         close_stream(s);
-        fade_06028050(ram_060825BC, 0x8000, 0x8000, 1);
+        fade_06028050(&ram_060825BC, 0x8000, 0x8000, 1);
         t->routine = 0;
         break;
     }
@@ -54,41 +54,38 @@ void step_06024FB2(Movies *t)
 {
     Stream *s = &ram_0604CF34;
     MovieOf *m;
-    Movies *b;
 
     switch (t->step) {
     case 0:
         if (ram_06082358 & 8) {
             t->routine = 0;
-            break;
+            return;
         }
         init_movie_display();
         load_pictures();
-        fade_06028050(ram_060825BC, 0xc210, 0xc210, 1);
+        fade_06028050(&ram_060825BC, 0xc210, 0xc210, 1);
         t->now = 0;
         t->step++;
     case 1:
         m = &ram_060461C8[t->now];
         open_stream(s, m->name);
-        b = add_task(t, step_0601E9DA);
-        b->now = m->with;
+        ((Movies *)add_task(t, step_0601E9DA))->now = m->with;
         t->step++;
         break;
     case 2:
         if (ram_06082358 & 8) {
             close_stream(s);
-            fade_06028050(ram_060825BC, 0x8000, 0x8000, 1);
+            fade_06028050(&ram_060825BC, 0x8000, 0x8000, 1);
             t->routine = 0;
-            break;
+            return;
         }
         if (play_stream(s)) break;
         close_stream(s);
         if (++t->now == 3) {
-            fade_06028050(ram_060825BC, 0x8000, 0x8000, 1);
+            fade_06028050(&ram_060825BC, 0x8000, 0x8000, 1);
             t->routine = 0;
-            break;
+            return;
         }
         t->step = 1;
-        break;
     }
 }
