@@ -129,7 +129,7 @@ What it showed:
 
 ## The first episode
 
-`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 177 of them with the game's code and 115 also with the constants in the same places:
+`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 179 of them with the game's code and 117 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
@@ -143,8 +143,8 @@ What it showed:
 | `hits.c` | which part of the boss was hit | 7 of 8 |
 | `pair.c` | two that come together, and models that move by tables | 10 of 11 |
 | `props.c` | what stands along the way, and what falls to pieces there | 3 of 7 |
-| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 9 of 40 |
-| `parts.c` | the boss drawn part by part, what can be hit of it, what it drops or sends out | 2 of 13 |
+| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 10 of 40 |
+| `parts.c` | the boss drawn part by part, what can be hit of it, what it drops or sends out | 3 of 13 |
 | `fires.c` | what shoots back, and what is left where it was | 18 of 24 |
 | `flock.c` | a group of six that comes from behind and swings beside the dragon | 15 of 16 |
 
@@ -184,7 +184,7 @@ More stages came later (`060915BC` is the first, `06097894`, `06098368` and `060
 - the structures are in `src/boss.h`, as `bosses.c` and `parts.c` share them. Where the original parted its files here isn't known.
 
 - its spheres: `for (i = 1; i < 13; i++) { ...; if (1) set_sphere(...); }`. The last call was in a block of its own, probably from a macro: only then
-  its `i * 4` is a value for itself. `draw_0609A838` is at 0.99 with it;
+  its `i * 4` is a value for itself. `draw_0609A838` is whole with it;
 - what happens when a part is hit is the same text each time, a macro: a sound, a flash, 6 or 12 points of harm, and the sum for the gauge.
   `step_06091884` and `step_06091EF8` are the same instruction for instruction, for the first stage and the second, and so are `step_060961F4`
   and `step_06096DD4`. The stages differ in what a hit on the body counts against (`HURT_KIND`) and in which pieces still count for the gauge:
