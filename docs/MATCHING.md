@@ -129,7 +129,7 @@ What it showed:
 
 ## The first episode
 
-`ROUND1.PRG` has 242 routines besides the weapons. 177 are in C, 152 of them with the game's code and 97 also with the constants in the same places:
+`ROUND1.PRG` has 242 routines besides the weapons. 202 are in C, 153 of them with the game's code and 98 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
@@ -142,8 +142,9 @@ What it showed:
 | `events.c`, `skip.c` | fades, files, colours and music along the way, started by lists | 16 of 18 |
 | `hits.c` | which part of the boss was hit | 6 of 8 |
 | `pair.c` | two that come together, and models that move by tables | 6 of 9 |
-| `props.c` | two that stand along the way | 2 of 2 |
-| `fires.c` | what shoots back, and what is left where it was | 16 of 18 |
+| `props.c` | what stands along the way, and what falls to pieces there | 3 of 7 |
+| `bosses.c` | the seven stages of the fight with the boss, and small routines of theirs | 0 of 14 |
+| `fires.c` | what shoots back, and what is left where it was | 16 of 24 |
 | `flock.c` | a group of six that comes from behind and swings beside the dragon | 13 of 16 |
 
 Every kind of enemy has the same set of routines (beginning, look, move, hit, step, end, what is left of it), written once and copied with small changes.
@@ -162,6 +163,17 @@ So once one kind is right the next ones mostly are at the first try. What it too
   where 0 is handed over the compiler drops the test, but not without a trace;
 - the bits of a group (`is_there : 1, is_hit : 1`) are real bit fields in 32 bits, stored by Hitachi's `_bfslu` at `060A7F50`;
 - a store and the next one may be one statement, joined by a comma: `*(short *)0x25e25002 = c, registers->table = ...;`.
+
+The boss has seven stages, `step_06091D48` to `step_06096C10`, one text with other numbers: how long it lasts, which of its five pieces are there, and the
+points for the time left, three for each frame and a sum of its own. All seven differ from the game in the same line, the sum, and in calls to routines of
+the same file that aren't written yet (`jsr` for `bsr`). The five pieces are members with names of their own: as an array, `pieces[5]`, a 0 isn't taken from
+the register that holds one.
+
+The routine that says how a body can be hit takes a number for the kind and not the bits: `if (kind == 0) how = 4; if (kind == 1) how = 6; if (kind == 2) how = 8;`
+with `int how`. The routines that didn't match show the constants that are left over from it.
+
+A file starts at an address that is a multiple of 4. So a routine at any other address isn't the first of its file: `060A0480` to `060A1914` are one file,
+though they are in `props.c` and `fires.c` here.
 
 In `pair.c` two are only wrong because `0609BE68` (1,106 instructions) is still missing in the middle: they call past it with `jsr`, too far for a `bsr`.
 

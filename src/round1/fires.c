@@ -1,4 +1,4 @@
-/* 060A1668: guns and splashes that go by a list, and what flies along a path in three parts. */
+/* 060A0F26: models whose every face can be hit; guns and splashes that go by a list, and what flies along a path in three parts. */
 #include "collide.h"
 #include "task.h"
 #define TASK \
@@ -78,6 +78,43 @@ typedef struct {
 typedef struct { long *x, *y, *z; short *turn_x, *turn_y, *turn_z; } Path;
 typedef struct { Path a, b, c; } Paths;  /* of the three parts */
 typedef struct { TASK char unknown_14[4]; long left; } Waiting;
+typedef struct {                        /* a model's corners and faces */
+    void *unknown_00;
+    short (*points)[3];                 /* 04 */
+    unsigned short count, unknown_0a;
+    short (*faces)[4];                  /* 0C */
+} Mesh;
+typedef struct { long at[3]; short angle[3], unknown_12; Mesh *mesh; } Part;
+typedef struct { Part **parts; short time; } Shell;     /* 0: the last */
+typedef struct {                        /* a body for each face */
+    TASK
+    Shell *shell;                       /* 14 */
+    Body *bodies[64];                   /* 18 */
+    long before;                        /* 118 */
+    short wait, count, left, parts;     /* 11C */
+} Hull;
+typedef struct { char unknown_00[72]; short flags, life; long unknown_4c, place[3]; } Way;
+extern Way ram_0607CF48;
+extern long ram_0607CF4C, ram_060C9B34[], ram_060C9D14[];
+typedef struct { long a, b, c, unknown_0c, d, e; } Going;
+extern Going ram_06049F20;
+extern Coming ram_060C9FAC[], ram_060CA00C[], ram_060CA02C[];
+extern void *ram_060C9F84[];
+extern long ram_060CA04C[3], ram_060CA058[3], ram_060CA064[3], ram_060CA070[3];
+void draw_0602374C(void *shape, long **move, short now, long *parts, long *places, long *depths);
+void rotate_top_zyx(short *angle);
+void translate_top_by(long x, long y, long z);
+void add_to_layer(Body *b, long *at);
+void set_box(Body *b, Vector from, Vector to, long width);
+void set_triangle(Body *b, Vector p0, Vector p1, Vector p2);
+void flash_060A1668(Task *t, Gun *g);
+void triangles_060A12D2(Hull *t, Mesh *m);
+void boxes_060A148C(Hull *t, Mesh *m);
+void step_060A1852(Firing *t);
+void step_060A1BB8(Splashing *t);
+void step_060A1C68(Firing *t);
+void step_060A1D6A(Flying *t);
+typedef struct { TASK char unknown_14[16]; long left; } Ending;  /* 24 */
 extern long ram_06049F28[];
 extern Fire ram_060C9EF4[], ram_060CA46C[];
 extern Splash ram_060CA0AC[];
@@ -95,7 +132,7 @@ void scale_top_z(long s);
 void step_0601D070(Task *t);
 void step_0601B890(Task *t);
 void step_0609D6A4(Task *t);
-void step_060A1914(Task *t);
+void step_060A1914(Barrel *t);
 void step_060A7F10(Task *t);
 void add_060A340A(Waiting *t);
 void step_060A1D54(Barrel *t);
@@ -105,6 +142,202 @@ void splash_060A203A(Flying *t, Path *p);
 void draw_060A2094(Flying *t, Path *p);
 void draw_060A215C(Flying *t, Path *p);
 void draw_060A2224(Flying *t, Path *p);
+
+/* what is made of triangles: of each four corners the first two and the last */
+void step_060A0F26(Hull *t)
+{
+    Shell *s = t->shell;
+    int i, n;
+
+    switch (t->step) {
+    case 0:
+        t->before = ram_0607CF4C;
+        t->wait = s->time;
+        for (i = 0; s->parts[i]; i++) {
+            t->parts++;
+            n = s->parts[i]->mesh->count;
+            if ((t->count += n) >= 64) {
+                t->count -= n;
+                t->parts--;
+                break;
+            }
+        }
+        new_bodies(t->count, t->bodies);
+        i = t->count;
+        while (--i >= 0) {
+            t->bodies[i]->place.group = 5;
+            add_child(0, t->bodies[i]);
+        }
+        t->step++;
+    case 1:
+        if (t->before > ram_0607CF4C) {
+            if (--t->wait <= 0) {
+                free_bodies_of(t->count, t->bodies);
+                t->routine = 0;
+            }
+        }
+        t->before = ram_0607CF4C;
+        i = t->count;
+        while (--i >= 0) {
+            if (t->bodies[i]->is_hit) {
+                flash_060A1668((Task *)t, (Gun *)t->bodies[i]);
+                t->bodies[i]->is_hit = 0;
+            }
+        }
+        n = t->parts;
+        t->left = t->count;
+        while (--n >= 0) {
+            push_matrix();
+            translate_top(s->parts[n]->at);
+            rotate_top_zyx(s->parts[n]->angle);
+            triangles_060A12D2(t, s->parts[n]->mesh);
+            pop_matrix();
+        }
+        break;
+    }
+}
+
+/* the same with boxes, across each face */
+void step_060A1106(Hull *t)
+{
+    Shell *s = t->shell;
+    int i, n;
+
+    switch (t->step) {
+    case 0:
+        t->before = ram_0607CF4C;
+        t->wait = s->time;
+        for (i = 0; s->parts[i]; i++) {
+            t->parts++;
+            n = s->parts[i]->mesh->count;
+            if ((t->count += n) >= 64) {
+                t->count -= n;
+                t->parts--;
+                break;
+            }
+        }
+        new_bodies(t->count, t->bodies);
+        i = t->count;
+        while (--i >= 0) {
+            t->bodies[i]->place.group = 5;
+            add_child(0, t->bodies[i]);
+        }
+        t->step++;
+    case 1:
+        if (t->before > ram_0607CF4C) {
+            if (--t->wait <= 0) {
+                free_bodies_of(t->count, t->bodies);
+                t->routine = 0;
+            }
+        }
+        t->before = ram_0607CF4C;
+        i = t->count;
+        while (--i >= 0) {
+            if (t->bodies[i]->is_hit) {
+                flash_060A1668((Task *)t, (Gun *)t->bodies[i]);
+                t->bodies[i]->is_hit = 0;
+            }
+        }
+        n = t->parts;
+        t->left = t->count;
+        while (--n >= 0) {
+            push_matrix();
+            translate_top(s->parts[n]->at);
+            rotate_top_zyx(s->parts[n]->angle);
+            boxes_060A148C(t, s->parts[n]->mesh);
+            pop_matrix();
+        }
+        break;
+    }
+}
+
+#define SEEN(at) { \
+    Matrix *m = top_matrix; \
+    (at)[0] = (*m)[9]; \
+    (at)[1] = (*m)[10]; \
+    (at)[2] = (*m)[11]; }
+/* where a corner is just now */
+#pragma inline(translate, translate_middle, can_hit)
+static void translate(short *v)
+{
+    translate_top_by(v[0], v[1], v[2]);
+}
+#define POINT_AT(a, at) { \
+    short *c0 = a; \
+    push_matrix(); \
+    translate(c0); \
+    SEEN(at) \
+    pop_matrix(); }
+/* and what is halfway between two */
+static void translate_middle(short *v, short *w)
+{
+    translate_top_by((v[0] + w[0]) / 2, (v[1] + w[1]) / 2, (v[2] + w[2]) / 2);
+}
+#define MIDDLE_AT(a, b, at) { \
+    short *c0 = a, *c1 = b; \
+    push_matrix(); \
+    translate_middle(c0, c1); \
+    SEEN(at) \
+    pop_matrix(); }
+static void can_hit(Body *b, int how, int power, long *from)
+{
+    b->place.c = how;
+    b->place.d = power;
+    if (from) {
+        b->place.at[0] = from[0];
+        b->place.at[1] = from[1];
+        b->place.at[2] = from[2];
+    } else {
+        b->place.at[0] = 0;
+        b->place.at[1] = 0;
+        b->place.at[2] = 0;
+    }
+}
+
+void triangles_060A12D2(Hull *t, Mesh *m)
+{
+    long a[3], b[3], c[3];
+    int n = m->count;
+
+    while (--n >= 0) {
+        short *face = m->faces[n];
+
+        POINT_AT(m->points[face[0]], a)
+        POINT_AT(m->points[face[1]], b)
+        POINT_AT(m->points[face[3]], c)
+        if (--t->left >= 0) {
+            Body *x = t->bodies[t->left];
+
+            add_to_layer(x, a);
+            can_hit(x, 1, 10, 0);
+            x->is_hit = 0;
+            x->tests = 1;
+            set_triangle(x, a, b, c);
+        }
+    }
+}
+
+void boxes_060A148C(Hull *t, Mesh *m)
+{
+    long from[3], to[3];
+    int n = m->count;
+
+    while (--n >= 0) {
+        short *face = m->faces[n];
+
+        MIDDLE_AT(m->points[face[0]], m->points[face[1]], from)
+        MIDDLE_AT(m->points[face[2]], m->points[face[3]], to)
+        if (--t->left >= 0) {
+            Body *x = t->bodies[t->left];
+
+            add_to_layer(x, from);
+            can_hit(x, 1, 10, 0);
+            x->is_hit = 0;
+            x->tests = 1;
+            set_box(x, from, to, 1280);
+        }
+    }
+}
 
 void flash_060A1668(Task *t, Gun *g)
 {
@@ -121,6 +354,54 @@ void end_060A16E4(Task *t)
 {
     ram_06049F28[0] = 1;
     t->routine = 0;
+}
+
+/* the end of it: shots all round, and the way sways */
+void step_060A16F4(Ending *t)
+{
+    Way *w = &ram_0607CF48;
+
+    switch (t->step) {
+    case 0:
+        PLAY(30, 127)
+        w->flags |= 8;
+        w->place[2] = 0;
+        w->flags |= 4;
+        w->unknown_4c = 0;
+        t->left = 120;
+        add_task(t, step_060A1852);
+        add_task(t, step_060A1C68);
+        t->step++;
+    case 1:
+        if (--t->left <= 0) t->step++;
+        w->place[0] = ram_060C9B34[t->left];
+        w->place[1] = ram_060C9D14[t->left];
+        break;
+    case 2:
+        w->place[0] = 0;
+        w->place[1] = 0;
+        w->flags &= -9;
+        t->step++;
+        break;
+    case 3: {
+        Going *g = &ram_06049F20;
+
+        if (g->d) {
+            w->flags &= -5;
+            g->e = 1;
+            {
+                Sound *s = &sounds[first_sound--];
+
+                s->what = 30;
+                s->side = 2;
+                s->volume = 0;
+                sounds[first_sound].what = -1;
+            }
+            add_task(t, step_060A1BB8);
+            t->routine = 0;
+        }
+    }
+    }
 }
 
 /* nine shots, one after the other. */
@@ -160,6 +441,65 @@ void fire_060A18E4(Firing *t)
     b->high = 10240;
     b->what = 0;
     b->sound = f->what;
+}
+
+/* a barrel that bursts: four shots, and three lists of splinters */
+void step_060A1914(Barrel *t)
+{
+    Flying *f;
+
+    if (ram_06049F20.e) {
+        t->routine = 0;
+        return;
+    }
+    switch (t->step) {
+    case 0:
+        shoot_060A1AD8(t, ram_060CA04C);
+        shoot_060A1AD8(t, ram_060CA058);
+        shoot_060A1AD8(t, ram_060CA064);
+        shoot_060A1AD8(t, ram_060CA070);
+        f = (Flying *)add_task(t, step_060A1D6A);
+        f->list = ram_060C9FAC;
+        f->left = 3;
+        f->at[0] = t->at[0];
+        f->at[2] = t->at[2];
+        t->step++;
+        break;
+    case 1:
+        if (t->what == 2) {
+            PLAY(29, 127)
+            f = (Flying *)add_task(t, step_060A1D6A);
+            f->list = ram_060CA00C;
+            f->left = 1;
+            f->at[0] = t->at[0];
+            f->at[2] = t->at[2];
+            t->step++;
+        }
+        break;
+    case 2:
+        if (t->what == 7) {
+            PLAY(29, 127)
+            f = (Flying *)add_task(t, step_060A1D6A);
+            f->list = ram_060CA02C;
+            f->left = 1;
+            f->at[0] = t->at[0];
+            f->at[2] = t->at[2];
+            t->step++;
+        }
+        break;
+    case 3:
+        break;
+    }
+    push_matrix();
+    translate_top(t->at);
+    {
+        long *move = 0;
+        long parts = 0, places = 0, depths = 0;
+
+        draw_0602374C(ram_060C9F84[t->what], &move, 0, &parts, &places, &depths);
+    }
+    pop_matrix();
+    if (++t->what >= 10) t->what--;
 }
 
 void shoot_060A1AD8(Barrel *t, long *by)
