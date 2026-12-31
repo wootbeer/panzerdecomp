@@ -98,9 +98,9 @@ void swing_060980FC(Light *t)
     p->at[0] = t->at[0]; \
     p->at[1] = t->at[1]; \
     p->at[2] = t->at[2]; \
-    p->speed[0] = (hit->at[0] >> 2) + ram_0607CF48.speed[0] a; \
+    p->speed[0] = (hit[0] >> 2) + ram_0607CF48.speed[0] a; \
     p->speed[1] = up; \
-    p->speed[2] = (hit->at[2] >> 2) + ram_0607CF48.speed[2] a; \
+    p->speed[2] = (hit[2] >> 2) + ram_0607CF48.speed[2] a; \
     p->pull[1] = -48; \
     p->shape = (void *)s;
 #define DRAW_FLYER(shapes) { \
@@ -146,7 +146,7 @@ void hit_060983DC(Flyer *t)
 
 void break_06098416(Flyer *t)
 {
-    Place *hit = &t->body.hit;
+    long *hit;
     Puff *b;
     Piece *p;
 
@@ -155,6 +155,7 @@ void break_06098416(Flyer *t)
     b->at[0] = t->at[0];
     b->at[1] = t->at[1];
     b->at[2] = t->at[2];
+    hit = t->body.hit.at;
     PIECE(, 768, 0x2a2b98)
     PIECE(+ 256, 640, 0x2a2ba8)
     PIECE(- 256, 640, 0x2a2bb8)

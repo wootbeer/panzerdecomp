@@ -84,10 +84,8 @@ void turn_060916D0(Large *t)
 void turn_060917B0(Large *t)
 {
     if (t->step_b[0] >= 50) {
-        LIST_A(ram_060AE1F8)
-        t->step_b[0] = 0;
-        t->step_c[0] = 0;
-        t->step_a[0] = 0;
+        t->list_a = ram_060AE1F8;
+        t->step_a[0] = t->step_c[0] = t->step_b[0] = t->count_a = 0;
     } else {
         if (t->step_c[0] >= 10) {
             t->step_a[0] += t->step_c[0] & 3;
@@ -95,8 +93,7 @@ void turn_060917B0(Large *t)
         } else {
             t->list_a = ram_060AEB34[++t->step_a[0] & 7];
         }
-        t->count_a = 0;
-        t->step_c[0] = 0;
+        t->step_c[0] = t->count_a = 0;
     }
 }
 
