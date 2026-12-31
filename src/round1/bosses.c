@@ -130,7 +130,10 @@ void step_060910E8(Carrier *t)
         add_child(0, t->bodies[0]);
         for (i = 1; i < 13; i++) add_child(t->bodies[0], t->bodies[i]);
         add_child(t->bodies[0], t->more_bodies[0]);
-        for (i = 1; i < 24; i++) add_child(t->more_bodies[0], t->more_bodies[i]);
+        i = 1;
+        do {
+            add_child(t->more_bodies[0], t->more_bodies[i]);
+        } while (++i < 24);
         add_child(t->more_bodies[0], t->turrets[0]);
         add_child(t->more_bodies[0], t->turrets[1]);
         add_child(t->more_bodies[0], t->claws[0]);

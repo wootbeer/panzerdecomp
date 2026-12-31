@@ -554,13 +554,14 @@ void draw_0609AA2C(Boss *t)
         rotate_top_x(((short *)0x285fd0)[t->beat]);
     }
     top = top_matrix;
-    for (i = 0; i < 24; i++) {
+    i = 0;
+    do {
         transform_0601F2BC(ram_00289010[i].at, seen, top);
         part_can_hit(t->parent->more_bodies[i], 1, 30, 0);
         t->parent->more_bodies[i]->is_hit = 0;
         t->parent->more_bodies[i]->tests = 1;
         if (1) set_sphere(t->parent->more_bodies[i], seen, ram_00289010[i].size);
-    }
+    } while (++i < 24);
     transform_0601F224(seen, t->b.at, ram_0607FD10);
     if (t->b.is_shown == 1) {
         from[0] = ram_00289010[0].at[0];

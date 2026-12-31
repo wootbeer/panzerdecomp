@@ -8,7 +8,7 @@
 typedef struct { short n; long (*a)[3], (*at)[3], (*c)[3]; long *d; long length; short pull[6]; } Path;
 typedef struct {
     ENEMY_AT
-    char unknown_14e;                   /* 14E */
+    char unknown_14e[1];                /* 14E */
     char loose[1], burst[1];                /* how much has gone, by the life that is left */
     char life[1];                        /* 151 */
     short can_be_shot[LARGE];           /* 152 */
@@ -64,6 +64,17 @@ void place_06098F7C(Path *p, long *at);
 void bend_060991A2(Path *p, short (*angle)[3], long *length);
 void go_060996CC(Path *p, void *table, short *angle);
 void add_06092D94(void *t, long *at);
+void add_06092B1C(void *t, long *at, long which);
+int is_in_view(long width, long depth);
+void scale_top_x(long by);
+void scale_top_y(long by);
+void scale_top_z(long by);
+typedef struct { short count; long *move; } Moves;
+extern short ram_060B6934[16];
+extern void *ram_060B686C[5], *ram_060B6880[5], *ram_060B681C[LARGE], *ram_060B6844[LARGE];
+extern long ram_060B68B4[32];
+extern Moves ram_060B6894[4];
+extern char ram_060B1FAC[], ram_060B2EEC[], ram_060B32A0[];
 void add_06092E04(void *t, long *at, long which);
 void copy_matrix(long *from, long *to);
 void translate_x(long x, long *m);
@@ -403,6 +414,119 @@ void end_0609605E(Worm *t)
     t->routine = 0;
 }
 
+/* the large one: its head and its last part are models that move, the parts between them swell and shrink */
+#define SHADE(n) (t->size[n] | 0xc200)
+#define WHERE(i) \
+    copy_matrix(ram_06046154, m); \
+    translate_x(p->at[i][0], m); \
+    translate_y(p->at[i][1], m); \
+    translate_z(p->at[i][2], m); \
+    v[0] = (*(Matrix *)m)[9]; \
+    v[1] = (*(Matrix *)m)[10]; \
+    v[2] = (*(Matrix *)m)[11];
+#define TURN_TO(i) \
+    rotate_y(angle[(char)(i)][1], m); \
+    rotate_x(-angle[(char)(i)][0], m); \
+    push_matrix(); \
+    mul_top(m); \
+    { \
+        Matrix *top = top_matrix; \
+ \
+        t->drawn[i][0] = (*top)[9]; \
+        t->drawn[i][1] = (*top)[10]; \
+        t->drawn[i][2] = (*top)[11]; \
+    }
+#define DRAW_MOVING(shape, list, now, colours) { \
+    long *move = list; \
+    long parts = 0, places = 0, shades = (long)(colours); \
+ \
+    draw_0602374C(shape, &move, now, &parts, &places, &shades); \
+}
+#define SPLASH(i) \
+    v[1] = 0; \
+    add_06092B1C(t, v, i); \
+    add_06092E04(t, v, t->age);
+void draw_060960BA(Worm *t)
+{
+    long m[12];
+    short angle[LARGE][3];
+    long length[LARGE], v[3];
+    unsigned short colour[7], ends[4];
+    Path *p = &t->path;
+    unsigned short *c;
+    int i;
+
+    {
+        unsigned short n = SHADE(0);
+
+        for (c = colour; c < colour + 7 && 1; c++) *c = n;
+    }
+    ends[0] = ends[1] = SHADE(9);
+    ends[2] = ends[3] = ram_060B6934[t->age & 15];
+    place_06098F7C(&t->path, t->at);
+    bend_060991A2(&t->path, angle, length);
+    for (c = colour; c < colour + 7 && 1; c++) *c = SHADE(0);
+    WHERE(0)
+    if (see_060969CC(v[1], angle[0][0], &t->seen[0])) {
+        TURN_TO(0)
+        if (is_in_view(7240, 5120)) {
+            scale_top_z(length[0]);
+            if (!t->unknown_14e[0]) DRAW_MOVING(ram_060B686C[t->loose[0]], t->move, t->now, colour)
+            else DRAW_MOVING(ram_060B6880[t->loose[0]], t->move, t->now, colour)
+        }
+        pop_matrix();
+    } else {
+        if (!(t->age & 7)) add_06092D94(t, v);
+    }
+    if (t->seen[0] & 4 ? 1 : 0) {
+        PLAY(22, 127)
+        SPLASH(0)
+    }
+    if (t->seen[0] & 2 ? 1 : 0) {
+        PLAY(21, 127)
+        PLAY(28, 127)
+        SPLASH(0)
+    }
+    for (i = 1; i < p->n - 1; i++) {
+        WHERE(i)
+        if (see_060969CC(v[1], angle[(char)i][0], &t->seen[i])) {
+            TURN_TO(i)
+            if (is_in_view(7240, 5120)) {
+                scale_top_z(length[i]);
+                scale_top_x(ram_060B68B4[(t->age + i) & 31]);
+                scale_top_y(ram_060B68B4[(t->age + i) & 31]);
+                if (i <= t->burst[0]) {
+                    if (!t->unknown_14e[0]) share_06023408(ram_060B681C[i], SHADE(i));
+                    else share_06023408(ram_060B6844[i], SHADE(i));
+                } else share_06023408(ram_060B32A0, SHADE(i));
+            }
+            pop_matrix();
+        }
+        if ((t->seen[i] & 4 ? 1 : 0) || (t->seen[i] & 2 ? 1 : 0)) {
+            SPLASH(i)
+        }
+    }
+    ends[0] = SHADE(p->n - 1);
+    ends[1] = SHADE(p->n - 1);
+    ends[2] = ram_060B6934[t->age & 15];
+    ends[3] = ram_060B6934[t->age & 15];
+    WHERE(p->n - 1)
+    if (see_060969CC(v[1], angle[(char)(p->n - 1)][0], &t->seen[p->n - 1])) {
+        TURN_TO(p->n - 1)
+        if (is_in_view(7240, 5120)) {
+            scale_top_x(ram_060B68B4[(t->age + p->n - 1) & 31]);
+            scale_top_y(ram_060B68B4[(t->age + p->n - 1) & 31]);
+            if (!t->unknown_14e[0]) DRAW_MOVING(ram_060B1FAC, ram_060B6894[t->what_before].move, t->count, ends)
+            else DRAW_MOVING(ram_060B2EEC, ram_060B6894[t->what_before].move, t->count, ends)
+        }
+        pop_matrix();
+    }
+    if (++t->count >= ram_060B6894[t->what_before].count) t->count = 0;
+    if ((t->seen[p->n - 1] & 4 ? 1 : 0) || (t->seen[p->n - 1] & 2 ? 1 : 0)) {
+        SPLASH(p->n - 1)
+    }
+}
+
 /* is what is so far up above the water? 1: yes, 2: it has just come out, 4: it has just gone in */
 #define SINE(a) (((long *)0x200000)[(a) & 4095])
 #define COSINE(a) (((long *)0x201000)[(a) & 4095])
@@ -532,7 +656,7 @@ void gather_06096F8E(Worm *t)
 
 void set_06096FF8(Worm *t)
 {
-    t->unknown_14e = 1;
+    t->unknown_14e[0] = 1;
 }
 
 void do_06097000(Worm *t, int what)
@@ -786,13 +910,9 @@ void draw_060977E8(Worm *t)
         translate_z(p->at[i][2], m);
         rotate_y(angle[(char)i][1], m);
         rotate_x(-angle[(char)i][0], m);
-        {
-            long *a = m;
-
-            v[0] = a[9];
-            v[1] = a[10];
-            v[2] = a[11];
-        }
+        v[0] = (*(Matrix *)m)[9];
+        v[1] = (*(Matrix *)m)[10];
+        v[2] = (*(Matrix *)m)[11];
         if (see_06097A90(v[1], angle[(char)i][0], &t->seen[i])) {
             push_matrix();
             mul_top(m);

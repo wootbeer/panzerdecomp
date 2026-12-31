@@ -214,7 +214,7 @@ void place_flier(Flier *t)
     translate_x(t->shift[0], m);
     translate_y(t->shift[1], m);
     translate_z(t->shift[2], m);
-    { long *p = m; t->moved[0] = m[9]; t->moved[1] = p[10]; t->moved[2] = p[11]; }
+    t->moved[0] = (*(Matrix *)m)[9]; t->moved[1] = (*(Matrix *)m)[10]; t->moved[2] = (*(Matrix *)m)[11];
     find_turn(t->whole_turn, m);
 }
 
@@ -295,7 +295,7 @@ void place_eye_0600FE3C(char *to, Eyes *e, int n, Eyed *t)
     rotate_y(a[1], m);
     rotate_x(a[0], m);
     rotate_z(a[2], m);
-    { long *q = m; o->at[0] = q[9]; o->at[1] = q[10]; o->at[2] = q[11]; }
+    o->at[0] = (*(Matrix *)m)[9]; o->at[1] = (*(Matrix *)m)[10]; o->at[2] = (*(Matrix *)m)[11];
     find_turn(o->whole_turn, m);
 }
 
@@ -377,7 +377,7 @@ void place_last_eye(char *to, Eyes *e, short now, Eyed *t)
     rotate_y(a[1], m);
     rotate_x(a[0], m);
     rotate_z(a[2], m);
-    { long *p = m; o->at[0] = m[9]; o->at[1] = p[10]; o->at[2] = p[11]; }
+    o->at[0] = (*(Matrix *)m)[9]; o->at[1] = (*(Matrix *)m)[10]; o->at[2] = (*(Matrix *)m)[11];
     find_turn(o->whole_turn, m);
     o->from[0] = e->from[e->count - 1][0];
     o->from[1] = e->from[e->count - 1][1];

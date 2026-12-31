@@ -308,7 +308,9 @@ void step_06093374(Behind *t)
         rotate_y(t->parent->angle[1], m);
         rotate_x(t->parent->angle[0], m);
         translate_by(0, -294, 870, m);
-        { long *p = m; f->at[0] = m[9]; f->at[1] = p[10]; f->at[2] = p[11]; }
+        f->at[0] = (*(Matrix *)m)[9];
+        f->at[1] = (*(Matrix *)m)[10];
+        f->at[2] = (*(Matrix *)m)[11];
         push_matrix();
         translate_top(f->at);
         draw_moving_nearer(moving, t->nearer);
