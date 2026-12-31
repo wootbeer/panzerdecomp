@@ -359,35 +359,33 @@ void end_060A16E4(Task *t)
 /* the end of it: shots all round, and the way sways */
 void step_060A16F4(Ending *t)
 {
-    Way *w = &ram_0607CF48;
-
     switch (t->step) {
     case 0:
         PLAY(30, 127)
-        w->flags |= 8;
-        w->place[2] = 0;
-        w->flags |= 4;
-        w->unknown_4c = 0;
+        ram_0607CF48.flags |= 8;
+        ram_0607CF48.place[2] = 0;
+        ram_0607CF48.flags |= 4;
+        ram_0607CF48.unknown_4c = 0;
         t->left = 120;
         add_task(t, step_060A1852);
         add_task(t, step_060A1C68);
         t->step++;
     case 1:
         if (--t->left <= 0) t->step++;
-        w->place[0] = ram_060C9B34[t->left];
-        w->place[1] = ram_060C9D14[t->left];
+        ram_0607CF48.place[0] = ram_060C9B34[t->left];
+        ram_0607CF48.place[1] = ram_060C9D14[t->left];
         break;
     case 2:
-        w->place[0] = 0;
-        w->place[1] = 0;
-        w->flags &= -9;
+        ram_0607CF48.place[0] = 0;
+        ram_0607CF48.place[1] = 0;
+        ram_0607CF48.flags &= -9;
         t->step++;
         break;
     case 3: {
         Going *g = &ram_06049F20;
 
         if (g->d) {
-            w->flags &= -5;
+            ram_0607CF48.flags &= -5;
             g->e = 1;
             {
                 Sound *s = &sounds[first_sound--];

@@ -7,7 +7,7 @@
     void *memory; \
     char is_over, step, unknown_0e[2];
 typedef struct { TASK Task *parent; long time; } Look;
-typedef struct { char unknown_00[72]; short flags, life; long unknown_4c[2], depth; } Way;
+typedef struct { char unknown_00[72]; short flags, life; long at[3]; } Way;
 extern Way ram_0607CF48;
 extern long ram_060B7970[], ram_06084BD8;
 extern char ram_060B7E88[];
@@ -39,8 +39,6 @@ void find_hit_e(Boss *t);
 
 void step_0609933C(Look *t)
 {
-    Way *w = &ram_0607CF48;
-
     t->time++;
     switch (t->step) {
     case 0:
@@ -48,16 +46,16 @@ void step_0609933C(Look *t)
         t->step++;
     case 1:
         if (t->time < 30) break;
-        w->flags |= 8;
+        ram_0607CF48.flags |= 8;
         t->time = 0;
         t->step++;
     case 2:
         if (t->time >= 160) {
-            w->flags &= -9;
+            ram_0607CF48.flags &= -9;
             ram_06084BD8 = 1;
             t->routine = 0;
         }
-        w->depth = ram_060B7970[t->time] - ram_060B7970[0];
+        ram_0607CF48.at[2] = ram_060B7970[t->time] - ram_060B7970[0];
         break;
     }
 }

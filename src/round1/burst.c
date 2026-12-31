@@ -178,8 +178,7 @@ void step_06090818(Fire *t)
             } while (i < 9);
         }
         if (--t->wait <= 0) {
-            t->now++;
-            if (t->now >= 7) t->now = 0;
+            if (++t->now >= 7) t->now = 0;
             t->wait = 2;
         }
         t->time++;
@@ -236,8 +235,7 @@ void step_06090A90(Fire *t)
             } while (i < 5);
         }
         if (--t->wait <= 0) {
-            t->now++;
-            if (t->now >= 7) t->now = 0;
+            if (++t->now >= 7) t->now = 0;
             t->wait = 2;
         }
         t->time++;

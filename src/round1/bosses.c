@@ -29,7 +29,9 @@ typedef struct {
     TASK
     Ridden *parent;
     long unknown_14, at[3], by[3];      /* 18, 24 */
-    char unknown_30[60];
+    char unknown_30[44];
+    struct { unsigned long is_there : 1, unknown_01 : 31; } now;  /* 5C */
+    char unknown_60[12];
     short state, wait;                  /* 6C */
 } Arriving;
 typedef struct { unsigned long is_there : 1, unknown_00 : 2, is_on : 1, is_down : 1, unknown_05 : 27; } Bits;
@@ -175,14 +177,10 @@ void step_06091CA8(Arriving *t)
         at[3] = 0;
         at[4] = -525;
         at[5] = 0;
-        {
-            short *q = &t->parent->unknown_28[1];
-
-            *q = 0;
-        }
+        t->parent->unknown_28[1] = 0;
         t->state++;
     case 1:
-        if (--t->wait <= 0) ((Bits *)((char *)t + 92))->is_there = 1;
+        if (--t->wait <= 0) t->now.is_there = 1;
         at[0] += at[3];
         at[1] += at[4];
         at[2] += at[5];
@@ -229,8 +227,7 @@ void step_06091D48(Boss *t)
         pop_matrix();
         step_060925BC((Shooting *)t);
         if (t->now.is_down == 1) {
-            t->total = t->score + t->parent->time * 3 + 5778;
-            ram_06082938 = t->total;
+            ram_06082938 = t->total = t->score + t->parent->time * 3 + 5778;
             t->now.is_down = 0;
         }
         break;
@@ -247,7 +244,7 @@ void step_060925BC(Shooting *t)
         switch (t->state) {
         case 0:
             t->wait = 40;
-            t->state = t->state + 1;
+            t->state++;
         case 1:
             if (--t->wait <= 0) {
                 PLAY(23, 127)
@@ -314,8 +311,7 @@ void step_06092704(Boss *t)
         step_06093452(t);
         t->parent->time--;
         if (t->now.is_down == 1) {
-            t->total = t->score + t->parent->time * 3 + 4263;
-            ram_06082938 = t->total;
+            ram_06082938 = t->total = t->score + t->parent->time * 3 + 4263;
             t->now.is_down = 0;
         }
         break;
@@ -358,8 +354,7 @@ void step_060939C8(Boss *t)
         step_06094734(t);
         t->parent->time--;
         if (t->now.is_down == 1) {
-            t->total = t->score + t->parent->time * 3 + 3552;
-            ram_06082938 = t->total;
+            ram_06082938 = t->total = t->score + t->parent->time * 3 + 3552;
             t->now.is_down = 0;
         }
         break;
@@ -400,8 +395,7 @@ void step_06094A40(Boss *t)
         pop_matrix();
         step_06095480(t);
         if (t->now.is_down == 1) {
-            t->total = t->score + t->parent->time * 3 + 2472;
-            ram_06082938 = t->total;
+            ram_06082938 = t->total = t->score + t->parent->time * 3 + 2472;
             t->now.is_down = 0;
         }
         break;
@@ -443,8 +437,7 @@ void step_06095698(Boss *t)
         step_06095F4C((Falling *)t);
         t->parent->time--;
         if (t->now.is_down == 1) {
-            t->total = t->score + t->parent->time * 3 + 1866;
-            ram_06082938 = t->total;
+            ram_06082938 = t->total = t->score + t->parent->time * 3 + 1866;
             t->now.is_down = 0;
         }
         break;
@@ -459,7 +452,7 @@ void step_06095F4C(Falling *t)
     switch (t->state) {
     case 0:
         t->wait = 114;
-        t->state = t->state + 1;
+        t->state++;
     case 1:
         if (--t->wait > 0) break;
         if (t->harm > 0) {
@@ -515,8 +508,7 @@ void step_06096040(Boss *t)
         pop_matrix();
         t->parent->time--;
         if (t->now.is_down == 1) {
-            t->total = t->score + t->parent->time * 3 + 1428;
-            ram_06082938 = t->total;
+            ram_06082938 = t->total = t->score + t->parent->time * 3 + 1428;
             t->now.is_down = 0;
         }
         break;
@@ -560,8 +552,7 @@ void step_06096C10(Boss *t)
         pop_matrix();
         step_060976D4(t);
         if (t->now.is_down == 1) {
-            t->total = t->score + t->parent->time * 3 + 528;
-            ram_06082938 = t->total;
+            ram_06082938 = t->total = t->score + t->parent->time * 3 + 528;
             t->now.is_down = 0;
         }
         break;
@@ -587,7 +578,7 @@ void step_06098B44(Swaying *t)
         m->pull[0] = 0;
         m->pull[1] = 0;
         m->pull[2] = -245;
-        t->state = t->state + 1;
+        t->state++;
     case 1:
         if (m->speed[2] > most) {
             m->speed[2] = most;

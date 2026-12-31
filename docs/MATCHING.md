@@ -129,7 +129,7 @@ What it showed:
 
 ## The first episode
 
-`ROUND1.PRG` has 242 routines besides the weapons. 202 are in C, 153 of them with the game's code and 98 also with the constants in the same places:
+`ROUND1.PRG` has 242 routines besides the weapons. 202 are in C, 159 of them with the game's code and 101 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
@@ -137,14 +137,14 @@ What it showed:
 | `burst.c` | what bursts | 9 of 11 |
 | `pieces.c` | what goes off and what flies apart: pictures, parts that fall | 8 of 9 |
 | `enemy.c` | the small enemies, one kind after the other | 39 of 41 |
-| `enemy2.c` | more of them: a boat that sinks, a gate, what is only a picture | 32 of 36 |
+| `enemy2.c` | more of them: a boat that sinks, a gate, what is only a picture | 33 of 36 |
 | `shots.c` | what the small enemies shoot | 3 of 3 |
-| `events.c`, `skip.c` | fades, files, colours and music along the way, started by lists | 16 of 18 |
-| `hits.c` | which part of the boss was hit | 6 of 8 |
+| `events.c`, `skip.c` | fades, files, colours and music along the way, started by lists | 17 of 18 |
+| `hits.c` | which part of the boss was hit | 7 of 8 |
 | `pair.c` | two that come together, and models that move by tables | 6 of 9 |
 | `props.c` | what stands along the way, and what falls to pieces there | 3 of 7 |
-| `bosses.c` | the seven stages of the fight with the boss, and small routines of theirs | 0 of 14 |
-| `fires.c` | what shoots back, and what is left where it was | 16 of 24 |
+| `bosses.c` | the seven stages of the fight with the boss, and small routines of theirs | 1 of 14 |
+| `fires.c` | what shoots back, and what is left where it was | 18 of 24 |
 | `flock.c` | a group of six that comes from behind and swings beside the dragon | 13 of 16 |
 
 Every kind of enemy has the same set of routines (beginning, look, move, hit, step, end, what is left of it), written once and copied with small changes.
@@ -155,6 +155,9 @@ So once one kind is right the next ones mostly are at the first try. What it too
 - `for (i = 0; i < 12 && table[i] <= n; i++) ;` for a search, not a `break` in the loop;
 - `Motion *m = &t->motion; m->speed[0] += m->pull[0];`, a structure and not an array of numbers;
 - a routine that does nothing with a result of the last call still has `n = f(...)`, which keeps that call a `jsr`;
+- `if (++t->now >= 7) t->now = 0;` is one expression: the 7 is loaded before the count is raised. `t->now++; if (t->now >= 7)` loads it after;
+- `ram_0607CF48.flags |= 8;`, the global itself, loads its address before the parameter is moved to its register; `Way *w = &ram_0607CF48;` loads it after.
+  In the main program 13 of 14 routines that were tried want the pointer, the other takes either;
 - the last `case` often ends without a `break`: `if (...) { ...; break; }` and then `}`. With another `break` behind it there is one jump too many
   (the six movers in `flock.c`);
 - `if (p->last) t->last = p->last; else t->last = ...;` instead of `?:`, and three ways to go in one structure, `typedef struct { Path a, b, c; } Paths;`.
@@ -165,8 +168,9 @@ So once one kind is right the next ones mostly are at the first try. What it too
 - a store and the next one may be one statement, joined by a comma: `*(short *)0x25e25002 = c, registers->table = ...;`.
 
 The boss has seven stages, `step_06091D48` to `step_06096C10`, one text with other numbers: how long it lasts, which of its five pieces are there, and the
-points for the time left, three for each frame and a sum of its own. All seven differ from the game in the same line, the sum, and in calls to routines of
-the same file that aren't written yet (`jsr` for `bsr`). The five pieces are members with names of their own: as an array, `pieces[5]`, a 0 isn't taken from
+points for the time left, three for each frame and a sum of its own: one statement, `ram_06082938 = t->total = t->score + t->parent->time * 3 + n;`. What is
+left are calls to routines of the same file that aren't written yet (`jsr` for `bsr`), and constants that lie elsewhere because of it. With stand-ins
+in their place every instruction is the game's. The five pieces are members with names of their own: as an array, `pieces[5]`, a 0 isn't taken from
 the register that holds one.
 
 The routine that says how a body can be hit takes a number for the kind and not the bits: `if (kind == 0) how = 4; if (kind == 1) how = 6; if (kind == 2) how = 8;`
