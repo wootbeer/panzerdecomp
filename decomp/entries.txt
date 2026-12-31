@@ -4,3 +4,12 @@
 
 [round1]
 06096902        # follows another routine's constants; called from step_06096040
+0609C7A0        # follows another routine's constants; second in the table at 060C283C
+[round2]
+06097FCC        # only data points to it, five times
+[round3]
+060A91AA        # nothing points to it, but it is a whole routine
+[round4]
+060A19BC        # only data points to it, twice
+[round10]
+06098BB0        # only data points to it

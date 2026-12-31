@@ -14,7 +14,7 @@ typedef struct {
 } Moved;
 typedef struct { char unknown_00[92]; Moved path; unsigned long unknown_a8 : 2, is_hit : 1, unknown_a9 : 29; } Mover;  /* 5C */
 typedef struct { char unknown_00[24]; long depth, width; void *shape; } Model;
-typedef struct { long at[3], speed[3]; } Motion;
+typedef struct { long at[3], speed[3], unknown_18[4], pull[3]; } Motion;    /* 28 */
 typedef struct Carrier { char unknown_00[16]; struct Carrier *parent; char unknown_14[8]; long at[3]; } Carrier;
 typedef struct Both { TASK Carrier *parent; char unknown_14[8]; long left; } Both;     /* 1C */
 typedef struct {
@@ -24,7 +24,7 @@ typedef struct {
     long number;                        /* 18 */
     long state, wait;                   /* 1C */
     Motion motion;                      /* 24 */
-    char unknown_3c[32];
+    long unknown_58;
     short angle[3];                     /* 5C */
     char unknown_62[2];
     long place[3];                      /* 64 */
@@ -70,6 +70,13 @@ void step_0609BBAC(Bird *t);
 void fall_0609CD74(Bird *t);
 void draw_0609BD90(Bird *t);
 void add_0609CDF8(Both *t);
+#define MOVE(m) \
+    (m)->speed[0] += (m)->pull[0]; \
+    (m)->speed[1] += (m)->pull[1]; \
+    (m)->speed[2] += (m)->pull[2]; \
+    (m)->at[0] += (m)->speed[0] >> 8; \
+    (m)->at[1] += (m)->speed[1] >> 8; \
+    (m)->at[2] += (m)->speed[2] >> 8;
 #define LONGS(a) ((long *)(a))
 #define SHORTS(a) ((short *)(a))
 
@@ -124,7 +131,6 @@ void step_0609BB78(Both *t)
     case 0:
         add_0609CDF8(t);
         t->step++;
-        break;
     case 1:
         break;
     case 2:
@@ -230,7 +236,301 @@ void draw_0609BD90(Bird *t)
     }
 }
 
-/* 0609BE68, how each of the two flies, stands here: too far for a bsr between what is in front and what follows */
+/* how the first of the two flies: twelve legs, the last nine of them over and over */
+void fly_0609BE68(Bird *t)
+{
+    Motion *m = &t->motion;
+
+    switch (t->state) {
+    case 0:
+        t->motion.at[0] = 0;
+        t->motion.at[1] = -6400;
+        t->motion.at[2] = 409;
+        t->wait = 20;
+        t->state++;
+    case 1:
+        if (--t->wait <= 0) t->state++;
+        break;
+    case 2:
+        t->wait = 24;
+        m->speed[0] = 109225;
+        m->speed[1] = -27305;
+        m->speed[2] = 0;
+        m->pull[0] = -4551;
+        m->pull[1] = 1137;
+        m->pull[2] = -2275;
+        t->state++;
+    case 3:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 4:
+        t->wait = 24;
+        m->speed[0] = 0;
+        m->speed[1] = 0;
+        m->speed[2] = -45875;
+        m->pull[0] = 0;
+        m->pull[1] = 0;
+        m->pull[2] = 17476;
+        t->state++;
+    case 5:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 6:
+        t->wait = 20;
+        m->speed[0] = 0;
+        m->speed[1] = 0;
+        m->speed[2] = 131072;
+        m->pull[0] = -6553;
+        m->pull[1] = 0;
+        m->pull[2] = -3276;
+        t->state++;
+    case 7:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 8:
+        t->wait = 24;
+        m->speed[0] = -109225;
+        m->speed[1] = 0;
+        m->speed[2] = 54614;
+        m->pull[0] = 4551;
+        m->pull[1] = 0;
+        m->pull[2] = 4551;
+        t->state++;
+    case 9:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 10:
+        t->wait = 20;
+        m->speed[0] = 0;
+        m->speed[1] = 0;
+        m->speed[2] = 196608;
+        m->pull[0] = 6553;
+        m->pull[1] = 0;
+        m->pull[2] = -9830;
+        t->state++;
+    case 11:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 12:
+        t->wait = 16;
+        m->speed[0] = 163840;
+        m->speed[1] = 0;
+        m->speed[2] = 0;
+        m->pull[0] = -10240;
+        m->pull[1] = 0;
+        m->pull[2] = -10240;
+        t->state++;
+    case 13:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 14:
+        t->wait = 75;
+        m->speed[0] = 0;
+        m->speed[1] = 0;
+        m->speed[2] = -86825;
+        m->pull[0] = -690;
+        m->pull[1] = 0;
+        m->pull[2] = 460;
+        t->state++;
+    case 15:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 16:
+        t->wait = 60;
+        m->speed[0] = -65536;
+        m->speed[1] = 0;
+        m->speed[2] = -65536;
+        m->pull[0] = 1092;
+        m->pull[1] = 0;
+        m->pull[2] = 364;
+        t->state++;
+    case 17:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 18:
+        t->wait = 31;
+        m->speed[0] = 0;
+        m->speed[1] = 0;
+        m->speed[2] = -54077;
+        m->pull[0] = 0;
+        m->pull[1] = 0;
+        m->pull[2] = -532;
+        t->state++;
+    case 19:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 20:
+        t->wait = 40;
+        m->speed[0] = 0;
+        m->speed[1] = 0;
+        m->speed[2] = -131072;
+        m->pull[0] = 1638;
+        m->pull[1] = 0;
+        m->pull[2] = 3276;
+        t->state++;
+    case 21:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 22:
+        t->wait = 100;
+        m->speed[0] = 52428;
+        m->speed[1] = 0;
+        m->speed[2] = 0;
+        m->pull[0] = -524;
+        m->pull[1] = 0;
+        m->pull[2] = 1572;
+        t->state++;
+    case 23:
+        if (--t->wait <= 0) t->state = 6;
+        MOVE(m)
+        break;
+    }
+}
+
+/* how the second flies: nine legs, the last eight of them over and over */
+void fly_0609C7A0(Bird *t)
+{
+    Motion *m = &t->motion;
+
+    switch (t->state) {
+    case 0:
+        t->motion.at[0] = 0;
+        t->motion.at[1] = -6400;
+        t->motion.at[2] = 409;
+        t->wait = 88;
+        t->state++;
+    case 1:
+        if (--t->wait <= 0) t->state++;
+        break;
+    case 2:
+        t->wait = 6;
+        m->speed[0] = -436905;
+        m->speed[1] = -109225;
+        m->speed[2] = 0;
+        m->pull[0] = 72817;
+        m->pull[1] = 18204;
+        m->pull[2] = -36408;
+        t->state++;
+    case 3:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 4:
+        t->wait = 12;
+        m->speed[0] = 0;
+        m->speed[1] = 0;
+        m->speed[2] = 327680;
+        m->pull[0] = 9102;
+        m->pull[1] = 0;
+        m->pull[2] = -18204;
+        t->state++;
+    case 5:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 6:
+        t->wait = 22;
+        m->speed[0] = 115277;
+        m->speed[1] = 0;
+        m->speed[2] = 115277;
+        m->pull[0] = -5069;
+        m->pull[1] = 0;
+        m->pull[2] = 10138;
+        t->state++;
+    case 7:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 8:
+        t->wait = 36;
+        m->speed[0] = 0;
+        m->speed[1] = 0;
+        m->speed[2] = 218454;
+        m->pull[0] = -2022;
+        m->pull[1] = 0;
+        m->pull[2] = -6068;
+        t->state++;
+    case 9:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 10:
+        t->wait = 55;
+        m->speed[0] = -70978;
+        m->speed[1] = 0;
+        m->speed[2] = 0;
+        m->pull[0] = 1281;
+        m->pull[1] = 0;
+        m->pull[2] = -1708;
+        t->state++;
+    case 11:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 12:
+        t->wait = 60;
+        m->speed[0] = 0;
+        m->speed[1] = 0;
+        m->speed[2] = -131072;
+        m->pull[0] = 1456;
+        m->pull[1] = 0;
+        m->pull[2] = 1456;
+        t->state++;
+    case 13:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 14:
+        t->wait = 31;
+        m->speed[0] = 124908;
+        m->speed[1] = 0;
+        m->speed[2] = -83273;
+        m->pull[0] = -3967;
+        m->pull[1] = 0;
+        m->pull[2] = -3967;
+        t->state++;
+    case 15:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 16:
+        t->wait = 40;
+        m->speed[0] = 0;
+        m->speed[1] = 0;
+        m->speed[2] = -196608;
+        m->pull[0] = -2457;
+        m->pull[1] = 0;
+        m->pull[2] = 4915;
+        t->state++;
+    case 17:
+        if (--t->wait <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 18:
+        t->wait = 40;
+        m->speed[0] = -65536;
+        m->speed[1] = 0;
+        m->speed[2] = 0;
+        m->pull[0] = 1638;
+        m->pull[1] = 0;
+        m->pull[2] = 5734;
+        t->state++;
+    case 19:
+        if (--t->wait <= 0) t->state = 4;
+        MOVE(m)
+        break;
+    }
+}
 
 void fall_0609CD74(Bird *t)
 {

@@ -129,7 +129,7 @@ What it showed:
 
 ## The first episode
 
-`ROUND1.PRG` has 243 routines besides the weapons. 241 are in C, 174 of them with the game's code and 109 also with the constants in the same places:
+`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 177 of them with the game's code and 115 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
@@ -141,9 +141,9 @@ What it showed:
 | `shots.c` | what the small enemies shoot | 3 of 3 |
 | `events.c`, `skip.c` | fades, files, colours and music along the way, started by lists | 17 of 18 |
 | `hits.c` | which part of the boss was hit | 7 of 8 |
-| `pair.c` | two that come together, and models that move by tables | 7 of 9 |
+| `pair.c` | two that come together, and models that move by tables | 10 of 11 |
 | `props.c` | what stands along the way, and what falls to pieces there | 3 of 7 |
-| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 9 of 39 |
+| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 9 of 40 |
 | `parts.c` | the boss drawn part by part, what can be hit of it, what it drops or sends out | 2 of 13 |
 | `fires.c` | what shoots back, and what is left where it was | 18 of 24 |
 | `flock.c` | a group of six that comes from behind and swings beside the dragon | 15 of 16 |
@@ -208,7 +208,10 @@ after the fourth is loaded, and the two loops of `step_060910E8`, where the game
 A file starts at an address that is a multiple of 4. So a routine at any other address isn't the first of its file: `060A0480` to `060A1914` are one file,
 though they are in `props.c` and `fires.c` here.
 
-In `pair.c` two are only wrong because `0609BE68` (1,106 instructions) is still missing in the middle: they call past it with `jsr`, too far for a `bsr`.
+`fly_0609BE68` in `pair.c` (1,106 instructions: a flight of twelve legs) looks as if no optimiser had seen it: every value is read from the stack again.
+The old compiler gave up at that size (`MDL_USES` in saturn-shc), and `step_06093B90` in `bosses.c`, 1,051 instructions, is still below the limit.
+`fly_0609C7A0`, right after it, wasn't on the map: only a table points to it. A `bsr` of ours that is a `jsr` in the game, to a near routine of the
+same file, showed that 1,492 bytes were missing between the two.
 
 A `case` that only jumps (`case 1: while (...)` or `case 1: break;`), with the one before running into it, showed a rule of the compiler: the
 comparison goes straight to where that jump leads (`PEP_OLD_JUMP` 512 in saturn-shc). Three routines in `fires.c` came right with it and two

@@ -93,6 +93,18 @@
     (t)->fires++; \
 }
 
+/* the claws are shot off: with them the smoke stops */
+#define BURN_CLAWS(t) { \
+    Puff *p = (Puff *)add_task(t, step_06090818); \
+    p->at[0] = (t)->c.at[0]; \
+    p->at[1] = (t)->c.at[1]; \
+    p->at[2] = (t)->c.at[2]; \
+    add_06090D54(t, (t)->c.at); \
+    PLAY(19, 127) \
+    (t)->c.is_down = 1; \
+    (t)->now.is_smoking = 0; \
+}
+
 /* the next stage begins when the one before says it is over */
 #define THEN(stage) \
     if (t->boss->now.is_there == 1) { \
@@ -714,6 +726,36 @@ void step_06093452(Boss *t)
     }
 }
 
+/* every piece can be hit */
+void step_06093B90(Boss *t)
+{
+    if (t->a.is_struck == 1) {
+        PLAY(17, 127)
+        FLASH(t, step_0601D0BA, t->parent->bodies[t->a.which])
+    }
+    if (t->b.is_struck == 1) {
+        PLAY(18, 127)
+        FLASH(t, step_0601D070, t->parent->more_bodies[t->b.which])
+        t->b.is_hit = 1;
+        switch (t->parent->more_bodies[t->b.which]->hit.c) {
+        case 0:
+            HURT_KIND(t, t->b)
+            break;
+        case 6:
+            HURT_KIND(t, t->b)
+            break;
+        }
+        COUNT(t)
+    }
+    if (!t->b.is_down && t->b.life[0] <= 0) BURN(t, t->b)
+    if (t->c.is_struck == 1) HURT(t, t->c, claws)
+    if (!t->c.is_down && t->c.life[0] <= 0) BURN_CLAWS(t)
+    if (t->d.is_struck == 1) HURT_ONE(t, t->d, turrets)
+    if (!t->d.is_down && t->d.life[0] <= 0) BURN(t, t->d)
+    if (t->e.is_struck == 1) HURT_ONE(t, t->e, turrets)
+    if (!t->e.is_down && t->e.life[0] <= 0) BURN(t, t->e)
+}
+
 /* three curves, one after the other */
 void step_060944AA(Boss *t)
 {
@@ -910,17 +952,7 @@ void step_06094BF0(Boss *t)
     }
     if (!t->b.is_down && t->b.life[0] <= 0) BURN(t, t->b)
     if (t->c.is_struck == 1) HURT(t, t->c, claws)
-    if (!t->c.is_down && t->c.life[0] <= 0) {
-        Puff *p = (Puff *)add_task(t, step_06090818);
-
-        p->at[0] = t->c.at[0];
-        p->at[1] = t->c.at[1];
-        p->at[2] = t->c.at[2];
-        add_06090D54(t, t->c.at);
-        PLAY(19, 127)
-        t->c.is_down = 1;
-        t->now.is_smoking = 0;
-    }
+    if (!t->c.is_down && t->c.life[0] <= 0) BURN_CLAWS(t)
     if (t->d.is_struck == 1) HURT_ONE(t, t->d, turrets)
     if (!t->d.is_down && t->d.life[0] <= 0) BURN(t, t->d)
 }
