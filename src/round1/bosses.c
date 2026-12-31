@@ -1,5 +1,67 @@
 /* The first episode's boss: the stages of the fight, how it moves in them, and what it shoots. */
 #include "boss.h"
+#define SCORE(piece) ((piece).life > 0 ? (piece).life * 20 : 0)
+/* a flash where one of its bodies was hit */
+#define FLASH(t, step_, body) { \
+    long *hit = &(body)->size[12]; \
+    Flash *f = (Flash *)add_task(t, step_); \
+    f->at[0] = hit[0]; \
+    f->at[1] = hit[1]; \
+    f->at[2] = hit[2]; }
+/* what is left of its parts, for the points and for the gauge */
+#define COUNT(t) \
+    (t)->score = SCORE((t)->b) + SCORE((t)->c) + SCORE((t)->d) + SCORE((t)->e); \
+    (t)->now.is_down = 1;
+/* a part of it is hurt, twice over by one kind of shot */
+#define HURT(t, piece, bodies) { \
+    PLAY(18, 127) \
+    FLASH(t, step_0601D070, (t)->parent->bodies[(piece).which]) \
+    (piece).is_hit = 1; \
+    switch ((t)->parent->bodies[(piece).which]->hit.c) { \
+    case 0: \
+        (piece).life -= 6; \
+    case 6: \
+        (piece).life -= 6; \
+        break; \
+    } \
+    COUNT(t) \
+}
+/* the body and the tail are hurt as one */
+#define HURT_TAIL(t, piece, bodies) { \
+    PLAY(18, 127) \
+    FLASH(t, step_0601D070, (t)->parent->bodies[(piece).which]) \
+    (t)->b.is_hit = 1; \
+    (t)->e.is_hit = 1; \
+    switch ((t)->parent->bodies[(piece).which]->hit.c) { \
+    case 0: \
+        (t)->e.life -= 6; \
+        break; \
+    case 6: \
+        (t)->e.life -= 6; \
+        break; \
+    } \
+    COUNT(t) \
+}
+/* a part is shot off, and burns on; the first fire goes out when there are two more */
+#define BURN(t, piece) { \
+    Puff *p; \
+    Fires *f; \
+    p = (Puff *)add_task(t, step_06090818); \
+    p->at[0] = (piece).at[0]; \
+    p->at[1] = (piece).at[1]; \
+    p->at[2] = (piece).at[2]; \
+    f = (Fires *)add_task(t, step_06090D04); \
+    f->left = 240; \
+    f->wait = 16; \
+    f->every = 6; \
+    f->from = (piece).at; \
+    if ((t)->fires == 0) (t)->fire = f; \
+    if ((t)->fires == 2) (t)->fire->routine = 0; \
+    add_06090D94(t, (piece).at); \
+    (piece).is_down = 1; \
+    PLAY(19, 127) \
+    (t)->fires++; \
+}
 
 /* the first stage: what belongs to the boss is made, and four of its parts can be shot */
 void step_060915BC(Boss *t)
@@ -52,6 +114,18 @@ void step_060915BC(Boss *t)
         }
         break;
     }
+}
+
+/* the hull takes no harm, only flashes; the body and the tail are hurt together, and the tail is shot off */
+void step_06091884(Boss *t)
+{
+    if (t->a.is_struck == 1) {
+        PLAY(17, 127)
+        FLASH(t, step_0601D0BA, t->parent->bodies[t->a.which])
+    }
+    if (t->b.is_struck == 1) HURT_TAIL(t, t->b, more_bodies)
+    if (t->e.is_struck == 1) HURT_TAIL(t, t->e, turrets)
+    if (!t->e.is_down && t->e.life <= 0) BURN(t, t->e)
 }
 
 /* it comes in from above, and stops the one that carries it */
@@ -124,6 +198,18 @@ void step_06091D48(Boss *t)
         }
         break;
     }
+}
+
+/* the same in the second stage */
+void step_06091EF8(Boss *t)
+{
+    if (t->a.is_struck == 1) {
+        PLAY(17, 127)
+        FLASH(t, step_0601D0BA, t->parent->bodies[t->a.which])
+    }
+    if (t->b.is_struck == 1) HURT_TAIL(t, t->b, more_bodies)
+    if (t->e.is_struck == 1) HURT_TAIL(t, t->e, turrets)
+    if (!t->e.is_down && t->e.life <= 0) BURN(t, t->e)
 }
 
 /* from side to side, until the other is gone or the time is over; then to the middle */
@@ -273,6 +359,88 @@ void step_06092704(Boss *t)
     }
 }
 
+void step_06093096(Boss *t)
+{
+    Way *w = &ram_0607CF48;
+    Motion *m = &t->motion;
+
+    switch (t->state) {
+    case 0:
+        t->parent->at[2] += w->speed;
+        m->at[0] = t->parent->at[0] - w->at[0];
+        m->at[1] = t->parent->at[1] - w->at[1];
+        m->at[2] = t->parent->at[2] - w->at[2];
+        t->state++;
+    case 1:
+        if (w->now < 165) {
+            t->parent->at[0] = m->at[0] + w->at[0];
+            t->parent->at[1] = m->at[1] + w->at[1];
+            t->parent->at[2] = m->at[2] + w->at[2];
+            break;
+        }
+        t->state++;
+    case 2:
+        t->left = 24;
+        m->speed[0] = -86745;
+        m->pull[0] = 956;
+        m->speed[1] = -7228;
+        m->pull[1] = -159;
+        m->speed[2] = 0;
+        m->pull[2] = -478;
+        t->state++;
+    case 3:
+        if (--t->left <= 0) t->state++;
+        CARRY(t->parent, m)
+        t->parent->at[2] += w->speed;
+        break;
+    case 4:
+        t->left = 66;
+        m->speed[1] += -14831;
+        t->state++;
+    case 5:
+        if (--t->left <= 0) t->state++;
+        CARRY(t->parent, m)
+        t->parent->at[2] += w->speed;
+        break;
+    case 6:
+        t->left = 80;
+        m->speed[0] = 0;
+        m->pull[0] = 450;
+        m->speed[1] = 0;
+        m->pull[1] = 0;
+        m->speed[2] = -65536;
+        m->pull[2] = 819;
+        m->speed[1] += -73728;
+        t->state++;
+    case 7:
+        if (--t->left <= 0) t->state++;
+        CARRY(t->parent, m)
+        t->parent->at[2] += w->speed;
+        break;
+    case 8:
+        t->left = 304;
+        m->speed[0] = 0;
+        m->speed[1] = -19660;
+        m->speed[2] = 0;
+        m->pull[0] = 0;
+        m->pull[1] = 491;
+        m->pull[2] = 0;
+        t->state++;
+    case 9:
+        if (--t->left <= 0) t->now.is_there = 1;
+        {
+            long x;
+
+            *&x = m->speed[1];
+            if (*&x < -19660 || *&x > 19660) m->pull[1] *= -1;
+        }
+        CARRY(t->parent, m)
+        t->parent->at[1] -= 8;
+        t->parent->at[2] += w->speed;
+        break;
+    }
+}
+
 void step_060939C8(Boss *t)
 {
     switch (t->step) {
@@ -370,6 +538,83 @@ void step_060944AA(Boss *t)
     t->parent->at[0] = m->at[0] + w->at[0];
     t->parent->at[1] = m->at[1] + w->at[1];
     t->parent->at[2] = m->at[2] + w->at[2];
+}
+
+/* its fourth gun turns towards the player; it and the fifth shoot */
+void step_06094734(Boss *t)
+{
+    long away[3];
+    short angle[4];
+    Shot *s;
+
+    if (t->d.life <= 0) return;
+    away[0] = ram_0607FB70[0] - t->d.at[0];
+    away[1] = ram_0607FB70[1] - t->d.at[1];
+    away[2] = ram_0607FB70[2] - t->d.at[2];
+    angles_of(away, angle);
+    {
+        int d;
+
+        TURN_TO(t->angle, angle[1], 22)
+    }
+    switch (t->firing) {
+    case 0:
+        if (t->e.life > 0) {
+            PLAY(23, 127)
+            s = (Shot *)add_task(t, step_0601B890);
+            s->kind = ram_060B3504;
+            s->at[0] = t->e.at[0];
+            s->at[1] = t->e.at[1];
+            s->at[2] = t->e.at[2];
+            s->speed = 256;
+        }
+        t->wait = 12;
+        t->firing++;
+    case 1:
+        if (--t->wait > 0) break;
+        if (t->e.life > 0) {
+            PLAY(23, 127)
+            s = (Shot *)add_task(t, step_0601B890);
+            s->kind = ram_060B3504;
+            s->at[0] = t->e.at[0];
+            s->at[1] = t->e.at[1];
+            s->at[2] = t->e.at[2];
+            s->speed = 256;
+        }
+        t->wait = 28;
+        t->firing++;
+        break;
+    case 2:
+        if (--t->wait > 0) break;
+        if (t->d.life > 0) {
+            PLAY(23, 127)
+            s = (Shot *)add_task(t, step_0601B890);
+            s->kind = ram_060B3504;
+            s->at[0] = t->d.at[0];
+            s->at[1] = t->d.at[1];
+            s->at[2] = t->d.at[2];
+            s->speed = 256;
+        }
+        t->wait = 16;
+        t->firing++;
+        break;
+    case 3:
+        if (--t->wait > 0) break;
+        if (t->d.life > 0) {
+            PLAY(23, 127)
+            s = (Shot *)add_task(t, step_0601B890);
+            s->kind = ram_060B3504;
+            s->at[0] = t->d.at[0];
+            s->at[1] = t->d.at[1];
+            s->at[2] = t->d.at[2];
+            s->speed = 256;
+        }
+        t->wait = 60;
+        t->firing = 2;
+        break;
+    case 4:
+        break;
+    }
 }
 
 void step_06094A40(Boss *t)
@@ -544,6 +789,91 @@ void step_06095698(Boss *t)
             ram_06082938 = t->total = t->score + t->parent->time * 3 + 1866;
             t->now.is_down = 0;
         }
+        break;
+    }
+}
+
+/* what its body and its head go through when they are hit: the body burns on once it is shot off */
+void step_06095854(Boss *t)
+{
+    Puff *p;
+
+    if (t->b.is_struck == 1) HURT(t, t->b, more_bodies)
+    if (!t->b.is_down && t->b.life <= 0) BURN(t, t->b)
+    if (t->c.is_struck == 1) HURT(t, t->c, claws)
+    if (!t->c.is_down && t->c.life <= 0) {
+        p = (Puff *)add_task(t, step_06090818);
+        p->at[0] = t->c.at[0];
+        p->at[1] = t->c.at[1];
+        p->at[2] = t->c.at[2];
+        add_06090D54(t, t->c.at);
+        PLAY(19, 127)
+        t->c.is_down = 1;
+        t->now.is_smoking = 0;
+    }
+}
+
+void step_06095C50(Boss *t)
+{
+    Way *w = &ram_0607CF48;
+    Motion *m = &t->motion;
+
+    switch (t->state) {
+    case 0:
+        t->parent->at[2] += w->speed;
+        m->at[0] = t->parent->at[0] - w->at[0];
+        m->at[1] = t->parent->at[1] - w->at[1];
+        m->at[2] = t->parent->at[2] - w->at[2];
+        t->state++;
+    case 1:
+        if (w->now != 207) {
+            t->parent->at[0] = m->at[0] + w->at[0];
+            t->parent->at[1] = m->at[1] + w->at[1];
+            t->parent->at[2] = m->at[2] + w->at[2];
+            break;
+        }
+        t->state++;
+    case 2:
+        t->left = 22;
+        m->speed[0] = 0;
+        m->pull[0] = -1254;
+        m->speed[1] = 57336;
+        m->pull[1] = 1003;
+        m->speed[2] = 91738;
+        m->pull[2] = -4013;
+        t->state++;
+    case 3:
+        if (--t->left <= 0) t->state++;
+        CARRY(t->parent, m)
+        t->parent->at[2] += w->speed;
+        break;
+    case 4:
+        t->left = 100;
+        m->speed[0] = -32768;
+        m->pull[0] = 104;
+        m->speed[1] = 1310;
+        m->pull[1] = -13;
+        m->speed[2] = 0;
+        m->pull[2] = 707;
+        t->state++;
+    case 5:
+        if (--t->left <= 0) t->state++;
+        CARRY(t->parent, m)
+        t->parent->at[2] += w->speed;
+        break;
+    case 6:
+        t->left = 60;
+        m->speed[0] = -50244;
+        m->pull[0] = 1055;
+        m->speed[1] = -26214;
+        m->pull[1] = 145;
+        m->speed[2] = 50244;
+        m->pull[2] = -327;
+        t->state++;
+    case 7:
+        if (--t->left <= 0) t->now.is_there = 1;
+        CARRY(t->parent, m)
+        t->parent->at[2] += w->speed;
         break;
     }
 }

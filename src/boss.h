@@ -105,7 +105,7 @@ typedef struct {
     Body body;                          /* 60 */
     long now;                           /* E0 */
 } Mark;
-typedef struct { unsigned long is_there : 1, unknown_01 : 1, is_hit : 1, is_shown : 1, is_down : 1, unknown_05 : 27; short can_be_shot, unknown_06; long at[3]; short life, unknown_16; } Piece;
+typedef struct { unsigned long is_there : 1, is_struck : 1, is_hit : 1, is_shown : 1, is_down : 1, unknown_05 : 27; short can_be_shot, unknown_06; long at[3]; short life; char which, unknown_17; } Piece;
 typedef struct { TASK Task *parent; char unknown_14[8]; long life; } Other;    /* 1C */
 typedef struct {
     TASK
@@ -121,9 +121,12 @@ typedef struct {
 } Launched;
 typedef struct { long a, b, c; } Counts;
 typedef struct { long at[3], size; } Sphere;
-#define SPHERES ((Sphere *)0x288f40)
-#define MORE_SPHERES ((Sphere *)0x289010)
-typedef struct { char unknown_00[24]; long time; long at[3]; short angle[3], unknown_2e; long unknown_30; Body *bodies[13], *more_bodies[24]; char unknown_c8[20]; long marks[8][3]; } Carrier;   /* 34, 68, DC */
+extern Sphere ram_00288F40[13], ram_00289010[24], ram_00289190[1], ram_002891A0[1], ram_002891B0[3], ram_002891E0;
+extern Model ram_0028211C, ram_00282148, ram_00282174, ram_002821A0;
+extern void *ram_002846D0, *ram_002846FC, *ram_00284728, *ram_00284754;
+typedef struct { char unknown_00[24]; long time; long at[3]; short angle[3], unknown_2e; long unknown_30; Body *bodies[13], *more_bodies[24], *claws[3], *turrets[2]; long marks[8][3]; } Carrier;   /* 34, 68, C8, D4, DC */
+typedef struct { TASK Task *parent; char unknown_14[84]; long at[3]; } Flash;            /* 68 */
+typedef struct { TASK Task *parent; long *from, wait, left; short every; } Fires;       /* 14 */
 typedef struct {
     TASK
     Carrier *parent;
@@ -134,7 +137,7 @@ typedef struct {
     unsigned long picture;              /* 58 */
     struct { unsigned long is_there : 1, is_first : 1, is_turning : 1, is_smoking : 1, is_down : 1, unknown_05 : 27; } now;  /* 5C */
     short in_a_row, times;              /* 60 */
-    short unknown_64, beat, unknown_68; /* 64, 66: a movement of 80 steps */
+    short unknown_64, beat, open;       /* 64, 66: a movement of 80 steps; how far its claws are open */
     short turn, state, left, firing, wait;      /* 6A */
     short to_shoot, unknown_76;         /* 74 */
     Piece a, b, c, d, e;                  /* 78 */
@@ -143,6 +146,8 @@ typedef struct {
     short angle, angle_e;           /* 10C */
     Other *other;
     long is_bare;                       /* 114 */
+    char fires, unknown_119[3];         /* how many places burn */
+    Fires *fire;                        /* 11C: the first of them */
 } Boss;
 Task *add_task(void *parent, void *routine);
 void push_matrix(void);
@@ -165,6 +170,10 @@ void add_target(void *t, long *at, long *can_be_shot, void *unused, long *seen);
 extern long ram_0607FD10[12];
 extern char ram_060B3504[];
 void add_06090D54(void *parent, long *from);
+void add_06090D94(void *parent, long *from);
+void step_06090D04(Task *t);
+void step_0601D070(Task *t);
+void step_0601D0BA(Task *t);
 void step_06091EF8(Boss *t);
 void step_0609231C(Boss *t);
 void step_060928C0(Boss *t);
@@ -204,6 +213,7 @@ void draw_0609B040(Boss *t);
 void draw_0609B4D4(Boss *t);
 void draw_0609B97C(Boss *t);
 extern long ram_060B7EEC[8][3], ram_060B7F4C[20];
+extern short ram_060B7F9C[2][18];
 extern long ram_0607FB70[];
 extern Counts ram_06082940[8];
 int angles_of(long *v, short *angles);
@@ -244,6 +254,14 @@ extern long ram_060B63E0[], ram_060B6660[20], ram_060B7ED4[3], ram_060B7EE0[3];
     (m)->at[0] += (m)->speed[0] >> 8; \
     (m)->at[1] += (m)->speed[1] >> 8; \
     (m)->at[2] += (m)->speed[2] >> 8;
+/* the same for what it is part of */
+#define CARRY(p, m) \
+    (m)->speed[0] += (m)->pull[0]; \
+    (m)->speed[1] += (m)->pull[1]; \
+    (m)->speed[2] += (m)->pull[2]; \
+    (p)->at[0] += (m)->speed[0] >> 8; \
+    (p)->at[1] += (m)->speed[1] >> 8; \
+    (p)->at[2] += (m)->speed[2] >> 8;
 /* outside of its bounds it goes back the way it came */
 #define TURN_BACK(m, from, to) { \
     long x; \

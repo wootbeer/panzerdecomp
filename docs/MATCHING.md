@@ -129,22 +129,22 @@ What it showed:
 
 ## The first episode
 
-`ROUND1.PRG` has 242 routines besides the weapons. 223 are in C, 164 of them with the game's code and 101 also with the constants in the same places:
+`ROUND1.PRG` has 242 routines besides the weapons. 231 are in C, 169 of them with the game's code and 102 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, its water and sky | 2 of 6 |
-| `burst.c` | what bursts | 9 of 11 |
+| `burst.c` | what bursts | 10 of 11 |
 | `pieces.c` | what goes off and what flies apart: pictures, parts that fall | 8 of 9 |
 | `enemy.c` | the small enemies, one kind after the other | 39 of 41 |
 | `enemy2.c` | more of them: a boat that sinks, a gate, what is only a picture | 33 of 36 |
 | `shots.c` | what the small enemies shoot | 3 of 3 |
 | `events.c`, `skip.c` | fades, files, colours and music along the way, started by lists | 17 of 18 |
 | `hits.c` | which part of the boss was hit | 7 of 8 |
-| `pair.c` | two that come together, and models that move by tables | 6 of 9 |
+| `pair.c` | two that come together, and models that move by tables | 7 of 9 |
 | `props.c` | what stands along the way, and what falls to pieces there | 3 of 7 |
-| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 5 of 24 |
-| `parts.c` | the boss drawn part by part, what can be hit of it, what it drops or sends out | 1 of 11 |
+| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 7 of 30 |
+| `parts.c` | the boss drawn part by part, what can be hit of it, what it drops or sends out | 2 of 13 |
 | `fires.c` | what shoots back, and what is left where it was | 18 of 24 |
 | `flock.c` | a group of six that comes from behind and swings beside the dragon | 13 of 16 |
 
@@ -183,10 +183,17 @@ More stages came later (`060915BC` is the first, `06097894`, `06098368` and `060
 - `t->total > 1 ? (ram_06082938 = t->total) : (ram_06082938 = 1);` loads the address in both branches;
 - the structures are in `src/boss.h`, as `bosses.c` and `parts.c` share them. Where the original parted its files here isn't known.
 
-Not solved: loops over the spheres that can be hit (`0609A838`, `0609AA2C`), and which of several constants get a register (`0609A594`).
+- its spheres: `for (i = 1; i < 13; i++) { ...; if (1) set_sphere(...); }`. The last call was in a block of its own, probably from a macro: only then
+  its `i * 4` is a value for itself. `draw_0609A838` is at 0.99 with it;
+- what happens when a part is hit is the same text each time, a macro: a sound, a flash, 6 or 12 points of harm, and the sum for the gauge.
+  `step_06091884` and `step_06091EF8` are the same instruction for instruction, for the first stage and the second.
 
-The routine that says how a body can be hit takes a number for the kind and not the bits: `if (kind == 0) how = 4; if (kind == 1) how = 6; if (kind == 2) how = 8;`
-with `int how`. The routines that didn't match show the constants that are left over from it.
+The routine that says how a body can be hit takes a number for the kind and not the bits, and has a `switch` in it: `case 0: how = 4; case 1: how = 6;
+case 2: how = 8;`. It is always called with a constant, so nothing is left of the comparisons, but the numbers of the other cases still lie in
+registers that nobody reads. In some routines the code fits `how`, in the others the case itself stores the bits (`can_hit` and `part_can_hit` in `parts.c`).
+
+Not solved: which of several constants get a register (`0609A594`, `0609AA2C`, `0609B4D4`), whether the fifth argument of `add_target` is pushed before or
+after the fourth is loaded, and the registers in `switch (t->parent->bodies[t->b.which]->hit.c)`.
 
 A file starts at an address that is a multiple of 4. So a routine at any other address isn't the first of its file: `060A0480` to `060A1914` are one file,
 though they are in `props.c` and `fires.c` here.

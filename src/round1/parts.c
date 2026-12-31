@@ -23,9 +23,36 @@ static void can_hit(Body *b, int kind, int power, long *from)
     int how;
 
     if (kind == 0) how = 4;
-    if (kind == 1) how = 6;
-    if (kind == 2) how = 8;
+    else if (kind == 1) how = 6;
+    else if (kind == 2) how = 8;
     b->place.c = how;
+    b->place.d = power;
+    if (from) {
+        b->place.at[0] = from[0];
+        b->place.at[1] = from[1];
+        b->place.at[2] = from[2];
+    } else {
+        b->place.at[0] = 0;
+        b->place.at[1] = 0;
+        b->place.at[2] = 0;
+    }
+}
+
+/* the same for a part of the boss, whose code shows no `how` */
+#pragma inline(part_can_hit)
+static void part_can_hit(Body *b, int kind, int power, long *from)
+{
+    switch (kind) {
+    case 0:
+        b->place.c = 4;
+        break;
+    case 1:
+        b->place.c = 6;
+        break;
+    case 2:
+        b->place.c = 8;
+        break;
+    }
     b->place.d = power;
     if (from) {
         b->place.at[0] = from[0];
@@ -481,26 +508,24 @@ void draw_0609A838(Boss *t)
         rotate_top_x(((short *)0x287ff8)[t->turn]);
     }
     m = top_matrix;
-    transform_0601F2BC(SPHERES[0].at, seen, m);
+    transform_0601F2BC(ram_00288F40[0].at, seen, m);
     add_to_layer(t->parent->bodies[0], seen);
-    can_hit(t->parent->bodies[0], 1, 30, 0);
+    part_can_hit(t->parent->bodies[0], 1, 30, 0);
     t->parent->bodies[0]->is_hit = 0;
     t->parent->bodies[0]->tests = 1;
-    set_sphere(t->parent->bodies[0], seen, SPHERES[0].size);
-    i = 1;
-    do {
-        transform_0601F2BC(SPHERES[i].at, seen, m);
-        can_hit(t->parent->bodies[i], 1, 30, 0);
+    set_sphere(t->parent->bodies[0], seen, ram_00288F40[0].size);
+    for (i = 1; i < 13; i++) {
+        transform_0601F2BC(ram_00288F40[i].at, seen, m);
+        part_can_hit(t->parent->bodies[i], 1, 30, 0);
         t->parent->bodies[i]->is_hit = 0;
         t->parent->bodies[i]->tests = 1;
-        set_sphere(t->parent->bodies[i], seen, SPHERES[i].size);
-        i++;
-    } while (i < 13);
+        if (1) set_sphere(t->parent->bodies[i], seen, ram_00288F40[i].size);
+    }
     transform_0601F224(seen, t->a.at, ram_0607FD10);
     if (t->a.is_shown == 1) add_target(t, t->a.at, (long *)&t->a.can_be_shot, 0, seen);
-    o = (Model *)0x28211c;
+    o = &ram_0028211C;
     if (is_in_view(o->width, o->depth)) {
-        if (t->a.is_hit == 1) share_06023408(*(void **)0x2846d0, 0xffff);
+        if (t->a.is_hit == 1) share_06023408(ram_002846D0, 0xffff);
         else share_06023208(o->shape);
     }
 }
@@ -529,33 +554,31 @@ void draw_0609AA2C(Boss *t)
         rotate_top_x(((short *)0x285fd0)[t->beat]);
     }
     top = top_matrix;
-    i = 0;
-    do {
-        transform_0601F2BC(MORE_SPHERES[i].at, seen, top);
-        can_hit(t->parent->more_bodies[i], 1, 30, 0);
+    for (i = 0; i < 24; i++) {
+        transform_0601F2BC(ram_00289010[i].at, seen, top);
+        part_can_hit(t->parent->more_bodies[i], 1, 30, 0);
         t->parent->more_bodies[i]->is_hit = 0;
         t->parent->more_bodies[i]->tests = 1;
-        set_sphere(t->parent->more_bodies[i], seen, MORE_SPHERES[i].size);
-        i++;
-    } while (i < 24);
+        if (1) set_sphere(t->parent->more_bodies[i], seen, ram_00289010[i].size);
+    }
     transform_0601F224(seen, t->b.at, ram_0607FD10);
     if (t->b.is_shown == 1) {
-        from[0] = MORE_SPHERES[0].at[0];
-        from[1] = MORE_SPHERES[0].at[1];
-        from[2] = MORE_SPHERES[0].at[2] + 512;
+        from[0] = ram_00289010[0].at[0];
+        from[1] = ram_00289010[0].at[1];
+        from[2] = ram_00289010[0].at[2] + 512;
         transform_0601F2BC(from, seen, top);
         transform_0601F224(seen, t->to_shoot_at[0], ram_0607FD10);
         add_target(t, t->to_shoot_at[0], (long *)&t->can_be_shot[0], 0, seen);
-        from[0] = MORE_SPHERES[0].at[0];
-        from[1] = MORE_SPHERES[0].at[1];
-        from[2] = MORE_SPHERES[0].at[2] - 512;
+        from[0] = ram_00289010[0].at[0];
+        from[1] = ram_00289010[0].at[1];
+        from[2] = ram_00289010[0].at[2] - 512;
         transform_0601F2BC(from, seen, top);
         transform_0601F224(seen, t->to_shoot_at[1], ram_0607FD10);
         add_target(t, t->to_shoot_at[1], (long *)&t->can_be_shot[1], 0, seen);
     }
-    o = (Model *)0x282148;
+    o = &ram_00282148;
     if (is_in_view(o->width, o->depth)) {
-        if (t->b.is_hit == 1) share_06023408(*(void **)0x2846fc, 0xffff);
+        if (t->b.is_hit == 1) share_06023408(ram_002846FC, 0xffff);
         else share_06023208(o->shape);
     }
     t->b.is_hit = 0;
@@ -563,58 +586,216 @@ void draw_0609AA2C(Boss *t)
 
 void draw_0609AD40(Turrets *t)
 {
-    Model *m = (Model *)0x282174;
+    Model *m = &ram_00282174;
     long seen[3];
+    Matrix *top;
 
     translate_top_y(m->at[1]);
     translate_top_z(m->at[2]);
     rotate_top_y(t->angle_a);
-    transform_0601F2BC((long *)0x289190, seen, top_matrix);
+    top = top_matrix;
+    transform_0601F2BC(ram_00289190->at, seen, top);
     transform_0601F224(seen, t->place_a, ram_0607FD10);
     if (t->life_a > 0) {
-        can_hit(t->parent->a, 1, 30, 0);
+        part_can_hit(t->parent->a, 1, 30, 0);
         t->parent->a->is_hit = 0;
         t->parent->a->tests = 1;
-        set_sphere(t->parent->a, seen, ((long *)0x289190)[3]);
+        set_sphere(t->parent->a, seen, ram_00289190->size);
         if (t->a.is_shown == 1) add_target(t, t->place_a, &t->can_be_shot_a, 0, seen);
         if (is_in_view(m->width, m->depth)) {
-            if (t->a.is_hit) share_06023408(*(void **)0x284728, 0xffff);
+            if (t->a.is_hit) share_06023408(ram_00284728, 0xffff);
             else share_06023208(m->shape);
         }
         t->a.is_hit = 0;
     } else {
-        can_hit(t->parent->a, 1, 0, 0);
+        part_can_hit(t->parent->a, 1, 0, 0);
         t->parent->a->is_hit = 0;
         t->parent->a->tests = 1;
-        set_sphere(t->parent->a, (long *)0x2891e0, 0);
+        set_sphere(t->parent->a, ram_002891E0.at, 0);
     }
 }
 
 void draw_0609AEC8(Turrets *t)
 {
-    Model *m = (Model *)0x2821a0;
+    Model *m = &ram_002821A0;
     long seen[3];
+    Matrix *top;
 
     translate_top_y(m->at[1]);
     translate_top_z(m->at[2]);
     rotate_top_y(t->angle_b);
-    transform_0601F2BC((long *)0x2891a0, seen, top_matrix);
+    top = top_matrix;
+    transform_0601F2BC(ram_002891A0->at, seen, top);
     transform_0601F224(seen, t->place_b, ram_0607FD10);
     if (t->life_b > 0) {
-        can_hit(t->parent->b, 1, 30, 0);
+        part_can_hit(t->parent->b, 1, 30, 0);
         t->parent->b->is_hit = 0;
         t->parent->b->tests = 1;
-        set_sphere(t->parent->b, seen, ((long *)0x2891a0)[3]);
+        set_sphere(t->parent->b, seen, ram_002891A0->size);
         if (t->b.is_shown == 1) add_target(t, t->place_b, &t->can_be_shot_b, 0, seen);
         if (is_in_view(m->width, m->depth)) {
-            if (t->b.is_hit == 1) share_06023408(*(void **)0x284754, 0xffff);
+            if (t->b.is_hit == 1) share_06023408(ram_00284754, 0xffff);
             else share_06023208(m->shape);
         }
         t->b.is_hit = 0;
     } else {
-        can_hit(t->parent->b, 1, 0, 0);
+        part_can_hit(t->parent->b, 1, 0, 0);
         t->parent->b->is_hit = 0;
         t->parent->b->tests = 1;
-        set_sphere(t->parent->b, (long *)0x2891e0, 0);
+        set_sphere(t->parent->b, ram_002891E0.at, 0);
+    }
+}
+
+/* its ten moving parts, all turned by tables and lit up together when the boss is hit */
+void draw_0609B040(Boss *t)
+{
+    push_matrix();
+    translate_top(((Model *)0x28232c)->at);
+    rotate_top_z(((short *)0x2854a0)[t->unknown_64]);
+    if (is_in_view(((Model *)0x28232c)->width, ((Model *)0x28232c)->depth)) {
+        if (t->a.is_hit == 1) share_06023408(*(void **)0x2848e0, 0xffff);
+        else share_06023208(((Model *)0x28232c)->shape);
+    }
+    pop_matrix();
+    push_matrix();
+    translate_top(((Model *)0x282358)->at);
+    rotate_top_z(((short *)0x2850e0)[t->unknown_64]);
+    if (is_in_view(((Model *)0x282358)->width, ((Model *)0x282358)->depth)) {
+        if (t->a.is_hit == 1) share_06023408(*(void **)0x28490c, 0xffff);
+        else share_06023208(((Model *)0x282358)->shape);
+    }
+    pop_matrix();
+    push_matrix();
+    translate_top(((Model *)0x282384)->at);
+    rotate_top_z(((short *)0x2853b0)[t->unknown_64]);
+    if (is_in_view(((Model *)0x282384)->width, ((Model *)0x282384)->depth)) {
+        if (t->a.is_hit == 1) share_06023408(*(void **)0x284938, 0xffff);
+        else share_06023208(((Model *)0x282384)->shape);
+    }
+    pop_matrix();
+    push_matrix();
+    translate_top(((Model *)0x2823b0)->at);
+    rotate_top_z(((short *)0x2852c0)[t->unknown_64]);
+    if (is_in_view(((Model *)0x2823b0)->width, ((Model *)0x2823b0)->depth)) {
+        if (t->a.is_hit == 1) share_06023408(*(void **)0x284964, 0xffff);
+        else share_06023208(((Model *)0x2823b0)->shape);
+    }
+    pop_matrix();
+    push_matrix();
+    translate_top(((Model *)0x2823dc)->at);
+    rotate_top_y(((short *)0x285810)[t->unknown_64]);
+    if (is_in_view(((Model *)0x2823dc)->width, ((Model *)0x2823dc)->depth)) {
+        if (t->a.is_hit == 1) share_06023408(*(void **)0x284990, 0xffff);
+        else share_06023208(((Model *)0x2823dc)->shape);
+    }
+    pop_matrix();
+    push_matrix();
+    translate_top(((Model *)0x282408)->at);
+    rotate_top_y(((short *)0x285720)[t->unknown_64]);
+    if (is_in_view(((Model *)0x282408)->width, ((Model *)0x282408)->depth)) {
+        if (t->a.is_hit == 1) share_06023408(*(void **)0x2849bc, 0xffff);
+        else share_06023208(((Model *)0x282408)->shape);
+    }
+    pop_matrix();
+    push_matrix();
+    translate_top(((Model *)0x282434)->at);
+    rotate_top_y(((short *)0x285900)[t->unknown_64]);
+    if (is_in_view(((Model *)0x282434)->width, ((Model *)0x282434)->depth)) {
+        if (t->a.is_hit == 1) share_06023408(*(void **)0x2849e8, 0xffff);
+        else share_06023208(((Model *)0x282434)->shape);
+    }
+    pop_matrix();
+    push_matrix();
+    translate_top(((Model *)0x282460)->at);
+    rotate_top_y(((short *)0x285540)[t->unknown_64]);
+    if (is_in_view(((Model *)0x282460)->width, ((Model *)0x282460)->depth)) {
+        if (t->a.is_hit) share_06023408(*(void **)0x284a14, 0xffff);
+        else share_06023208(((Model *)0x282460)->shape);
+    }
+    pop_matrix();
+    push_matrix();
+    translate_top(((Model *)0x28248c)->at);
+    rotate_top_y(((short *)0x285630)[t->unknown_64]);
+    if (is_in_view(((Model *)0x28248c)->width, ((Model *)0x28248c)->depth)) {
+        if (t->a.is_hit == 1) share_06023408(*(void **)0x284a40, 0xffff);
+        else share_06023208(((Model *)0x28248c)->shape);
+    }
+    pop_matrix();
+    push_matrix();
+    translate_top(((Model *)0x2824b8)->at);
+    rotate_top_y(((short *)0x285180)[t->unknown_64]);
+    if (is_in_view(((Model *)0x2824b8)->width, ((Model *)0x2824b8)->depth)) {
+        if (t->a.is_hit) share_06023408(*(void **)0x284a6c, 0xffff);
+        else share_06023208(((Model *)0x2824b8)->shape);
+    }
+    pop_matrix();
+    t->a.is_hit = 0;
+}
+
+/* the head with its two claws, which open while it is getting ready; once it is shot off, its three spheres stay where they do no harm */
+void draw_0609B4D4(Boss *t)
+{
+    long seen[3];
+    Matrix *volatile top;
+    int i;
+
+    translate_top_x(((long *)0x2861b0)[t->beat]);
+    translate_top_y(((long *)0x2862f0)[t->beat]);
+    translate_top_z(((long *)0x286430)[t->beat]);
+    rotate_top_z(((short *)0x2866b0)[t->beat]);
+    rotate_top_y(((short *)0x286610)[t->beat]);
+    rotate_top_x(((short *)0x286570)[t->beat]);
+    top = top_matrix;
+    transform_0601F2BC(ram_002891B0[0].at, seen, top);
+    transform_0601F224(seen, t->c.at, ram_0607FD10);
+    if (t->c.life > 0) {
+        part_can_hit(t->parent->claws[0], 1, 30, 0);
+        t->parent->claws[0]->is_hit = 0;
+        t->parent->claws[0]->tests = 1;
+        set_sphere(t->parent->claws[0], seen, ram_002891B0[0].size);
+        for (i = 1; i < 3; i++) {
+            transform_0601F2BC(ram_002891B0[i].at, seen, top);
+            part_can_hit(t->parent->claws[i], 1, 30, 0);
+            t->parent->claws[i]->is_hit = 0;
+            t->parent->claws[i]->tests = 1;
+            if (1) set_sphere(t->parent->claws[i], seen, ram_002891B0[i].size);
+        }
+        if (t->c.is_shown == 1) add_target(t, t->c.at, (long *)&t->c.can_be_shot, 0, seen);
+        if (is_in_view(((Model *)0x2824e4)->width, ((Model *)0x2824e4)->depth)) {
+            if (t->c.is_hit == 1) share_06023408(*(void **)0x284a98, 0xffff);
+            else share_06023208(((Model *)0x2824e4)->shape);
+        }
+        if (t->now.is_first == 1) {
+            if (t->open < 17) {
+                t->open++;
+                PLAY(24, 127)
+            }
+        } else if (t->open > 0) {
+            t->open--;
+            PLAY(24, 127)
+        }
+        push_matrix();
+        translate_top(((Model *)0x282510)->at);
+        rotate_top_z(ram_060B7F9C[0][t->open]);
+        if (is_in_view(((Model *)0x282510)->width, ((Model *)0x282510)->depth)) {
+            if (t->c.is_hit == 1) share_06023408(*(void **)0x284ac4, 0xffff);
+            else share_06023208(((Model *)0x282510)->shape);
+        }
+        pop_matrix();
+        push_matrix();
+        translate_top(((Model *)0x28253c)->at);
+        rotate_top_z(ram_060B7F9C[1][t->open]);
+        if (is_in_view(((Model *)0x28253c)->width, ((Model *)0x28253c)->depth)) {
+            if (t->c.is_hit == 1) share_06023408(*(void **)0x284af0, 0xffff);
+            else share_06023208(((Model *)0x28253c)->shape);
+        }
+        pop_matrix();
+    } else {
+        for (i = 0; i < 3; i++) {
+            part_can_hit(t->parent->claws[i], 1, 0, 0);
+            t->parent->claws[i]->is_hit = 0;
+            t->parent->claws[i]->tests = 1;
+            if (1) set_sphere(t->parent->claws[i], ram_002891E0.at, 0);
+        }
     }
 }

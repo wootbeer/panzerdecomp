@@ -190,8 +190,13 @@ void step_0609BBAC(Bird *t)
 }
 
 #pragma inline(can_hit)
-static void can_hit(Body *b, char how, char power, long *from)
+static void can_hit(Body *b, int kind, int power, long *from)
 {
+    int how;
+
+    if (kind == 0) how = 4;
+    else if (kind == 1) how = 6;
+    else if (kind == 2) how = 8;
     b->place.c = how;
     b->place.d = power;
     if (from) {
@@ -214,7 +219,7 @@ void draw_0609BD90(Bird *t)
     seen[1] = (*m)[10];
     seen[2] = (*m)[11];
     add_to_layer(&t->body, seen);
-    can_hit(&t->body, 4, 0, 0);
+    can_hit(&t->body, 0, 0, 0);
     t->body.is_hit = 0;
     t->body.tests = 1;
     set_sphere(&t->body, seen, 1920);

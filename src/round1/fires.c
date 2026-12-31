@@ -98,6 +98,7 @@ extern Way ram_0607CF48;
 extern long ram_0607CF4C, ram_060C9B34[], ram_060C9D14[];
 typedef struct { long a, b, c, unknown_0c, d, e; } Going;
 extern Going ram_06049F20;
+extern long ram_06049F34[];
 extern Coming ram_060C9FAC[], ram_060CA00C[], ram_060CA02C[];
 extern void *ram_060C9F84[];
 extern long ram_060CA04C[3], ram_060CA058[3], ram_060CA064[3], ram_060CA070[3];
@@ -446,7 +447,7 @@ void step_060A1914(Barrel *t)
 {
     Flying *f;
 
-    if (ram_06049F20.e) {
+    if (ram_06049F34[0]) {
         t->routine = 0;
         return;
     }
