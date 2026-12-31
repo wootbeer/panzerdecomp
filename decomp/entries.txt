@@ -7,6 +7,7 @@
 0609C7A0        # follows another routine's constants; second in the table at 060C283C
 [round2]
 06097FCC        # only data points to it, five times
+06098EFC        # follows the routine before it, which goes on into it
 [round3]
 060A91AA        # nothing points to it, but it is a whole routine
 [round4]

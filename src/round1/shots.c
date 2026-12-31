@@ -65,14 +65,14 @@ char aim_0601BF1C(long *from, long speed, long *to);
 void draw_0601D34A(long *place, Ten *s, int control, int mode, short colour, void *shades);
 void step_0601BCC8(Remains *t);
 void step_0609D7F2(Task *t);
-#define START_MOVING(m, n, mode_, colour_) \
-        m->moments = p; \
-        m->count = n; \
-        m->left = p->time; \
-        m->now = 0; \
-        m->mode = mode_; \
-        m->colour = colour_; \
-        m->unknown_01 = 0;
+#define START_MOVING(m, n, mode_, colour_) ( \
+        m->moments = p, \
+        m->count = n, \
+        m->left = p->time, \
+        m->now = 0, \
+        m->mode = mode_, \
+        m->colour = colour_, \
+        m->unknown_01 = 0);
 #define COPY(to, v) { (to)[0] = (v)[0]; (to)[1] = (v)[1]; (to)[2] = (v)[2]; }
 #define ADD(to, v) { (to)[0] += (v)[0]; (to)[1] += (v)[1]; (to)[2] += (v)[2]; }
 #define FROM(to, a, b) { (to)[0] = (a)[0] - (b)[0]; (to)[1] = (a)[1] - (b)[1]; (to)[2] = (a)[2] - (b)[2]; }

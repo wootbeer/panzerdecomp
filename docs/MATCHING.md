@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-589 routines of `main` so far: **418 have the game's code**, 306 of them also the constants in the same places. The other places depend on the
+589 routines of `main` so far: **418 have the game's code**, 305 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -115,12 +115,14 @@ How the C of the game was written, and what it showed about its compiler: `docs/
 
 ## The weapons
 
-`src/round1/weapon.c` is the dragon's shots and its homing laser, 25 routines and 7,900 instructions. All of it is in C; **5 routines have the
+`src/weapon.inc` is the dragon's shots and its homing laser, 25 routines and 7,900 instructions. All of it is in C; **5 routines have the
 game's code** (3 of them the constants too), the others are 0.78 to 0.98 like it, most of them different in the choice of registers. DragonRay, the
 biggest (1,912 instructions), is at 0.92.
 
 The same file is in twelve programs. In `round0`, `1`, `2`, `3`, `5`, `8` and `10` all 25 have the same instructions; in `title`,
-the three demos and `round4` the three plain shots (`DragonShot`, `dragonShot2`, `DragonShot3`) are a little different.
+the three demos and `round4` the three plain shots (`DragonShot`, `dragonShot2`, `DragonShot3`) are a little different. Every program compiles the
+one text: `src/PROGRAM/weapon.c` only includes it, and `decomp/symbols.txt` says where the tables lie in each. `src/splash.inc`, a splash and a wave
+that all twelve have too, is shared in the same way (3 of its 4 routines have the same bytes in each).
 
 What it showed:
 - DragonRay isn't optimised at all: a routine that big was too much for the compiler, and it gave up.
@@ -129,7 +131,7 @@ What it showed:
 
 ## The first episode
 
-`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 179 of them with the game's code and 117 also with the constants in the same places:
+`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 179 of them with the game's code and 124 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
@@ -139,7 +141,8 @@ What it showed:
 | `enemy.c` | the small enemies, one kind after the other | 39 of 41 |
 | `enemy2.c` | more of them: a boat that sinks, a gate, what is only a picture | 34 of 37 |
 | `shots.c` | what the small enemies shoot | 3 of 3 |
-| `events.c`, `skip.c` | fades, files, colours and music along the way, started by lists | 17 of 18 |
+| `splash.c` | a splash and a wave, shared with the other programs | 3 of 4 |
+| `events.c`, `skip.c` | fades, files, colours and music along the way, started by lists | 14 of 14 |
 | `hits.c` | which part of the boss was hit | 7 of 8 |
 | `pair.c` | two that come together, and models that move by tables | 10 of 11 |
 | `props.c` | what stands along the way, and what falls to pieces there | 3 of 7 |
@@ -219,6 +222,36 @@ nearer; none was lost.
 
 In `main` limits are sometimes values of their own: `long near = 128; volatile long far = 0x7d000;`, in that order, made `project_06026858` right to
 the byte. The counter as an array of one is a habit of whoever wrote the episodes: of 164 open routines in `main` one gains by it.
+
+
+## The second episode
+
+`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 246 routines, 160 with the game's code and 104 with the same bytes:
+
+| File | What | Same code |
+|---|---|---|
+| `start.c` | the start of the episode, its water and sky | 2 of 4 |
+| `bee.c` | the first small enemy | 6 of 9 |
+| `puffs.c` | smoke, splashes, falling pieces, colours | 6 of 11 |
+| `large.c` | a large one with a gauge of its own | 11 of 17 |
+| `swarm.c` | what is shot at the dragon, and the small ones that come by many | 8 of 15 |
+| `smoke.c` | puffs that other files add, and how they go on | 11 of 16 |
+| `divers.c` | four that come up over the water and dive at the dragon | 9 of 15 |
+| `flyers.c` | smaller ones that fly, and one that rides | 27 of 36 |
+
+The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind. What these files showed:
+
+- **Two of the game's macros are lists joined by commas.** A picture that moves is started by one expression of seven stores,
+  `(m->moments = p, m->count = n, ... m->unknown_01 = 0)`, and three numbers are copied by another, `a[0] = b[0], a[1] = b[1], a[2] = b[2]`. Two
+  loops give it away: the compiler writes out two rounds of a loop only if its body has nine statements or fewer, four otherwise. With
+  a semicolon after each store there were four rounds, with commas two, as in the game. `PLAY` and `GO_ON` aren't such lists.
+- A loop whose rounds can be divided by three is written out three times (`step_06093590`, 24 rounds), if its body has nine statements or fewer.
+- A 0 for a sound's side and one for `t->routine` after it are loaded apart: a rule of the compiler, found in `break_06098978`.
+- Calls tell where a file ends: `break_06092768` reaches a routine 2,300 bytes further on by `jsr`, so that one is in another file (`smoke.c`). In one
+  file it would be `bsr`.
+- A table's size matters twice: for `long t[8][3]` the offset fits in a byte, and `exts.b` follows the product.
+- Angles that a routine works out for itself are `short a[3]` in some routines and a structure with `x`, `y` and `z` in others: `a[1]` of an array is
+  read through a register (`mov r15,r2 / add #2,r2`), `a.y` directly.
 
 ## What the Xbox shows
 

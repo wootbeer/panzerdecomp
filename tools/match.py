@@ -52,7 +52,7 @@ _programs={}
 def match(path,env,opts=None):
     program=os.path.basename(os.path.dirname(os.path.abspath(path)))
     if program not in _programs: _programs[program]=Program(program)
-    M.prepare('game_'+program,glob.glob(SRC+'/*.h')+glob.glob(SRC+'/'+program+'/*.[ch]'))
+    M.prepare('game_'+program,glob.glob(SRC+'/*.h')+glob.glob(SRC+'/*.inc')+glob.glob(SRC+'/'+program+'/*.[ch]'))
     return M.match(path,_programs[program],'game_'+program,env,opts,('-speed','-inline=12'))
 
 

@@ -191,14 +191,14 @@ void step_0609F028(Breaking *t);
 void shoot_0609EF38(Walker *t);
 void shoot_0609EFB0(Walker *t);
 
-#define START_MOVING(m, n, mode_, colour_) \
-        m->moments = p; \
-        m->count = n; \
-        m->left = p->time; \
-        m->now = 0; \
-        m->mode = mode_; \
-        m->colour = colour_; \
-        m->unknown_01 = 0;
+#define START_MOVING(m, n, mode_, colour_) ( \
+        m->moments = p, \
+        m->count = n, \
+        m->left = p->time, \
+        m->now = 0, \
+        m->mode = mode_, \
+        m->colour = colour_, \
+        m->unknown_01 = 0);
 #define COPY(to, v) { (to)[0] = (v)[0]; (to)[1] = (v)[1]; (to)[2] = (v)[2]; }
 #define ADD(to, v) { (to)[0] += (v)[0]; (to)[1] += (v)[1]; (to)[2] += (v)[2]; }
 

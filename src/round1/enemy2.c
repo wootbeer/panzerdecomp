@@ -197,14 +197,14 @@ void step_0609D6A4(Puff *t);
 void step_0609DA20(Falling *t);
 void step_0609DB28(Falling *t);
 
-#define START_MOVING(m, n, mode_, colour_) \
-        m->moments = p; \
-        m->count = n; \
-        m->left = p->time; \
-        m->now = 0; \
-        m->mode = mode_; \
-        m->colour = colour_; \
-        m->unknown_01 = 0;
+#define START_MOVING(m, n, mode_, colour_) ( \
+        m->moments = p, \
+        m->count = n, \
+        m->left = p->time, \
+        m->now = 0, \
+        m->mode = mode_, \
+        m->colour = colour_, \
+        m->unknown_01 = 0);
 #define COPY(to, v) { (to)[0] = (v)[0]; (to)[1] = (v)[1]; (to)[2] = (v)[2]; }
 #define ADD(to, v) { (to)[0] += (v)[0]; (to)[1] += (v)[1]; (to)[2] += (v)[2]; }
 #define DRAW(shape, t) { \
