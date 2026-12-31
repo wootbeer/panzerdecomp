@@ -617,6 +617,18 @@ void hit_0609FB00(Boat *t)
     }
 }
 
+/* it can be hit as long as it is out of the water */
+void step_0609FBB6(Boat *t)
+{
+    if (t->at[1] > 0) {
+        add_to_layer(t->body, t->drawn_at);
+        CAN_HIT(t, 4, 32)
+        set_sphere(t->body, t->drawn_at, 3840);
+        add_target(t, t->drawn_at, &t->can_be_shot, 0, t->drawn_at);
+        show_on_radar(t->at, 374);
+    } else t->body->is_hit = 0;
+}
+
 void end_0609FC90(Boat *t)
 {
     ((long *)t)[0] = 0;

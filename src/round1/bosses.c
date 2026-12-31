@@ -717,15 +717,14 @@ void step_06093452(Boss *t)
 /* three curves, one after the other */
 void step_060944AA(Boss *t)
 {
-    Way *w = &ram_0607CF48;
     Motion *m = &t->motion;
 
     switch (t->state) {
     case 0:
-        t->parent->at[2] += w->speed;
-        m->at[0] = t->parent->at[0] - w->at[0];
-        m->at[1] = t->parent->at[1] - w->at[1];
-        m->at[2] = t->parent->at[2] - w->at[2];
+        t->parent->at[2] += ram_0607CF48.speed;
+        m->at[0] = t->parent->at[0] - ram_0607CF48.at[0];
+        m->at[1] = t->parent->at[1] - ram_0607CF48.at[1];
+        m->at[2] = t->parent->at[2] - ram_0607CF48.at[2];
         t->left = 54;
         m->speed[0] = 0;
         m->pull[0] = 0;
@@ -765,9 +764,9 @@ void step_060944AA(Boss *t)
         MOVE(m)
         break;
     }
-    t->parent->at[0] = m->at[0] + w->at[0];
-    t->parent->at[1] = m->at[1] + w->at[1];
-    t->parent->at[2] = m->at[2] + w->at[2];
+    t->parent->at[0] = m->at[0] + ram_0607CF48.at[0];
+    t->parent->at[1] = m->at[1] + ram_0607CF48.at[1];
+    t->parent->at[2] = m->at[2] + ram_0607CF48.at[2];
 }
 
 /* its fourth gun turns towards the player; it and the fifth shoot */
@@ -1247,6 +1246,70 @@ void step_060961F4(Boss *t)
     if (!t->d.is_down && t->d.life[0] <= 0) BURN(t, t->d)
     if (t->e.is_struck == 1) HURT_TAIL(t, t->e, turrets)
     if (!t->e.is_down && t->e.life[0] <= 0) BURN(t, t->e)
+}
+
+/* away from the way and ahead of it in four curves */
+void step_06096902(Boss *t)
+{
+    Motion *m = &t->motion;
+
+    switch (t->state) {
+    case 0:
+        t->parent->at[2] += ram_0607CF48.speed;
+        t->left = 50;
+        m->speed[0] = 5242;
+        m->speed[1] = 17563;
+        m->speed[2] = -70778;
+        t->state++;
+    case 1:
+        if (--t->left <= 0) t->state++;
+        t->parent->at[0] += m->speed[0] >> 8;
+        t->parent->at[1] += m->speed[1] >> 8;
+        t->parent->at[2] += m->speed[2] >> 8;
+        t->parent->at[2] += ram_0607CF48.speed;
+        break;
+    case 2:
+        t->left = 28;
+        m->speed[0] = 6826;
+        m->pull[0] = 1738;
+        m->speed[1] = 0;
+        m->pull[1] = 0;
+        m->speed[2] = -34133;
+        m->pull[2] = 497;
+        t->state++;
+    case 3:
+        if (--t->left <= 0) t->state++;
+        CARRY(t->parent, m)
+        t->parent->at[2] += ram_0607CF48.speed;
+        break;
+    case 4:
+        t->left = 32;
+        m->speed[0] = 57943;
+        m->speed[1] = 0;
+        m->speed[2] = -21279;
+        t->state++;
+    case 5:
+        if (--t->left <= 0) t->state++;
+        t->parent->at[0] += m->speed[0] >> 8;
+        t->parent->at[1] += m->speed[1] >> 8;
+        t->parent->at[2] += m->speed[2] >> 8;
+        t->parent->at[2] += ram_0607CF48.speed;
+        break;
+    case 6:
+        t->left = 35;
+        m->speed[0] = 63301;
+        m->pull[0] = -782;
+        m->speed[1] = 0;
+        m->pull[1] = 0;
+        m->speed[2] = -18618;
+        m->pull[2] = -10;
+        t->state++;
+    case 7:
+        if (--t->left <= 0) t->now.is_there = 1;
+        CARRY(t->parent, m)
+        t->parent->at[2] += ram_0607CF48.speed;
+        break;
+    }
 }
 
 void step_06096C10(Boss *t)

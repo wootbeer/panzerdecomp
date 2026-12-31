@@ -1,3 +1,6 @@
 # Code that tools/codemap.py cannot find by following the program, by module. An address each.
 [main]
 06004000        # the disc's first file is loaded here and started
+
+[round1]
+06096902        # follows another routine's constants; called from step_06096040

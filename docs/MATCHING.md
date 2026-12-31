@@ -129,7 +129,7 @@ What it showed:
 
 ## The first episode
 
-`ROUND1.PRG` has 242 routines besides the weapons. 231 are in C, 169 of them with the game's code and 102 also with the constants in the same places:
+`ROUND1.PRG` has 243 routines besides the weapons. 241 are in C, 174 of them with the game's code and 109 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
@@ -137,16 +137,16 @@ What it showed:
 | `burst.c` | what bursts | 10 of 11 |
 | `pieces.c` | what goes off and what flies apart: pictures, parts that fall | 8 of 9 |
 | `enemy.c` | the small enemies, one kind after the other | 39 of 41 |
-| `enemy2.c` | more of them: a boat that sinks, a gate, what is only a picture | 33 of 36 |
+| `enemy2.c` | more of them: a boat that sinks, a gate, what is only a picture | 34 of 37 |
 | `shots.c` | what the small enemies shoot | 3 of 3 |
 | `events.c`, `skip.c` | fades, files, colours and music along the way, started by lists | 17 of 18 |
 | `hits.c` | which part of the boss was hit | 7 of 8 |
 | `pair.c` | two that come together, and models that move by tables | 7 of 9 |
 | `props.c` | what stands along the way, and what falls to pieces there | 3 of 7 |
-| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 7 of 30 |
+| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 9 of 39 |
 | `parts.c` | the boss drawn part by part, what can be hit of it, what it drops or sends out | 2 of 13 |
 | `fires.c` | what shoots back, and what is left where it was | 18 of 24 |
-| `flock.c` | a group of six that comes from behind and swings beside the dragon | 13 of 16 |
+| `flock.c` | a group of six that comes from behind and swings beside the dragon | 15 of 16 |
 
 Every kind of enemy has the same set of routines (beginning, look, move, hit, step, end, what is left of it), written once and copied with small changes.
 So once one kind is right the next ones mostly are at the first try. What it took to get the first one right:
@@ -186,14 +186,24 @@ More stages came later (`060915BC` is the first, `06097894`, `06098368` and `060
 - its spheres: `for (i = 1; i < 13; i++) { ...; if (1) set_sphere(...); }`. The last call was in a block of its own, probably from a macro: only then
   its `i * 4` is a value for itself. `draw_0609A838` is at 0.99 with it;
 - what happens when a part is hit is the same text each time, a macro: a sound, a flash, 6 or 12 points of harm, and the sum for the gauge.
-  `step_06091884` and `step_06091EF8` are the same instruction for instruction, for the first stage and the second.
+  `step_06091884` and `step_06091EF8` are the same instruction for instruction, for the first stage and the second, and so are `step_060961F4`
+  and `step_06096DD4`. The stages differ in what a hit on the body counts against (`HURT_KIND`) and in which pieces still count for the gauge:
+  all four, three when the claws are gone, and in the end the body alone (`COUNT`);
+- how much a piece can still take is an array of one too: `t->life[0] -= 6;`. Where two `case`s end alike and the compiler joins them, only then the
+  second one still loads the offset twice. `flock.c` has more of them (`long flies[1], left[1]`);
+- where a body was hit is a member of its own, `long touched[3]` after the sizes, and `long *hit = body->touched;` is made before the flash is;
+- `step_060910E8` is what the boss is carried by: it makes the 42 bodies, and hands the boss from one stage to the next when `now.is_there` says so;
+- how it flies is mostly right with the way itself, `ram_0607CF48.speed`, and not with a pointer to it (`06096902` whole, `060944AA` nearly), though
+  other routines of the same file want the pointer;
+- `long *player = ram_0607FB70;` at the top of `step_06093452` gives every register right; with the global itself two are exchanged.
 
 The routine that says how a body can be hit takes a number for the kind and not the bits, and has a `switch` in it: `case 0: how = 4; case 1: how = 6;
 case 2: how = 8;`. It is always called with a constant, so nothing is left of the comparisons, but the numbers of the other cases still lie in
 registers that nobody reads. In some routines the code fits `how`, in the others the case itself stores the bits (`can_hit` and `part_can_hit` in `parts.c`).
 
 Not solved: which of several constants get a register (`0609A594`, `0609AA2C`, `0609B4D4`), whether the fifth argument of `add_target` is pushed before or
-after the fourth is loaded, and the registers in `switch (t->parent->bodies[t->b.which]->hit.c)`.
+after the fourth is loaded, and the two loops of `step_060910E8`, where the game counts `i` and `i * 4` side by side. The registers in
+`switch (t->parent->bodies[t->b.which]->hit.c)` were a rule of the compiler (`GEN_OLD_RANK` 2048 in saturn-shc).
 
 A file starts at an address that is a multiple of 4. So a routine at any other address isn't the first of its file: `060A0480` to `060A1914` are one file,
 though they are in `props.c` and `fires.c` here.
