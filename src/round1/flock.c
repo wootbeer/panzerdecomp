@@ -370,6 +370,22 @@ void move_060A2A46(One *t)
     }
 }
 
+#pragma inline(can_hit)
+static void can_hit(Body *b, int how, int power, long *from)
+{
+    b->place.c = how;
+    b->place.d = power;
+    if (from) {
+        b->place.at[0] = from[0];
+        b->place.at[1] = from[1];
+        b->place.at[2] = from[2];
+    } else {
+        b->place.at[0] = 0;
+        b->place.at[1] = 0;
+        b->place.at[2] = 0;
+    }
+}
+
 void draw_060A2B44(One *t)
 {
     long seen[3];
@@ -381,15 +397,7 @@ void draw_060A2B44(One *t)
     seen[1] = (*m)[10];
     seen[2] = (*m)[11];
     add_to_layer(&t->body, seen);
-    {
-        Body *b = &t->body;
-
-        b->place.c = 4;
-        b->place.d = 30;
-        b->place.at[0] = 0;
-        b->place.at[1] = 0;
-        b->place.at[2] = 0;
-    }
+    can_hit(&t->body, 4, 30, 0);
     t->body.is_hit = 0;
     t->body.tests = 1;
     set_sphere(&t->body, seen, 1280);

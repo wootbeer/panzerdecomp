@@ -156,13 +156,30 @@ int add_target(void *a, void *b, short *flags, void *d, long *at);
 void show_on_radar(long *at, int picture);
 char aim_0601BF1C(long *from, long speed, long *to);
 void step_0609CE30(Shot *t);
+typedef struct {                        /* shots.c */
+    TASK
+    Task *parent;
+    long at[3], speed[3];               /* 14, 20 */
+    char unknown_2c[196];
+    char was_hit;                       /* F0 */
+} Shell;
+typedef struct {
+    TASK
+    Task *parent;
+    long at[3], speed[3];               /* 14, 20 */
+    Shell *shell, *part[4];             /* 2C */
+    long wait;                          /* 40 */
+} Bursting;
+char aim_0601BF1C(long *from, long speed, long *to);
+void step_0609D04C(Shell *t);
+void step_0609D1AE(Shell *t);
 void step_0609D346(Task *t);
 void step_0609D434(Task *t);
 void add_part_0609D8E4(Breaking *t, Part *from);
 void step_0609D728(Puff *t);
 void step_0609D7F2(Puff *t);
-void step_0609E134(Task *t);
-void step_0609E376(Task *t);
+void step_0609E134(Bursting *t);
+void step_0609E376(Bursting *t);
 void step_0609F118(Task *t);
 void step_0609D6A4(Puff *t);
 void step_0609DA20(Falling *t);
@@ -357,6 +374,193 @@ void place_ball(Ball *t)
     t->place[0] = t->old_at[0];
     t->place[1] = t->old_at[1];
     t->place[2] = t->old_at[2];
+}
+
+/* a shell that bursts into four: two of its kind */
+void step_0609E134(Bursting *t)
+{
+    long none[3];
+
+    switch (t->step) {
+    case 0:
+        t->shell = (Shell *)add_task(t, step_0609D04C);
+        t->shell->at[0] = t->at[0];
+        t->shell->at[1] = t->at[1];
+        t->shell->at[2] = t->at[2];
+        t->shell->speed[0] = 0;
+        t->shell->speed[1] = 0;
+        t->shell->speed[2] = 0;
+        t->step++;
+    case 1:
+        if (t->shell->routine == 0) {
+            t->routine = 0;
+            return;
+        }
+        if (t->shell->was_hit) {
+            t->at[0] = t->shell->at[0];
+            t->at[1] = t->shell->at[1];
+            t->at[2] = t->shell->at[2];
+            t->step++;
+        }
+        break;
+    case 2:
+        t->part[0] = (Shell *)add_task(t, step_0609D1AE);
+        t->part[0]->at[0] = t->at[0];
+        t->part[0]->at[1] = t->at[1];
+        t->part[0]->at[2] = t->at[2];
+        t->part[0]->speed[0] = -102;
+        t->part[0]->speed[1] = -102;
+        t->part[0]->speed[2] = 0;
+        t->part[1] = (Shell *)add_task(t, step_0609D1AE);
+        t->part[1]->at[0] = t->at[0];
+        t->part[1]->at[1] = t->at[1];
+        t->part[1]->at[2] = t->at[2];
+        t->part[1]->speed[0] = -102;
+        t->part[1]->speed[1] = 102;
+        t->part[1]->speed[2] = 0;
+        t->part[2] = (Shell *)add_task(t, step_0609D1AE);
+        t->part[2]->at[0] = t->at[0];
+        t->part[2]->at[1] = t->at[1];
+        t->part[2]->at[2] = t->at[2];
+        t->part[2]->speed[0] = 102;
+        t->part[2]->speed[1] = -102;
+        t->part[2]->speed[2] = 0;
+        t->part[3] = (Shell *)add_task(t, step_0609D1AE);
+        t->part[3]->at[0] = t->at[0];
+        t->part[3]->at[1] = t->at[1];
+        t->part[3]->at[2] = t->at[2];
+        t->part[3]->speed[0] = 102;
+        t->part[3]->speed[1] = 102;
+        t->part[3]->speed[2] = 0;
+        t->wait = 10;
+        t->step++;
+        break;
+    case 3:
+        if (--t->wait <= 0) t->step++;
+        if (t->part[0] && t->part[0]->routine == 0) t->part[0] = 0;
+        if (t->part[1] && t->part[1]->routine == 0) t->part[1] = 0;
+        if (t->part[2] && t->part[2]->routine == 0) t->part[2] = 0;
+        if (t->part[3] && t->part[3]->routine == 0) t->part[3] = 0;
+        break;
+    case 4:
+        none[0] = none[1] = none[2] = 0;
+        if (t->part[0]) {
+            t->part[0]->speed[0] = none[0];
+            t->part[0]->speed[1] = none[1];
+            t->part[0]->speed[2] = none[2];
+        }
+        if (t->part[1]) {
+            t->part[1]->speed[0] = none[0];
+            t->part[1]->speed[1] = none[1];
+            t->part[1]->speed[2] = none[2];
+        }
+        if (t->part[2]) {
+            t->part[2]->speed[0] = none[0];
+            t->part[2]->speed[1] = none[1];
+            t->part[2]->speed[2] = none[2];
+        }
+        if (t->part[3]) {
+            t->part[3]->speed[0] = none[0];
+            t->part[3]->speed[1] = none[1];
+            t->part[3]->speed[2] = none[2];
+        }
+        t->routine = 0;
+        break;
+    }
+}
+
+/* this one goes for the dragon at first, and its parts go on that way */
+void step_0609E376(Bursting *t)
+{
+    long none[3];
+
+    switch (t->step) {
+    case 0:
+        t->shell = (Shell *)add_task(t, step_0609D04C);
+        t->shell->at[0] = t->at[0];
+        t->shell->at[1] = t->at[1];
+        t->shell->at[2] = t->at[2];
+        t->wait = 0;
+        t->step++;
+    case 1:
+        if (t->shell->routine == 0) {
+            t->routine = 0;
+            return;
+        }
+        if (++t->wait <= 60) aim_0601BF1C(t->shell->at, 256, t->shell->speed);
+        if (t->shell->was_hit) {
+            t->at[0] = t->shell->at[0];
+            t->at[1] = t->shell->at[1];
+            t->at[2] = t->shell->at[2];
+            t->speed[0] = t->shell->speed[0];
+            t->speed[1] = t->shell->speed[1];
+            t->speed[2] = t->shell->speed[2];
+            t->step++;
+        }
+        break;
+    case 2:
+        t->part[0] = (Shell *)add_task(t, step_0609D1AE);
+        t->part[0]->at[0] = t->at[0];
+        t->part[0]->at[1] = t->at[1];
+        t->part[0]->at[2] = t->at[2];
+        t->part[0]->speed[0] = -102;
+        t->part[0]->speed[1] = -102;
+        t->part[0]->speed[2] = 0;
+        t->part[1] = (Shell *)add_task(t, step_0609D1AE);
+        t->part[1]->at[0] = t->at[0];
+        t->part[1]->at[1] = t->at[1];
+        t->part[1]->at[2] = t->at[2];
+        t->part[1]->speed[0] = -102;
+        t->part[1]->speed[1] = 102;
+        t->part[1]->speed[2] = 0;
+        t->part[2] = (Shell *)add_task(t, step_0609D1AE);
+        t->part[2]->at[0] = t->at[0];
+        t->part[2]->at[1] = t->at[1];
+        t->part[2]->at[2] = t->at[2];
+        t->part[2]->speed[0] = 102;
+        t->part[2]->speed[1] = -102;
+        t->part[2]->speed[2] = 0;
+        t->part[3] = (Shell *)add_task(t, step_0609D1AE);
+        t->part[3]->at[0] = t->at[0];
+        t->part[3]->at[1] = t->at[1];
+        t->part[3]->at[2] = t->at[2];
+        t->part[3]->speed[0] = 102;
+        t->part[3]->speed[1] = 102;
+        t->part[3]->speed[2] = 0;
+        t->wait = 10;
+        t->step++;
+        break;
+    case 3:
+        if (--t->wait <= 0) t->step++;
+        if (t->part[0] && t->part[0]->routine == 0) t->part[0] = 0;
+        if (t->part[1] && t->part[1]->routine == 0) t->part[1] = 0;
+        if (t->part[2] && t->part[2]->routine == 0) t->part[2] = 0;
+        if (t->part[3] && t->part[3]->routine == 0) t->part[3] = 0;
+        break;
+    case 4:
+        if (t->part[0]) {
+            t->part[0]->speed[0] = t->speed[0];
+            t->part[0]->speed[1] = t->speed[1];
+            t->part[0]->speed[2] = t->speed[2];
+        }
+        if (t->part[1]) {
+            t->part[1]->speed[0] = t->speed[0];
+            t->part[1]->speed[1] = t->speed[1];
+            t->part[1]->speed[2] = t->speed[2];
+        }
+        if (t->part[2]) {
+            t->part[2]->speed[0] = t->speed[0];
+            t->part[2]->speed[1] = t->speed[1];
+            t->part[2]->speed[2] = t->speed[2];
+        }
+        if (t->part[3]) {
+            t->part[3]->speed[0] = t->speed[0];
+            t->part[3]->speed[1] = t->speed[1];
+            t->part[3]->speed[2] = t->speed[2];
+        }
+        t->routine = 0;
+        break;
+    }
 }
 
 void add_0609E0E8(Ball *t)

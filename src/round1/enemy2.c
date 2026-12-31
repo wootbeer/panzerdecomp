@@ -30,6 +30,19 @@ typedef struct {                        /* what goes off, or falls */
     char unknown_58[12];
     void *shape;                        /* 64 */
 } Falling;
+typedef struct {                        /* the boat, on its way down */
+    TASK
+    Task *parent;
+    long at[3];                         /* 14 */
+    long speed[3];                      /* 20 */
+    long unknown_2c[4];
+    long pull[3];                       /* 3C */
+    long unknown_48;
+    short angle[3];                     /* 4C */
+    short spin[3];                      /* 52 */
+    char unknown_58[16];
+    long now;                           /* 68 */
+} Sinking;
 typedef struct {
     TASK
     Task *parent;
@@ -122,12 +135,15 @@ typedef struct Group {                  /* the first is the one that counts */
     struct Group *first;                /* 18 */
 } Group;
 typedef struct { long unknown_00, speed, from[3]; } Aim;
+typedef struct { long wait; TaskRoutine routine; long by[3]; } Going_off;
 typedef struct {
     TASK
     Task *parent;
-    char unknown_14[8];
+    long unknown_14;
+    Going_off *list;                    /* 18 */
     long at[3];                         /* 1C */
     short angle[3];                     /* 28 */
+    short wait, left;                /* 2E */
 } Rocket;
 typedef struct { short what; char side, volume; } Sound;
 extern Sound sounds[32];        /* waiting to be played; what -1: no more */
@@ -149,7 +165,9 @@ typedef struct { long a, b, c, unknown_0c, d, e; } Going;
 extern Going ram_06049F20;
 extern Moment ram_060C2D3C[], ram_060C2E14[], ram_060C2BE8[], ram_060C2C90[];
 extern Moment ram_060C893C[];
-extern Part ram_060C8054;
+extern Part ram_060C8054, ram_060C950C;
+extern Going_off ram_060C95E4[];
+extern void *ram_060C9544[], *ram_060C9A4C[], *ram_060C9A9C[];
 extern void *ram_060C8044[2], *ram_060C9414[];
 extern long ram_060C804C[2], ram_060C94BC[];
 Task *add_task(void *parent, void *routine);
@@ -189,10 +207,14 @@ void step_0609DB28(Falling *t);
         m->unknown_01 = 0;
 #define COPY(to, v) { (to)[0] = (v)[0]; (to)[1] = (v)[1]; (to)[2] = (v)[2]; }
 #define ADD(to, v) { (to)[0] += (v)[0]; (to)[1] += (v)[1]; (to)[2] += (v)[2]; }
+#define DRAW(shape, t) { \
+    long *move = 0; \
+    long parts = 0, places = 0, depths = (t)->depths; \
+    draw_0602374C(shape, &move, 0, &parts, &places, &depths); }
 void step_0609CE30(Shot *t);
 void step_0609D602(Puff *t);
 void step_0609F576(Falling *t);
-void step_0609FE6A(Breaking *t);
+void step_0609FE6A(Sinking *t);
 void step_060A008E(Rocket *t);
 void step_0609D6A4(Puff *t);
 void break_0609F46C(Flyer *t);
@@ -654,6 +676,100 @@ void shoot_0609FDF8(Boat *t)
     r->angle[2] = t->angle[2];
 }
 
+void step_0609FE6A(Sinking *t)
+{
+    Part *from = &ram_060C950C;
+    Motion *m = (Motion *)t->at;
+    long *move;
+    long parts, places, depths;
+
+    switch (t->step) {
+    case 0:
+        t->at[0] = ((Breaking *)t)->at[0];
+        t->at[1] = ((Breaking *)t)->at[1];
+        t->at[2] = ((Breaking *)t)->at[2];
+        t->speed[0] += from->speed[0] + ram_0607CF48.speed[0];
+        t->speed[1] += from->speed[1];
+        t->speed[2] += from->speed[2] + ram_0607CF48.speed[2];
+        t->pull[0] = from->pull[0];
+        t->pull[1] = from->pull[1];
+        t->pull[2] = from->pull[2];
+        t->spin[0] = from->spin[0];
+        t->spin[1] = from->spin[1];
+        t->spin[2] = from->spin[2];
+        t->step++;
+    case 1:
+        m->speed[0] += m->pull[0];
+        m->speed[1] += m->pull[1];
+        m->speed[2] += m->pull[2];
+        m->at[0] += m->speed[0];
+        m->at[1] += m->speed[1];
+        m->at[2] += m->speed[2];
+        t->angle[0] += t->spin[0];
+        t->angle[1] += t->spin[1];
+        t->angle[2] += t->spin[2];
+        break;
+    }
+    if (m->at[1] > 0) {
+        push_matrix();
+        translate_top(m->at);
+        rotate_top_y(t->angle[1]);
+        rotate_top_x(t->angle[0]);
+        rotate_top_z(t->angle[2]);
+        move = 0;
+        parts = 0;
+        places = 0;
+        depths = 0;
+        draw_0602374C(ram_060C9544[t->now], &move, 0, &parts, &places, &depths);
+        pop_matrix();
+    } else {
+        Rocket *r = (Rocket *)add_task(t, step_060A008E);
+
+        r->at[0] = m->at[0];
+        r->at[1] = m->at[1];
+        r->at[2] = m->at[2];
+        r->angle[0] = t->angle[0];
+        r->angle[1] = t->angle[1];
+        r->angle[2] = t->angle[2];
+        t->routine = 0;
+        PLAY(24, 90)
+    }
+    if (++t->now >= 20) t->now = 0;
+}
+
+/* one thing after the other, as its list has it */
+void step_060A008E(Rocket *t)
+{
+    Going_off *g;
+    Puff *p;
+
+    switch (t->step) {
+    case 0:
+        t->left = 20;
+        t->list = ram_060C95E4;
+        t->step++;
+    case 1:
+        while (t->wait <= 0) {
+            g = t->list;
+            p = (Puff *)add_task(t, g->routine);
+            p->at[0] = t->at[0] + g->by[0];
+            p->at[1] = t->at[1];
+            p->at[2] = t->at[2] + g->by[2];
+            if (--t->left <= 0) {
+                t->step++;
+                break;
+            }
+            t->list++;
+            t->wait = t->list->wait;
+        }
+        t->wait--;
+        break;
+    case 2:
+        t->routine = 0;
+        break;
+    }
+}
+
 void one_more_060A013E(void)
 {
     ram_06049F20.a++;
@@ -686,6 +802,28 @@ void init_060A0190(Gate *t)
     add_child(0, t->body);
     t->out = 0;
     t->up = 0;
+}
+
+void draw_060A01E8(Gate *t)
+{
+    short a[3];
+    Matrix *m;
+
+    a[0] = t->angle[0] + t->swing[0];
+    a[1] = t->angle[1] + t->swing[1];
+    a[2] = t->angle[2] + t->swing[2];
+    push_matrix();
+    translate_top(t->at);
+    rotate_top_y(a[1]);
+    rotate_top_x(a[0]);
+    rotate_top_z(a[2]);
+    m = top_matrix;
+    t->drawn_at[0] = (*m)[9];
+    t->drawn_at[1] = (*m)[10];
+    t->drawn_at[2] = (*m)[11];
+    DRAW(ram_060C9A4C[t->out], t)
+    DRAW(ram_060C9A9C[t->up], t)
+    pop_matrix();
 }
 
 void move_060A0316(Gate *t)

@@ -129,15 +129,19 @@ What it showed:
 
 ## The first episode
 
-`ROUND1.PRG` has 242 routines besides the weapons. 134 are in C, 117 of them with the game's code and 77 also with the constants in the same places:
+`ROUND1.PRG` has 242 routines besides the weapons. 177 are in C, 151 of them with the game's code and 96 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, its water and sky | 2 of 6 |
 | `burst.c` | what bursts | 9 of 11 |
 | `pieces.c` | what goes off and what flies apart: pictures, parts that fall | 8 of 9 |
-| `enemy.c` | the small enemies, one kind after the other | 38 of 39 |
-| `enemy2.c` | more of them: a boat that sinks, a gate, what is only a picture | 29 of 33 |
+| `enemy.c` | the small enemies, one kind after the other | 38 of 41 |
+| `enemy2.c` | more of them: a boat that sinks, a gate, what is only a picture | 32 of 36 |
+| `shots.c` | what the small enemies shoot | 3 of 3 |
+| `events.c`, `skip.c` | fades, files, colours and music along the way, started by lists | 16 of 18 |
+| `hits.c` | which part of the boss was hit | 6 of 8 |
+| `pair.c` | two that come together, and models that move by tables | 6 of 9 |
 | `props.c` | two that stand along the way | 2 of 2 |
 | `fires.c` | what shoots back, and what is left where it was | 16 of 18 |
 | `flock.c` | a group of six that comes from behind and swings beside the dragon | 13 of 16 |
@@ -153,6 +157,13 @@ So once one kind is right the next ones mostly are at the first try. What it too
 - the last `case` often ends without a `break`: `if (...) { ...; break; }` and then `}`. With another `break` behind it there is one jump too many
   (the six movers in `flock.c`);
 - `if (p->last) t->last = p->last; else t->last = ...;` instead of `?:`, and three ways to go in one structure, `typedef struct { Path a, b, c; } Paths;`.
+
+- what a body does to whoever it hits is set by an inlined routine, `harms(Body *b, int how, int power, long *from)`, with a test of `from` in it:
+  where 0 is handed over the compiler drops the test, but not without a trace;
+- the bits of a group (`is_there : 1, is_hit : 1`) are real bit fields in 32 bits, stored by Hitachi's `_bfslu` at `060A7F50`;
+- a store and the next one may be one statement, joined by a comma: `*(short *)0x25e25002 = c, registers->table = ...;`.
+
+In `pair.c` two are only wrong because `0609BE68` (1,106 instructions) is still missing in the middle: they call past it with `jsr`, too far for a `bsr`.
 
 A `case` that only jumps (`case 1: while (...)` or `case 1: break;`), with the one before running into it, showed a rule of the compiler: the
 comparison goes straight to where that jump leads (`PEP_OLD_JUMP` 512 in saturn-shc). Three routines in `fires.c` came right with it and two

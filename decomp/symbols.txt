@@ -1069,6 +1069,24 @@
 0609ECFC break_0609ECFC
 0609EFB0 shoot_0609EFB0
 0609F46C break_0609F46C
+# which part of the boss was hit (src/round1/hits.c): ours
+060993E8 find_hits
+060994CA find_hit_a
+06099504 find_hit_b
+0609954C kind_of_part
+060995A2 find_hit_c
+060995EC find_hit_d
+06099624 find_hit_e
+# what happens along the way (src/round1/events.c): ours
+060A7B30 set_two
+060A7B3C set_one
+060A7B48 copy_colours
+060A7B84 unpack_one
+060A7BA6 copy_one
+060A7BCA change_scene
+060A7EA4 start_listed
+# Hitachi's: stores a bit field
+060A7F50 _bfslu
 # the dragon's shots
 060A3444 DragonShot
 060A3734 DragonShot2            ; starts a dragonShot2 each turn, 9 times
