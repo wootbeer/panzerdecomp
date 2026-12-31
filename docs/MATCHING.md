@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-589 routines of `main` so far: **418 have the game's code**, 305 of them also the constants in the same places. The other places depend on the
+589 routines of `main` so far: **419 have the game's code**, 306 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -50,7 +50,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `shape.c` | pictures that stand upright, as big as they are far, and lines of light | 4 of 11 |
 | `fade.c` | windows for the sprites, the shifts of the colours | 1 of 4 |
 | `script.c` | lists of orders that tasks follow | 0 of 2 |
-| `flight.c` | the dragon's matrix, the eye and its ways | 4 of 14 |
+| `flight.c` | the dragon's matrix, the eye and its ways | 5 of 14 |
 | `settings.c` | the settings at the start, and the files that stay loaded | 1 of 1 |
 | `title.c` | the movies before the title | 2 of 2 |
 | `programs.c` | the files that a program needs | 1 of 1 |
@@ -233,17 +233,22 @@ Forms of C found with these files:
 - `i = 7; do { ... } while (--i >= 0);` is a loop without the jump to its test. A `for` has the jump.
 - The larger of two things is a macro that writes its expression twice: `(x) < (n) ? (n) : (x)`.
 - A byte that is an array of one, `t->life[0] -= damage(b)`, is read after the call. A plain member is read before it.
+- The place in a matrix `long m[12]` is read as `(*(Matrix *)m)[9]`. `m[9]` alone keeps an address for each of the three (`place_eye_0600FE3C` got its bytes
+  this way, the worms' drawing went from 0.82 to 0.86 and from 0.88 to 0.91).
+- `for (c = colour; c < colour + 7 && 1; c++)` starts with the jump to its test. Without the `&& 1` the test is made once more in front.
+- A long routine may have no more than 251 uses of common expressions, or it isn't optimised at all. So a long one that is optimised in the game says
+  something about its C: `draw_06094504` had 253 with a variable for the last part's number, and has 238 with the number itself.
 - `p->at[i][3] - p->at[i][0]` is the way from one point of a line to the next; with `p->at[i + 1][0]` the address goes to the stack as well.
 
-`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 183 routines, 113 with the game's code and 77 with the same bytes:
+`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 114 with the game's code and 78 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, its water and sky | 2 of 4 |
 | `hummer.c` | a haze over the sea; the last small enemy, which can be heard while it is there | 10 of 14 |
-| `worm.c` | two worms, one of ten parts and one of five: what they throw, and how they break | 16 of 34 |
+| `worm.c` | two worms, one of ten parts and one of five: what they throw, and how they break | 17 of 35 |
 | `path.c` | lines of points, such as a worm: each point follows the one before it, and waves run along | 2 of 7 |
-| `snake.c` | a long worm whose two ends open (begun) | 0 of 3 |
+| `snake.c` | a long worm whose two ends open | 0 of 4 |
 | `bee.c` | the first small enemy; a place on a curve, and which way the curve goes there | 7 of 11 |
 | `puffs.c` | smoke, splashes, falling pieces, colours | 7 of 11 |
 | `large.c` | a large one with a gauge of its own | 11 of 17 |
