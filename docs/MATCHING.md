@@ -129,7 +129,7 @@ What it showed:
 
 ## The first episode
 
-`ROUND1.PRG` has 242 routines besides the weapons. 202 are in C, 159 of them with the game's code and 101 also with the constants in the same places:
+`ROUND1.PRG` has 242 routines besides the weapons. 223 are in C, 164 of them with the game's code and 101 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
@@ -143,7 +143,8 @@ What it showed:
 | `hits.c` | which part of the boss was hit | 7 of 8 |
 | `pair.c` | two that come together, and models that move by tables | 6 of 9 |
 | `props.c` | what stands along the way, and what falls to pieces there | 3 of 7 |
-| `bosses.c` | the seven stages of the fight with the boss, and small routines of theirs | 1 of 14 |
+| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 5 of 24 |
+| `parts.c` | the boss drawn part by part, what can be hit of it, what it drops or sends out | 1 of 11 |
 | `fires.c` | what shoots back, and what is left where it was | 18 of 24 |
 | `flock.c` | a group of six that comes from behind and swings beside the dragon | 13 of 16 |
 
@@ -171,7 +172,18 @@ The boss has seven stages, `step_06091D48` to `step_06096C10`, one text with oth
 points for the time left, three for each frame and a sum of its own: one statement, `ram_06082938 = t->total = t->score + t->parent->time * 3 + n;`. What is
 left are calls to routines of the same file that aren't written yet (`jsr` for `bsr`), and constants that lie elsewhere because of it. With stand-ins
 in their place every instruction is the game's. The five pieces are members with names of their own: as an array, `pieces[5]`, a 0 isn't taken from
-the register that holds one.
+the register the register that holds one.
+
+More stages came later (`060915BC` is the first, `06097894`, `06098368` and `06098F20` the last ones), and how the boss moves in each. What they showed:
+
+- turning towards a direction is the macro of `steer.c`, with `if...else` inside. As an expression with `?:` it is far off;
+- moving a number towards another by a step is a macro as well, written so that the step stays in the instruction: `a += -(by)` and `a -= -(by)`;
+- a value kept on the stack and read again, though registers are free: `long x; *&x = m->at[0]; if (*&x < from || *&x > to)`. For the matrix
+  of a part it is `Matrix *volatile top`. Whether the original said it like that isn't known; it gives the same code;
+- `t->total > 1 ? (ram_06082938 = t->total) : (ram_06082938 = 1);` loads the address in both branches;
+- the structures are in `src/boss.h`, as `bosses.c` and `parts.c` share them. Where the original parted its files here isn't known.
+
+Not solved: loops over the spheres that can be hit (`0609A838`, `0609AA2C`), and which of several constants get a register (`0609A594`).
 
 The routine that says how a body can be hit takes a number for the kind and not the bits: `if (kind == 0) how = 4; if (kind == 1) how = 6; if (kind == 2) how = 8;`
 with `int how`. The routines that didn't match show the constants that are left over from it.

@@ -1,166 +1,58 @@
-/* Routines of the first episode's boss: the seven stages of the fight, and small ones that belong to them. */
-#include "collide.h"
-#include "task.h"
-#include "drawing.h"
-#define TASK \
-    TaskRoutine routine; \
-    Task *next; \
-    void *memory; \
-    char is_over, step, unknown_0e[2];
-typedef struct { short what; char side, volume; } Sound;
-extern Sound sounds[32];        /* waiting to be played; what -1: no more */
-extern short last_sound, first_sound;
-#define PLAY(n, loud) { \
-    Sound *s = &sounds[last_sound++]; \
-    s->what = n; \
-    s->side = 0; \
-    s->volume = loud; \
-    sounds[last_sound].what = -1; \
+/* The first episode's boss: the stages of the fight, how it moves in them, and what it shoots. */
+#include "boss.h"
+
+/* the first stage: what belongs to the boss is made, and four of its parts can be shot */
+void step_060915BC(Boss *t)
+{
+    Mark *k;
+    int i;
+
+    switch (t->step) {
+    case 0:
+        t->a.is_there = 1;
+        t->b.is_there = 1;
+        t->c.is_there = 0;
+        t->d.is_there = 0;
+        t->e.is_there = 1;
+        t->a.is_shown = 0;
+        t->b.is_shown = 1;
+        t->c.is_shown = 1;
+        t->d.is_shown = 0;
+        t->e.is_shown = 1;
+        t->now.is_smoking = 1;
+        t->other = (Other *)add_task(t, step_060A22EC);
+        for (i = 0; i < 8; i++) {
+            k = (Mark *)add_task(t, step_06099658);
+            k->which = i;
+        }
+        PLAY(15, 127)
+        t->parent->time = 73;
+        t->score = (t->b.life > 0 ? t->b.life * 20 : 0) + (t->c.life > 0 ? t->c.life * 20 : 0) + (t->d.life > 0 ? t->d.life * 20 : 0) + (t->e.life > 0 ? t->e.life * 20 : 0);
+        t->total = t->score + t->parent->time * 3 + 6978;
+        ram_06082930.most = ram_06082930.now = t->total;
+        t->step++;
+    case 1:
+        find_hits(t);
+        step_06091884(t);
+        step_06091CA8((Arriving *)t);
+        push_matrix();
+        translate_top(t->parent->at);
+        rotate_top_zyx(t->parent->angle);
+        draw_0609A594(t);
+        translate_top_y(-t->parent->at[1]);
+        draw_0609BB10();
+        translate_top_y(t->c.at[1] + 1024);
+        translate_top_z(t->c.at[2] - t->parent->at[2] - 512);
+        draw_0609BB40(0);
+        pop_matrix();
+        t->parent->time--;
+        if (t->now.is_down == 1) {
+            ram_06082930.now = t->total = t->score + t->parent->time * 3 + 6978;
+            t->now.is_down = 0;
+        }
+        break;
+    }
 }
-typedef long Matrix[12];
-extern Matrix *top_matrix;
-typedef struct { short xa, ya, width, height; unsigned short picture; } Shape;
-typedef struct { char unknown_00[20]; long at[3]; char unknown_20[24]; long speed; } Way;  /* 38 */
-extern Way ram_0607CF48;
-extern Shape ram_060B7EA0[];
-typedef struct { TASK Task *parent; long at[3]; } Puff;
-typedef struct { char unknown_00[28]; long at[3]; short unknown_28[3]; } Ridden;
-typedef struct {
-    TASK
-    Ridden *parent;
-    long unknown_14, at[3], by[3];      /* 18, 24 */
-    char unknown_30[44];
-    struct { unsigned long is_there : 1, unknown_01 : 31; } now;  /* 5C */
-    char unknown_60[12];
-    short state, wait;                  /* 6C */
-} Arriving;
-typedef struct { unsigned long is_there : 1, unknown_00 : 2, is_on : 1, is_down : 1, unknown_05 : 27; } Bits;
-typedef struct {
-    TASK
-    Task *parent;
-    char unknown_14[64];
-    long life;                          /* 54 */
-    char unknown_58[4];
-    Bits a;                             /* 5C */
-    char unknown_60[16];
-    short state, wait;                  /* 70 */
-    char unknown_74[52];
-    Bits b;                             /* A8 */
-    long unknown_ac, at[3];             /* B0 */
-    short harm;                         /* BC */
-} Falling;
-typedef struct { long at[3], speed[3], unknown_18[4], pull[3]; } Motion;     /* 28 */
-typedef struct {
-    TASK
-    Ridden *parent;
-    long unknown_14;
-    Motion motion;                      /* 18 */
-    char unknown_4c[32];
-    short state;                        /* 6C */
-} Swaying;
-typedef struct {                        /* a shot */
-    TASK
-    Task *parent;
-    void *kind;                         /* 14 */
-    char unknown_18[4];
-    long at[3], by[3];                  /* 1C, 28 */
-    char unknown_34[48];
-    long speed;                         /* 64 */
-} Shot;
-typedef struct {
-    TASK
-    Task *parent;
-    char unknown_14[92];
-    short state, wait;                  /* 70 */
-    char unknown_74[108];
-    long at[3];                         /* E0 */
-    short life;                         /* EC */
-} Shooting;
-typedef struct { long unknown_00, at[3]; short angle[3], unknown_16; long depth, width; void *shape; } Model;
-typedef struct { unsigned long unknown_00 : 2, is_hit : 1, is_shown : 1, unknown_04 : 28; } Seen;
-typedef struct { TASK Task *parent; char unknown_14[192]; Body *a, *b; } Parts;         /* D4, D8 */
-typedef struct {                        /* two parts of one boss */
-    TASK
-    Parts *parent;
-    char unknown_14[172];
-    Seen a;                             /* C0 */
-    long can_be_shot_a, place_a[3];     /* C4, C8 */
-    short life_a, unknown_d6;           /* D4 */
-    Seen b;                             /* D8 */
-    long can_be_shot_b, place_b[3];     /* DC, E0 */
-    short life_b, unknown_ee;           /* EC */
-    char unknown_f0[28];
-    short angle_a, angle_b;             /* 10C */
-} Turrets;
-typedef struct {
-    TASK
-    Task *parent;
-    char unknown_14[76];
-    Body body;                          /* 60 */
-    long now;                           /* E0 */
-} Mark;
-typedef struct { unsigned long is_there : 1, unknown_01 : 1, is_hit : 1, is_shown : 1, unknown_04 : 28; long can_be_shot, at[3]; short life, unknown_16; } Piece;
-typedef struct { char unknown_00[24]; long time; long at[3]; short angle[3]; } Carrier;
-typedef struct {
-    TASK
-    Carrier *parent;
-    char unknown_14[60];
-    long score, total;                  /* 50 */
-    long unknown_58;
-    struct { unsigned long unknown_00 : 1, is_first : 1, unknown_02 : 2, is_down : 1, unknown_05 : 27; } now;  /* 5C */
-    char unknown_60[12];
-    short state, unknown_6e, wait, unknown_72;  /* 6C */
-    long unknown_74;
-    Piece a, b, c, d, e;                  /* 78 */
-    char unknown_f0[36];
-    long is_bare;                       /* 114 */
-} Boss;
-Task *add_task(void *parent, void *routine);
-void push_matrix(void);
-void pop_matrix(void);
-void translate_top(long *at);
-void add_to_layer(Body *b, long *at);
-void draw_0601D4E8(Shape *s, unsigned short control, unsigned short mode, unsigned short colour, Shades *shades);
-void step_06090818(Task *t);
-void step_0601B890(Task *t);
-void translate_top_y(long y);
-void translate_top_z(long z);
-void rotate_top_y(int a);
-void transform_0601F224(long *v, long *to, long *m);
-void transform_0601F2BC(long *v, long *to, Matrix *m);
-int is_in_view(long width, long depth);
-int share_06023208(void *shape);
-int share_06023408(void *shape, unsigned short colour);
-void add_target(void *t, long *at, long *can_be_shot, void *unused, long *seen);
-extern long ram_0607FD10[12];
-extern char ram_060B3504[];
-void add_06090D54(void *parent, long *from);
-void step_06091EF8(Boss *t);
-void step_0609231C(Boss *t);
-void step_060928C0(Boss *t);
-void step_06093096(Boss *t);
-void step_06093452(Boss *t);
-void step_06093B90(Boss *t);
-void step_060944AA(Boss *t);
-void step_06094734(Boss *t);
-void step_06094BF0(Boss *t);
-void step_06095290(Boss *t);
-void step_06095480(Boss *t);
-void step_06095854(Boss *t);
-void step_06095C50(Boss *t);
-void step_060961F4(Boss *t);
-void step_06096902(Boss *t);
-void step_06096DD4(Boss *t);
-void step_06097500(Boss *t);
-void step_060976D4(Boss *t);
-void find_hits(Boss *t);
-void draw_0609A594(Boss *t);
-void draw_0609BB10(void);
-void draw_0609BB40(int is_hit);
-void rotate_top_zyx(short *angle);
-extern long ram_06082938;
-void step_060925BC(Shooting *t);
-void step_06095F4C(Falling *t);
 
 /* it comes in from above, and stops the one that carries it */
 void step_06091CA8(Arriving *t)
@@ -198,7 +90,7 @@ void step_06091D48(Boss *t)
     switch (t->step) {
     case 0:
         t->state = 0;
-        t->wait = 0;
+        t->firing = 0;
         t->parent->time = 400;
         t->a.is_there = 1;
         t->b.is_there = 1;
@@ -232,6 +124,69 @@ void step_06091D48(Boss *t)
         }
         break;
     }
+}
+
+/* from side to side, until the other is gone or the time is over; then to the middle */
+void step_0609231C(Boss *t)
+{
+    Way *w = &ram_0607CF48;
+    Motion *m = &t->motion;
+    int d;
+
+    switch (t->state) {
+    case 0:
+        t->parent->at[2] += w->speed;
+        m->at[0] = t->parent->at[0] - w->at[0];
+        m->at[1] = t->parent->at[1] - w->at[1];
+        m->at[2] = t->parent->at[2] - w->at[2];
+        m->speed[0] = -57;
+        m->speed[1] = 0;
+        m->speed[2] = 19;
+        t->state++;
+    case 1:
+        if (m->at[0] < 0) {
+            if (m->at[0] < -2560) t->parent->angle[1] += 2;
+            else if (m->at[0] >= -2559) t->parent->angle[1] -= 2;
+        } else if (m->at[0] > 0) {
+            if (m->at[0] < 2560) t->parent->angle[1] += 2;
+            else if (m->at[0] >= 2561) t->parent->angle[1] -= 2;
+        }
+        {
+            long x;
+
+            *&x = m->at[0];
+            if (*&x < -5120 || *&x > 5120) {
+                m->speed[0] *= -1;
+                m->speed[2] *= -1;
+            }
+        }
+        m->at[0] += m->speed[0];
+        m->at[1] += m->speed[1];
+        m->at[2] += m->speed[2];
+        if (t->other->life <= 0 || --t->parent->time <= 0) {
+            t->other->step++;
+            t->state++;
+        }
+        break;
+    case 2:
+        APPROACH(m->at[0], 0, 57)
+        APPROACH(m->at[2], 0x4600, 19)
+        TURN_TO(t->parent->angle[1], 0, 2)
+        {
+            long *p;
+
+            *&p = m->at;
+            if ((*&p)[0] == 0 && (*&p)[2] == 0x4600) {
+                t->now.is_there = 1;
+                w->flags |= 1;
+                w->next = 165;
+            }
+        }
+        break;
+    }
+    t->parent->at[0] = m->at[0] + w->at[0];
+    t->parent->at[1] = m->at[1] + w->at[1];
+    t->parent->at[2] = m->at[2] + w->at[2];
 }
 
 /* two shots, and then one after the other */
@@ -281,7 +236,7 @@ void step_06092704(Boss *t)
     switch (t->step) {
     case 0:
         t->state = 0;
-        t->wait = 0;
+        t->firing = 0;
         t->a.is_there = 1;
         t->b.is_there = 1;
         t->c.is_there = 1;
@@ -323,7 +278,7 @@ void step_060939C8(Boss *t)
     switch (t->step) {
     case 0:
         t->state = 0;
-        t->wait = 0;
+        t->firing = 0;
         t->a.is_there = 1;
         t->b.is_there = 1;
         t->c.is_there = 1;
@@ -361,12 +316,68 @@ void step_060939C8(Boss *t)
     }
 }
 
+/* three curves, one after the other */
+void step_060944AA(Boss *t)
+{
+    Way *w = &ram_0607CF48;
+    Motion *m = &t->motion;
+
+    switch (t->state) {
+    case 0:
+        t->parent->at[2] += w->speed;
+        m->at[0] = t->parent->at[0] - w->at[0];
+        m->at[1] = t->parent->at[1] - w->at[1];
+        m->at[2] = t->parent->at[2] - w->at[2];
+        t->left = 54;
+        m->speed[0] = 0;
+        m->pull[0] = 0;
+        m->speed[1] = -2390;
+        m->pull[1] = 0;
+        m->speed[2] = 0;
+        m->pull[2] = -1307;
+        t->state++;
+    case 1:
+        if (--t->left <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 2:
+        t->left = 91;
+        m->speed[0] = 0;
+        m->pull[0] = 517;
+        m->speed[1] = -2868;
+        m->pull[1] = 0;
+        m->speed[2] = -0xe011;
+        m->pull[2] = 627;
+        t->state++;
+    case 3:
+        if (--t->left <= 0) t->state++;
+        MOVE(m)
+        break;
+    case 4:
+        t->left = 91;
+        m->speed[0] = 0xd4dd;
+        m->pull[0] = -596;
+        m->speed[1] = 1434;
+        m->pull[1] = 0;
+        m->speed[2] = 0;
+        m->pull[2] = 517;
+        t->state++;
+    case 5:
+        if (--t->left <= 0) t->now.is_there = 1;
+        MOVE(m)
+        break;
+    }
+    t->parent->at[0] = m->at[0] + w->at[0];
+    t->parent->at[1] = m->at[1] + w->at[1];
+    t->parent->at[2] = m->at[2] + w->at[2];
+}
+
 void step_06094A40(Boss *t)
 {
     switch (t->step) {
     case 0:
         t->state = 0;
-        t->wait = 0;
+        t->firing = 0;
         t->parent->time = 360;
         t->a.is_there = 1;
         t->b.is_there = 1;
@@ -402,12 +413,105 @@ void step_06094A40(Boss *t)
     }
 }
 
+/* it comes from where it is and goes between two places until its time is over, and then to where the next part begins */
+void step_06095290(Boss *t)
+{
+    Way *w = &ram_0607CF48;
+    Motion *m = &t->motion;
+
+    switch (t->state) {
+    case 0:
+        t->parent->at[2] += w->speed;
+        m->at[0] = t->parent->at[0] - w->at[0];
+        m->at[1] = t->parent->at[1] - w->at[1];
+        m->at[2] = t->parent->at[2] - w->at[2];
+        m->speed[0] = -57;
+        m->speed[1] = 19;
+        m->speed[2] = -44;
+        t->state++;
+    case 1:
+        TURN_BACK(m, 0xc00, 0x2100)
+        m->at[0] += m->speed[0];
+        m->at[1] += m->speed[1];
+        m->at[2] += m->speed[2];
+        if (--t->parent->time <= 0 || t->other->life <= 0) {
+            t->other->step++;
+            t->state++;
+        }
+        break;
+    case 2:
+        APPROACH(m->at[0], 0x2100, 57)
+        APPROACH(m->at[1], 0xc00, 19)
+        APPROACH(m->at[2], -0x2500, 44)
+        WHEN_AT(m->at, 0x2100, 0xc00, -0x2500) {
+            t->now.is_there = 1;
+            w->flags |= 1;
+            w->next = 207;
+        }}
+        break;
+    }
+    t->parent->at[0] = m->at[0] + w->at[0];
+    t->parent->at[1] = m->at[1] + w->at[1];
+    t->parent->at[2] = m->at[2] + w->at[2];
+}
+
+/* it turns to the dragon and shoots like step_060925BC */
+void step_06095480(Boss *t)
+{
+    Shot *s;
+
+    if (t->d.life <= 0) return;
+    {
+        long away[3];
+        short angle[4];
+        int d;
+
+        away[0] = ram_0607FB70[0] - t->d.at[0];
+        away[1] = ram_0607FB70[1] - t->d.at[1];
+        away[2] = ram_0607FB70[2] - t->d.at[2];
+        angles_of(away, angle);
+        TURN_TO(t->angle, angle[1], 22)
+    }
+    switch (t->firing) {
+    case 0:
+        t->wait = 40;
+        t->firing++;
+    case 1:
+        if (--t->wait <= 0) {
+            PLAY(23, 127)
+            s = (Shot *)add_task(t, step_0601B890);
+            s->kind = ram_060B3504;
+            s->at[0] = t->d.at[0];
+            s->at[1] = t->d.at[1];
+            s->at[2] = t->d.at[2];
+            s->speed = 256;
+            t->wait = 16;
+            t->firing++;
+        }
+        break;
+    case 2:
+        if (--t->wait <= 0) {
+            PLAY(23, 127)
+            s = (Shot *)add_task(t, step_0601B890);
+            s->kind = ram_060B3504;
+            s->at[0] = t->d.at[0];
+            s->at[1] = t->d.at[1];
+            s->at[2] = t->d.at[2];
+            s->speed = 256;
+            t->wait = 80;
+            t->firing = 1;
+        }
+        break;
+    case 3:;
+    }
+}
+
 void step_06095698(Boss *t)
 {
     switch (t->step) {
     case 0:
         t->state = 0;
-        t->wait = 0;
+        t->firing = 0;
         t->a.is_there = 0;
         t->b.is_there = 1;
         t->c.is_there = 1;
@@ -479,7 +583,7 @@ void step_06096040(Boss *t)
     switch (t->step) {
     case 0:
         t->state = 0;
-        t->wait = 0;
+        t->firing = 0;
         t->a.is_there = 1;
         t->b.is_there = 1;
         t->c.is_there = 0;
@@ -520,7 +624,7 @@ void step_06096C10(Boss *t)
     switch (t->step) {
     case 0:
         t->state = 0;
-        t->wait = 0;
+        t->firing = 0;
         t->parent->time = 300;
         t->a.is_there = 1;
         t->b.is_there = 1;
@@ -554,6 +658,245 @@ void step_06096C10(Boss *t)
         if (t->now.is_down == 1) {
             ram_06082938 = t->total = t->score + t->parent->time * 3 + 528;
             t->now.is_down = 0;
+        }
+        break;
+    }
+}
+
+/* like step_06095290, with other places */
+void step_06097500(Boss *t)
+{
+    Way *w = &ram_0607CF48;
+    Motion *m = &t->motion;
+
+    switch (t->state) {
+    case 0:
+        t->parent->at[2] += w->speed;
+        m->at[0] = t->parent->at[0] - w->at[0];
+        m->at[1] = t->parent->at[1] - w->at[1];
+        m->at[2] = t->parent->at[2] - w->at[2];
+        m->speed[0] = 19;
+        m->speed[1] = 29;
+        m->speed[2] = 28;
+        t->state++;
+    case 1:
+        TURN_BACK(m, 0x2799, 0x2c11)
+        m->at[0] += m->speed[0];
+        m->at[1] += m->speed[1];
+        m->at[2] += m->speed[2];
+        if (--t->parent->time <= 0) t->state++;
+        break;
+    case 2:
+        APPROACH(m->at[0], 0x2c11, 19)
+        APPROACH(m->at[1], 0xe4c, 29)
+        APPROACH(m->at[2], 0x5d5, 28)
+        WHEN_AT(m->at, 0x2c11, 0xe4c, 0x5d5) {
+            t->now.is_there = 1;
+            w->flags |= 1;
+            w->next = 228;
+        }}
+        break;
+    }
+    t->parent->at[0] = m->at[0] + w->at[0];
+    t->parent->at[1] = m->at[1] + w->at[1];
+    t->parent->at[2] = m->at[2] + w->at[2];
+}
+
+/* three of step_0609999C, one after the other */
+void step_060976D4(Boss *t)
+{
+    Launched *s;
+
+    switch (t->firing) {
+    case 0:
+        t->wait = 40;
+        t->firing++;
+    case 1:
+        if (--t->wait <= 0) {
+            s = (Launched *)add_task(t, step_0609999C);
+            s->which = 0;
+            s->motion.at[0] = t->c.at[0];
+            s->motion.at[1] = t->c.at[1] + 1024;
+            s->motion.at[2] = t->c.at[2] - 512;
+            PLAY(25, 127)
+            t->wait = 130;
+            t->firing++;
+        }
+        break;
+    case 2:
+        if (--t->wait <= 0) {
+            s = (Launched *)add_task(t, step_0609999C);
+            s->which = 1;
+            s->motion.at[0] = t->c.at[0];
+            s->motion.at[1] = t->c.at[1] + 1024;
+            s->motion.at[2] = t->c.at[2] - 512;
+            PLAY(25, 127)
+            t->wait = 120;
+            t->firing++;
+        }
+        break;
+    case 3:
+        if (--t->wait <= 0) {
+            s = (Launched *)add_task(t, step_0609999C);
+            s->which = 2;
+            s->motion.at[0] = t->c.at[0];
+            s->motion.at[1] = t->c.at[1] + 1024;
+            s->motion.at[2] = t->c.at[2] - 512;
+            PLAY(25, 127)
+            t->is_bare = 1;
+            t->firing++;
+        }
+        break;
+    case 4:;
+    }
+}
+
+void step_06097894(Boss *t)
+{
+    switch (t->step) {
+    case 0:
+        t->state = 0;
+        t->firing = 0;
+        t->a.is_there = 1;
+        t->b.is_there = 1;
+        t->c.is_there = 0;
+        t->d.is_there = 0;
+        t->e.is_there = 1;
+        t->a.is_shown = 0;
+        t->b.is_shown = 1;
+        t->c.is_shown = 0;
+        t->d.is_shown = 1;
+        t->e.is_shown = 1;
+        t->parent->time = 176;
+        t->step++;
+    case 1:
+        find_hits(t);
+        step_06097A1C(t);
+        step_0609811A(t);
+        push_matrix();
+        translate_top(t->parent->at);
+        rotate_top_zyx(t->parent->angle);
+        draw_0609A594(t);
+        translate_top_y(-t->parent->at[1]);
+        draw_0609BB10();
+        pop_matrix();
+        t->parent->time--;
+        if (t->now.is_down == 1) {
+            t->total = t->score + t->parent->time * 3;
+            t->total > 1 ? (ram_06082938 = t->total) : (ram_06082938 = 1);
+            t->now.is_down = 0;
+        }
+        break;
+    }
+}
+
+/* it waits for the way to reach 228, and flies off in a bend */
+void step_0609811A(Boss *t)
+{
+    Way *w = &ram_0607CF48;
+    Motion *m = &t->motion;
+
+    switch (t->state) {
+    case 0:
+        t->parent->at[2] += w->speed;
+        m->at[0] = t->parent->at[0] - w->at[0];
+        m->at[1] = t->parent->at[1] - w->at[1];
+        m->at[2] = t->parent->at[2] - w->at[2];
+        t->state++;
+    case 1:
+        if (w->now != 228) {
+            t->parent->at[0] = m->at[0] + w->at[0];
+            t->parent->at[1] = m->at[1] + w->at[1];
+            t->parent->at[2] = m->at[2] + w->at[2];
+            break;
+        }
+        t->state++;
+    case 2:
+        t->left = 73;
+        m->speed[0] = -0x8579;
+        m->pull[0] = 129;
+        m->speed[1] = 0x304d;
+        m->pull[1] = 0;
+        m->speed[2] = 0x29331;
+        m->pull[2] = -0x75d;
+        t->state++;
+    case 3:
+        if (--t->left <= 0) t->state++;
+        t->parent->angle[1] -= 13;
+        m->speed[0] += m->pull[0];
+        m->speed[1] += m->pull[1];
+        m->speed[2] += m->pull[2];
+        m->at[0] += m->speed[0] >> 8;
+        m->at[1] += m->speed[1] >> 8;
+        m->at[2] += m->speed[2] >> 8;
+        t->parent->at[0] = m->at[0] + w->at[0];
+        t->parent->at[1] = m->at[1] + w->at[1];
+        t->parent->at[2] = m->at[2] + w->at[2];
+        break;
+    case 4:
+        t->a.is_shown = 1;
+        t->b.is_shown = 1;
+        t->left = 73;
+        m->speed[0] = -0x28dd3;
+        m->speed[1] = 0;
+        m->speed[2] = 0x1b4d;
+        t->state++;
+    case 5:
+        if (--t->left <= 0) t->now.is_there = 1;
+        t->parent->at[0] += m->speed[0] >> 8;
+        t->parent->at[1] += m->speed[1] >> 8;
+        t->parent->at[2] += m->speed[2] >> 8;
+        break;
+    }
+}
+
+/* the last part of the fight: with no points left it goes off */
+void step_06098368(Boss *t)
+{
+    switch (t->step) {
+    case 0:
+        t->state = 0;
+        t->firing = 0;
+        t->a.is_there = 1;
+        t->b.is_there = 1;
+        t->c.is_there = 0;
+        t->d.is_there = 1;
+        t->e.is_there = 1;
+        t->a.is_shown = 0;
+        t->b.is_shown = 1;
+        t->c.is_shown = 0;
+        t->d.is_shown = 1;
+        t->e.is_shown = 1;
+        t->parent->time = 600;
+        t->step++;
+    case 1:
+        find_hits(t);
+        step_0609856C(t);
+        step_06098B44((Swaying *)t);
+        push_matrix();
+        translate_top(t->parent->at);
+        rotate_top_zyx(t->parent->angle);
+        draw_0609A594(t);
+        translate_top_y(-t->parent->at[1]);
+        draw_0609BB10();
+        pop_matrix();
+        step_06098C68(t);
+        if (t->now.is_down == 1) {
+            ram_06082938 = t->total = t->score;
+            t->now.is_down = 0;
+            if (t->total <= 0) {
+                Puff *p;
+
+                ram_06082940[0].c++;
+                p = (Puff *)add_task(t, step_06090818);
+                p->at[0] = t->a.at[0];
+                p->at[1] = t->a.at[1];
+                p->at[2] = t->a.at[2];
+                add_06090D54(t, t->a.at);
+                PLAY(19, 127)
+                t->a.is_down = 1;
+                t->now.is_there = 1;
+            }
         }
         break;
     }
@@ -600,103 +943,170 @@ void step_06098B44(Swaying *t)
     t->parent->at[2] = m->at[2] + w->at[2];
 }
 
-#pragma inline(can_hit)
-static void can_hit(Body *b, int kind, int power, long *from)
+/* it turns to the dragon and shoots, three at first and up to ten in a row, and then it goes off by itself */
+void step_06098C68(Boss *t)
 {
-    int how;
+    Shot *s;
+    Puff *p;
 
-    if (kind == 0) how = 4;
-    if (kind == 1) how = 6;
-    if (kind == 2) how = 8;
-    b->place.c = how;
-    b->place.d = power;
-    if (from) {
-        b->place.at[0] = from[0];
-        b->place.at[1] = from[1];
-        b->place.at[2] = from[2];
-    } else {
-        b->place.at[0] = 0;
-        b->place.at[1] = 0;
-        b->place.at[2] = 0;
-    }
-}
-
-void draw_060998D2(Mark *t, long *at)
-{
-    long seen[3];
-
-    push_matrix();
-    translate_top(at);
+    if (t->e.life <= 0) return;
     {
-        Matrix *m = top_matrix;
+        long away[3];
+        short angle[4];
+        int d;
 
-        seen[0] = (*m)[9];
-        seen[1] = (*m)[10];
-        seen[2] = (*m)[11];
+        away[0] = t->e.at[0] - ram_0607FB70[0];
+        away[1] = t->e.at[1] - ram_0607FB70[1];
+        away[2] = t->e.at[2] - ram_0607FB70[2];
+        angles_of(away, angle);
+        angle[1] -= t->parent->angle[1];
+        TURN_TO(t->angle_e, angle[1], 22)
     }
-    add_to_layer(&t->body, seen);
-    can_hit(&t->body, 0, 0, 0);
-    t->body.is_hit = 0;
-    t->body.tests = 1;
-    set_sphere(&t->body, seen, 230);
-    draw_0601D4E8(&ram_060B7EA0[(char)t->now], 4096, 136, 0xf084, 0);
-    pop_matrix();
+    switch (t->firing) {
+    case 0:
+        t->wait = 600;
+        t->in_a_row = 3;
+        t->times = 0;
+        t->to_shoot = 3;
+        t->firing++;
+    case 1:
+        if (--t->wait <= 0) t->firing++;
+        break;
+    case 2:
+        if (t->e.life > 0) {
+            PLAY(23, 127)
+            s = (Shot *)add_task(t, step_0601B890);
+            s->kind = ram_060B3504;
+            s->at[0] = t->e.at[0];
+            s->at[1] = t->e.at[1];
+            s->at[2] = t->e.at[2];
+            s->speed = 256;
+        }
+        if (--t->to_shoot <= 0) {
+            t->wait = 140;
+            t->firing++;
+        } else {
+            t->wait = 12;
+            t->firing = 1;
+        }
+        break;
+    case 3:
+        if (t->in_a_row >= 10) {
+            p = (Puff *)add_task(t, step_06090818);
+            p->at[0] = t->a.at[0];
+            p->at[1] = t->a.at[1];
+            p->at[2] = t->a.at[2];
+            add_06090D54(t, t->a.at);
+            PLAY(19, 127)
+            t->a.is_down = 1;
+            t->now.is_there = 1;
+        } else {
+            if (++t->times >= 5) {
+                t->in_a_row++;
+                t->times = 0;
+            }
+            t->to_shoot = t->in_a_row;
+            t->firing = 1;
+        }
+        break;
+    }
 }
 
-void draw_0609AD40(Turrets *t)
+/* nothing of it can be hit any more */
+void step_06098F20(Boss *t)
 {
-    Model *m = (Model *)0x282174;
-    long seen[3];
-
-    translate_top_y(m->at[1]);
-    translate_top_z(m->at[2]);
-    rotate_top_y(t->angle_a);
-    transform_0601F2BC((long *)0x289190, seen, top_matrix);
-    transform_0601F224(seen, t->place_a, ram_0607FD10);
-    if (t->life_a > 0) {
-        can_hit(t->parent->a, 1, 30, 0);
-        t->parent->a->is_hit = 0;
-        t->parent->a->tests = 1;
-        set_sphere(t->parent->a, seen, ((long *)0x289190)[3]);
-        if (t->a.is_shown == 1) add_target(t, t->place_a, &t->can_be_shot_a, 0, seen);
-        if (is_in_view(m->width, m->depth)) {
-            if (t->a.is_hit) share_06023408(*(void **)0x284728, 0xffff);
-            else share_06023208(m->shape);
-        }
-        t->a.is_hit = 0;
-    } else {
-        can_hit(t->parent->a, 1, 0, 0);
-        t->parent->a->is_hit = 0;
-        t->parent->a->tests = 1;
-        set_sphere(t->parent->a, (long *)0x2891e0, 0);
+    switch (t->step) {
+    case 0:
+        t->state = 0;
+        t->a.is_there = 0;
+        t->b.is_there = 0;
+        t->c.is_there = 0;
+        t->d.is_there = 0;
+        t->e.is_there = 0;
+        t->a.is_shown = 0;
+        t->b.is_shown = 0;
+        t->c.is_shown = 0;
+        t->d.is_shown = 0;
+        t->e.is_shown = 0;
+        t->a.can_be_shot |= 2;
+        t->b.can_be_shot |= 2;
+        t->c.can_be_shot |= 2;
+        t->d.can_be_shot |= 2;
+        t->e.can_be_shot |= 2;
+        t->can_be_shot[0] |= 2;
+        t->can_be_shot[1] |= 2;
+        t->step++;
+    case 1:
+        step_06099086(t);
+        push_matrix();
+        translate_top(t->parent->at);
+        rotate_top_zyx(t->parent->angle);
+        draw_0609A594(t);
+        translate_top_y(-t->parent->at[1]);
+        draw_0609BB10();
+        pop_matrix();
     }
 }
 
-void draw_0609AEC8(Turrets *t)
+/* it is beaten: it rises, turns over and falls, and bursts all the way */
+void step_06099086(Boss *t)
 {
-    Model *m = (Model *)0x2821a0;
-    long seen[3];
+    Motion *m = &t->motion;
+    Way *w = &ram_0607CF48;
+    Puff *p;
 
-    translate_top_y(m->at[1]);
-    translate_top_z(m->at[2]);
-    rotate_top_y(t->angle_b);
-    transform_0601F2BC((long *)0x2891a0, seen, top_matrix);
-    transform_0601F224(seen, t->place_b, ram_0607FD10);
-    if (t->life_b > 0) {
-        can_hit(t->parent->b, 1, 30, 0);
-        t->parent->b->is_hit = 0;
-        t->parent->b->tests = 1;
-        set_sphere(t->parent->b, seen, ((long *)0x2891a0)[3]);
-        if (t->b.is_shown == 1) add_target(t, t->place_b, &t->can_be_shot_b, 0, seen);
-        if (is_in_view(m->width, m->depth)) {
-            if (t->b.is_hit == 1) share_06023408(*(void **)0x284754, 0xffff);
-            else share_06023208(m->shape);
+    switch (t->state) {
+    case 0:
+        t->parent->at[0] += w->side;
+        t->parent->at[2] += w->speed;
+        APPROACH(t->parent->at[1], 0x3200, 64)
+        if (t->parent->at[1] == 0x3200) t->state++;
+        break;
+    case 1:
+        t->parent->time = 0;
+        t->now.is_turning = 1;
+        m->speed[0] = w->side;
+        m->speed[2] = -64;
+        t->state++;
+    case 2:
+        t->parent->at[1] = ram_060B63E0[t->parent->time];
+        m->speed[0] += 2;
+        t->parent->at[0] += m->speed[0];
+        m->speed[2] += -1;
+        t->parent->at[2] += m->speed[2];
+        if (t->parent->time == 80) add_task(t, step_0609933C);
+        if (++t->parent->time >= 160) t->state++;
+        if (t->parent->time > 42) {
+            if (t->parent->time == 43) {
+                PLAY(16, 127)
+                PLAY(26, 127)
+            }
+            p = (Puff *)add_task(t, step_060906F0);
+            p->at[0] = t->parent->at[0] + ram_060B6660[t->picture];
+            p->at[1] = 0;
+            p->at[2] = t->parent->at[2];
+            p = (Puff *)add_task(t, step_060906F0);
+            p->at[0] = t->parent->at[0] + ram_060B6660[t->picture];
+            p->at[1] = 0;
+            p->at[2] = t->parent->at[2] - 1280;
+            p = (Puff *)add_task(t, step_060906F0);
+            p->at[0] = t->parent->at[0] + ram_060B6660[t->picture];
+            p->at[1] = 0;
+            p->at[2] = t->parent->at[2] + 1280;
+            if (++t->picture >= 20) t->picture = 0;
         }
-        t->b.is_hit = 0;
-    } else {
-        can_hit(t->parent->b, 1, 0, 0);
-        t->parent->b->is_hit = 0;
-        t->parent->b->tests = 1;
-        set_sphere(t->parent->b, (long *)0x2891e0, 0);
+        if (t->left <= 0) {
+            p = (Puff *)add_task(t, step_06090818);
+            p->at[0] = t->parent->at[0];
+            p->at[1] = t->parent->at[1];
+            p->at[2] = t->parent->at[2];
+            t->left = 9;
+        }
+        break;
+    case 3:
+        STOP(16)
+        t->now.is_there = 1;
+        t->routine = 0;
+        break;
     }
 }
