@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-589 routines of `main` so far: **418 have the game's code**, 306 of them also the constants in the same places. The other places depend on the
+589 routines of `main` so far: **418 have the game's code**, 305 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -226,11 +226,13 @@ the byte. The counter as an array of one is a habit of whoever wrote the episode
 
 ## The second episode
 
-`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 125 routines, 85 with the game's code and 55 with the same bytes:
+`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 153 routines, 104 with the game's code and 71 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, its water and sky | 2 of 4 |
+| `hummer.c` | a haze over the sea; the last small enemy, which can be heard while it is there | 10 of 14 |
+| `worm.c` | a worm of five parts, what it throws, and how it breaks | 9 of 14 |
 | `bee.c` | the first small enemy; a place on a curve, and which way the curve goes there | 7 of 11 |
 | `puffs.c` | smoke, splashes, falling pieces, colours | 7 of 11 |
 | `large.c` | a large one with a gauge of its own | 11 of 17 |
@@ -249,6 +251,9 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 - A 0 in a macro's braces and another after them are loaded apart: a rule of the compiler, found in `break_06098978`.
 - Some parts are inlined routines and not macros: the colour of a splash is chosen by one that takes a `short` (`step_0609100C`), and what can be hit
   is told by one in `step_06093E2A`, while its sister `step_06093C20` needs the macro.
+- A loop that counts down is a `do ... while (--i >= 0)` in some places: it has no jump to its test (`init_06097360`).
+- What `t->what = what` stores is extended first if the parameter is an `int` and the field a `short` (`do_06097000`).
+- In `show_0609E004` and `hide_0609E046` the switches of the display are set by `|=` and `&=`, not as bit fields: those need a call of the library.
 - A curve through three points is mixed from them by `dot2` with `n` and `512 - n`, 512 being the end.
 - Calls tell where a file ends: `break_06092768` reaches a routine 2,300 bytes further on by `jsr`, so that one is in another file (`smoke.c`). In one
   file it would be `bsr`.
