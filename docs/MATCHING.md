@@ -226,13 +226,24 @@ the byte. The counter as an array of one is a habit of whoever wrote the episode
 
 ## The second episode
 
-`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 153 routines, 104 with the game's code and 71 with the same bytes:
+Forms of C found with these files:
+
+- What a body does to what it meets is one macro, `HARMS`, that takes the place it comes from, or nothing. With `(long *)0` it gives the game's registers
+  for the three zeroes; zeroes written out don't.
+- `i = 7; do { ... } while (--i >= 0);` is a loop without the jump to its test. A `for` has the jump.
+- The larger of two things is a macro that writes its expression twice: `(x) < (n) ? (n) : (x)`.
+- A byte that is an array of one, `t->life[0] -= damage(b)`, is read after the call. A plain member is read before it.
+- `p->at[i][3] - p->at[i][0]` is the way from one point of a line to the next; with `p->at[i + 1][0]` the address goes to the stack as well.
+
+`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 183 routines, 113 with the game's code and 77 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, its water and sky | 2 of 4 |
 | `hummer.c` | a haze over the sea; the last small enemy, which can be heard while it is there | 10 of 14 |
-| `worm.c` | a worm of five parts, what it throws, and how it breaks | 9 of 14 |
+| `worm.c` | two worms, one of ten parts and one of five: what they throw, and how they break | 16 of 34 |
+| `path.c` | lines of points, such as a worm: each point follows the one before it, and waves run along | 2 of 7 |
+| `snake.c` | a long worm whose two ends open (begun) | 0 of 3 |
 | `bee.c` | the first small enemy; a place on a curve, and which way the curve goes there | 7 of 11 |
 | `puffs.c` | smoke, splashes, falling pieces, colours | 7 of 11 |
 | `large.c` | a large one with a gauge of its own | 11 of 17 |

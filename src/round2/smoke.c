@@ -76,7 +76,8 @@ void add_06092B1C(Task *t, long *at, long which)
     long i;
 
     which &= 3;
-    for (i = 7; i >= 0; i--) {
+    i = 7;
+    do {
         Puff *p = (Puff *)add_task(t, step_06093458);
 
         START_PUFF(ram_060AF99C, 15, 136, 0xf1b0);
@@ -87,14 +88,15 @@ void add_06092B1C(Task *t, long *at, long which)
         p->speed[1] = ram_060B03B8[i][1],
         p->speed[2] = ram_060B03B8[i][2];
         p->nearer = -2560;
-    }
+    } while (--i >= 0);
 }
 
 void add_06092C68(Task *t, long *at)
 {
     long i;
 
-    for (i = 7; i >= 0; i--) {
+    i = 7;
+    do {
         Puff *p = (Puff *)add_task(t, step_06093458);
 
         START_PUFF(ram_060AF99C, 15, 136, 0xf1b0);
@@ -105,7 +107,7 @@ void add_06092C68(Task *t, long *at)
         p->speed[1] = ram_060B0460[i][1],
         p->speed[2] = ram_060B0460[i][2];
         p->nearer = -2560;
-    }
+    } while (--i >= 0);
 }
 
 void add_06092D94(Task *t, long *at)
@@ -369,7 +371,8 @@ void step_06093590(Behind *t)
         t->time[0] = 0;
         t->step++;
     case 1:
-        for (i = 0; i < 24; i++) {
+        i = 0;
+        do {
             Swing *w = &((Swing *)0x295424)[i];
 
             f->at[0] = w->by[0][t->time[0]] + t->parent->at[0],
@@ -380,7 +383,7 @@ void step_06093590(Behind *t)
             draw_moving(m);
             next_picture(m);
             pop_matrix();
-        }
+        } while (++i < 24);
         if (++t->time[0] >= 60) t->routine = 0;
     }
 }

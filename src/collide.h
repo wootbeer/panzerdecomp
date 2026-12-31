@@ -21,6 +21,21 @@ typedef struct Body {
     short f7A;
     long f7C;
 } Body;
+/* what a body does to what it meets; `from` is where that comes from, or 0 */
+#define HARMS(t, how, power, from) { \
+    Body *b = t; \
+    b->place.c = how; \
+    b->place.d = power; \
+    if (from) { \
+        b->place.at[0] = (from)[0]; \
+        b->place.at[1] = (from)[1]; \
+        b->place.at[2] = (from)[2]; \
+    } else { \
+        b->place.at[0] = 0; \
+        b->place.at[1] = 0; \
+        b->place.at[2] = 0; \
+    } \
+}
 
 typedef struct Node {           /* a body in a layer */
     Body *body;

@@ -147,7 +147,7 @@ void draw_060998D2(Mark *t, long *at)
         seen[2] = (*m)[11];
     }
     add_to_layer(&t->body, seen);
-    can_hit(&t->body, 0, 0, 0);
+    HARMS(&t->body, 4, 0, (long *)0)
     t->body.is_hit = 0;
     t->body.tests = 1;
     set_sphere(&t->body, seen, 230);
@@ -211,7 +211,7 @@ void step_0609999C(Launched *t)
             transform_0601F2BC(ram_060B7ED4, from, top);
             transform_0601F2BC(ram_060B7EE0, to, top);
         }
-        harms(&t->body, 2, 30, m->speed);
+        HARMS(&t->body, 2, 30, m->speed)
         t->body.is_hit = 0;
         t->body.tests = 1;
         set_box(&t->body, from, to, 512);
@@ -597,7 +597,7 @@ void draw_0609AD40(Turrets *t)
     transform_0601F2BC(ram_00289190->at, seen, top);
     transform_0601F224(seen, t->place_a, ram_0607FD10);
     if (t->life_a[0] > 0) {
-        part_can_hit(t->parent->a, 1, 30, 0);
+        HARMS(t->parent->a, 6, 30, (long *)0)
         t->parent->a->is_hit = 0;
         t->parent->a->tests = 1;
         set_sphere(t->parent->a, seen, ram_00289190->size);
@@ -608,7 +608,7 @@ void draw_0609AD40(Turrets *t)
         }
         t->a.is_hit = 0;
     } else {
-        part_can_hit(t->parent->a, 1, 0, 0);
+        HARMS(t->parent->a, 6, 0, (long *)0)
         t->parent->a->is_hit = 0;
         t->parent->a->tests = 1;
         set_sphere(t->parent->a, ram_002891E0.at, 0);
@@ -628,7 +628,7 @@ void draw_0609AEC8(Turrets *t)
     transform_0601F2BC(ram_002891A0->at, seen, top);
     transform_0601F224(seen, t->place_b, ram_0607FD10);
     if (t->life_b[0] > 0) {
-        part_can_hit(t->parent->b, 1, 30, 0);
+        HARMS(t->parent->b, 6, 30, (long *)0)
         t->parent->b->is_hit = 0;
         t->parent->b->tests = 1;
         set_sphere(t->parent->b, seen, ram_002891A0->size);
@@ -639,7 +639,7 @@ void draw_0609AEC8(Turrets *t)
         }
         t->b.is_hit = 0;
     } else {
-        part_can_hit(t->parent->b, 1, 0, 0);
+        HARMS(t->parent->b, 6, 0, (long *)0)
         t->parent->b->is_hit = 0;
         t->parent->b->tests = 1;
         set_sphere(t->parent->b, ram_002891E0.at, 0);

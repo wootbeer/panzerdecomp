@@ -181,15 +181,7 @@ void step_0609D434(Flame *t)
         seen[1] = (*top)[10];
         seen[2] = (*top)[11];
         add_to_layer(&t->body, seen);
-        {
-            Body *b = &t->body;
-
-            b->place.c = 1;
-            b->place.d = 16;
-            b->place.at[0] = 0;
-            b->place.at[1] = 0;
-            b->place.at[2] = 0;
-        }
+        HARMS(&t->body, 1, 16, (long *)0)
         t->body.is_hit = 0;
         t->body.tests = 1;
         set_sphere(&t->body, seen, 3840);

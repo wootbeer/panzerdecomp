@@ -554,19 +554,14 @@ static void flash(Task *parent, unsigned short colour)
         flash(t, 0x8018); \
     } \
 }
-#define SET_BODY(t, how, power, v) { \
-    Body *b = t; \
-    b->place.c = how; \
-    b->place.d = power; \
-    b->place.at[0] = 0; \
-    b->place.at[1] = 0; \
-    b->place.at[2] = 0; \
+#define SET_BODY(t, how, power, from) { \
+    HARMS(t, how, power, from) \
     (t)->is_hit = 0; \
     (t)->tests = 1; }
 #define PLACE(i, size) { \
     Body *a = ((Bodies *)t)->body[i]; \
     add_to_layer(a, w->at[i]); \
-    SET_BODY(a, i, 0, 0) \
+    SET_BODY(a, i, 0, (long *)0) \
     set_sphere(a, w->at[i], size); \
 }
 void take_hits(Task *t)
