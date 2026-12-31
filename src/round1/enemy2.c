@@ -627,6 +627,7 @@ void break_0609FCAC(Boat *t)
 {
     void *none = 0;
     int n;
+    Body *own;
     Breaking *b = (Breaking *)add_task(t, step_0609FE6A);
 
     b->at[0] = t->at[0];
@@ -641,7 +642,8 @@ void break_0609FCAC(Boat *t)
     PLAY(18, 80)
     ram_06082940[0].gone++;
     t->routine = (TaskRoutine)none;
-    n = FREE_BODY(t->body);
+    own = t->body;
+    n = FREE_BODY(own);
 }
 
 /* three splashes, where it goes down */

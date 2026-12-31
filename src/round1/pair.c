@@ -190,7 +190,7 @@ void step_0609BBAC(Bird *t)
 }
 
 #pragma inline(can_hit)
-static void can_hit(Body *b, int how, int power, long *from)
+static void can_hit(Body *b, char how, char power, long *from)
 {
     b->place.c = how;
     b->place.d = power;

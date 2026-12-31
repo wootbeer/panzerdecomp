@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-589 routines of `main` so far: **416 have the game's code**, 304 of them also the constants in the same places. The other places depend on the
+589 routines of `main` so far: **417 have the game's code**, 303 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -25,7 +25,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `view.c` | how the scroll planes are shown, where they stand and how large; planes in files; turning them | 29 of 41 |
 | `memory.c` | memory by the piece | 5 of 5 |
 | `main.c` | the main loop with the pause; parts of the start, the displays of the logos and the movie, the film stream | 9 of 16 |
-| `draw.c` | drawing shapes on either processor, the light | 49 of 71 |
+| `draw.c` | drawing shapes on either processor, the light | 50 of 71 |
 | `sort.c` | what is drawn, sorted by depth | 4 of 6 |
 | `sprite.c` | sprites, moving pictures, what is on the screen; the corners of a flat thing, or of a band | 20 of 28 |
 | `line.c` | lines, plain, clear and shaded | 9 of 9 |
@@ -129,14 +129,14 @@ What it showed:
 
 ## The first episode
 
-`ROUND1.PRG` has 242 routines besides the weapons. 177 are in C, 151 of them with the game's code and 96 also with the constants in the same places:
+`ROUND1.PRG` has 242 routines besides the weapons. 177 are in C, 152 of them with the game's code and 97 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, its water and sky | 2 of 6 |
 | `burst.c` | what bursts | 9 of 11 |
 | `pieces.c` | what goes off and what flies apart: pictures, parts that fall | 8 of 9 |
-| `enemy.c` | the small enemies, one kind after the other | 38 of 41 |
+| `enemy.c` | the small enemies, one kind after the other | 39 of 41 |
 | `enemy2.c` | more of them: a boat that sinks, a gate, what is only a picture | 32 of 36 |
 | `shots.c` | what the small enemies shoot | 3 of 3 |
 | `events.c`, `skip.c` | fades, files, colours and music along the way, started by lists | 16 of 18 |
