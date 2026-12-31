@@ -258,13 +258,13 @@ Forms of C found with these files:
   something about its C: `draw_06094504` had 253 with a variable for the last part's number, and has 238 with the number itself.
 - `p->at[i][3] - p->at[i][0]` is the way from one point of a line to the next; with `p->at[i + 1][0]` the address goes to the stack as well.
 
-`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 114 with the game's code and 78 with the same bytes:
+`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 116 with the game's code and 81 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, its water and sky | 2 of 4 |
 | `hummer.c` | a haze over the sea; the last small enemy, which can be heard while it is there | 10 of 14 |
-| `worm.c` | two worms, one of ten parts and one of five: what they throw, and how they break | 17 of 35 |
+| `worm.c` | two worms, one of ten parts and one of five: what they throw, and how they break | 19 of 35 |
 | `path.c` | lines of points, such as a worm: each point follows the one before it, and waves run along | 2 of 7 |
 | `snake.c` | a long worm whose two ends open | 0 of 4 |
 | `bee.c` | the first small enemy; a place on a curve, and which way the curve goes there | 7 of 11 |

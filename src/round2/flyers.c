@@ -59,7 +59,7 @@ void draw_060980C8(Light *t)
 
 void swing_060980FC(Light *t)
 {
-    *(long *)&t->unknown_102[22] = (short)(SINES[t->turn & 4095] * 1536 >> 16);
+    *(long *)&t->unknown_102[22] = SINES[t->turn & 4095] * 1536 >> 16;
     t->turn += 227;
 }
 
@@ -165,7 +165,7 @@ void break_06098416(Flyer *t)
 
 void swing_060985A0(Flyer *t)
 {
-    *(long *)&t->unknown_102[22] = (short)(SINES[t->turn & 4095] * 256 >> 16);
+    *(long *)&t->unknown_102[22] = SINES[t->turn & 4095] * 256 >> 16;
     t->turn += 170;
 }
 
@@ -236,7 +236,7 @@ void draw_06098864(Flyer *t)
 
 void swing_0609894C(Flyer *t)
 {
-    *(long *)&t->unknown_102[22] = (short)(SINES[t->turn & 4095] * 768 >> 16);
+    *(long *)&t->unknown_102[22] = SINES[t->turn & 4095] * 768 >> 16;
     t->turn += 68;
 }
 
