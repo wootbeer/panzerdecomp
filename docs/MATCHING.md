@@ -129,6 +129,24 @@ What it showed:
 - `seen[2][3]` in the lasers with only the second point used, and three unused numbers in the shots: left from copying one routine to make the next.
 - Sums come in two forms: `a += b`, and `a = b + a` with the scrolling first.
 
+## The training course
+
+`src/round0` has all 25 routines that only the training course (episode 0) has; what it shares with the others is in `weapon.c` and `splash.c`.
+
+| File | What | The game's code |
+|---|---|---|
+| `start.c` | what it begins with, and the sea | 1 of 2 |
+| `puffs.c` | the two explosions | 2 of 2 |
+| `course.c` | the groups of targets, the score, the targets | 14 of 23 |
+
+Lists say what comes next: which targets, how many groups, how they stand, how they fly. Each list starts again at its end. With one button held the
+way goes faster, with another slower (`change_speed`), and the score goes up with the speed (`show_score`). A whole group hit one way is worth 3500, the
+other way 2500, and 1000 comes on top if none got away or was run into. `drain_life` takes a point of life now and then, the faster the more often.
+
+- `place_start` stays far off (.41): the game keeps `form` and `number` in r5 and r6 and works in r7 and r3; every form tried reuses r5.
+- `show_pictures` has an empty `case 4`. The game has no code for it, ours a jump nothing goes to.
+- `drain_life` loads something from the course's task and doesn't use it. Only a `volatile` does that here.
+
 ## The first episode
 
 `ROUND1.PRG` has 244 routines besides the weapons. All are in C, 179 of them with the game's code and 124 also with the constants in the same places:

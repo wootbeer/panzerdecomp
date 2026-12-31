@@ -1265,6 +1265,20 @@
 06090DCC DragonRay
 060944EC shot_lock0_disp
 [round0]
+# the training course (src/round0/course.c)
+06090938 new_slot
+0609096C drain_life
+060909A0 change_speed
+06090A10 show_score
+06090ABC show_pictures
+06090BD6 next_kind
+06090BFC next_count
+06090C1C next_form
+06090C5C place_start
+06090C8C next_target
+06090CC8 next_way
+06091114 lose_target
+06091184 burst_target
 # the shared files (src/weapon.inc, src/splash.inc)
 0609123C DragonShot
 0609152C DragonShot2

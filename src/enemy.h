@@ -27,7 +27,7 @@ extern short last_sound, first_sound;
 }
 typedef struct { long a, shown, gone; } Counts;
 extern Counts ram_06082940[8];          /* of each round */
-typedef struct { short number, next; char unknown_04[44]; long speed[3]; char unknown_3c[12]; short flags, life; } Way;
+typedef struct { short number, next; char unknown_04[16]; long at[3]; char unknown_20[16]; long speed[3]; char unknown_3c[12]; short flags, life; } Way;
 extern Way ram_0607CF48;
 typedef long Matrix[12];
 extern Matrix *top_matrix;
@@ -44,7 +44,7 @@ void rotate_top_zxy(short *angles);
 void copy_matrix(long *from, long *to);
 void draw_moving_nearer(Moving *m, long depth);
 int abs(int x);
-void add_06015C7C(void *t, void *a);
+Task *add_06015C7C(void *t, void *a);
 void scale_top_x(long s);
 void scale_top_y(long s);
 void scale_top_z(long s);

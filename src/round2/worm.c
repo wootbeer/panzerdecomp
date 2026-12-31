@@ -300,7 +300,7 @@ void init_060958E8(Worm *t)
     while (--i >= 0) { \
         if (t->size[i] > 16) { \
             if (t->size[i] - 16 < 2) t->size[i] = 16; \
-            else t->size[i] -= 2; \
+            else t->size[i] += -2; \
         } else { \
             if (16 - t->size[i] < 2) t->size[i] = 16; \
             else t->size[i] += 2; \
@@ -818,7 +818,7 @@ void step_060974E2(Worm *t)
     while (--i >= 0) {
         if (t->size[i] > 16) {
             if (t->size[i] - 16 < 2) t->size[i] = 16;
-            else t->size[i] -= 2;
+            else t->size[i] += -2;
         } else {
             if (16 - t->size[i] < 2) t->size[i] = 16;
             else t->size[i] += 2;

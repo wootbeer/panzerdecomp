@@ -5,7 +5,7 @@
 #define PARTS 10
 #define HEAD 1          /* the ends that are open */
 #define TAIL 2
-#define IS_OPEN(t, end) ((t)->open & (end) && (end))
+#define IS_OPEN(t, end) ((t)->open & (end) ? 1 : 0)
 typedef struct {
     short n;
     long (*a)[3];
@@ -130,7 +130,7 @@ int hit_06094124(Snake *t)
     int i;
 
     if (b->is_hit) {
-        if (IS_OPEN(t, HEAD) && 1) {
+        if (IS_OPEN(t, HEAD)) {
             PLAY(27, 127)
             hurt_06092EA4(t, b->touched, b->hit.at);
             for (i = 0; i < PARTS; i++) t->red[i] = FADE(i);
@@ -150,7 +150,7 @@ int hit_06094124(Snake *t)
     }
     b = t->bodies[PARTS - 1];
     if (b->is_hit) {
-        if (IS_OPEN(t, TAIL) && 1) {
+        if (IS_OPEN(t, TAIL)) {
             PLAY(18, 127)
             hurt_06092EA4(t, p->at[PARTS], b->hit.at);
             for (i = PARTS - 1; i >= 0; i--) t->red[i] = FADE(PARTS - 1 - i);
@@ -200,7 +200,7 @@ void place_0609438E(Snake *t)
 #define COLOUR(n) (t->blue[n] << 10 | t->green[n] << 5 | t->red[n] | 0x8000)
 #define SINE(a) (((long *)0x200000)[(a) & 4095])
 #define NOT_BELOW(n, x) ((x) < (n) ? (n) : (x))
-#define IS(x, bit) ((x) & (bit) && (bit))
+#define IS(x, bit) ((x) & (bit) ? 1 : 0)
 #define IS_ABOVE(i) ((*(Matrix *)m)[10] >= fixed_mul(5120, SINE(NOT_BELOW(0, -angle[i][0]))))
 #define SPLASH(which) \
     v[0] = (*(Matrix *)m)[9]; \
