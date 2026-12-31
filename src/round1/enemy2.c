@@ -603,7 +603,7 @@ void end_0609FC90(Boat *t)
 
 void break_0609FCAC(Boat *t)
 {
-    long zero = 0;
+    void *none = 0;
     int n;
     Breaking *b = (Breaking *)add_task(t, step_0609FE6A);
 
@@ -613,12 +613,12 @@ void break_0609FCAC(Boat *t)
     b->angle[0] = t->angle[0];
     b->angle[1] = t->angle[1];
     b->angle[2] = t->angle[2];
-    b->speed[0] = zero;
-    b->speed[1] = zero;
-    b->speed[2] = zero;
+    b->speed[0] = (long)none;
+    b->speed[1] = (long)none;
+    b->speed[2] = (long)none;
     PLAY(18, 80)
     ram_06082940[0].gone++;
-    t->routine = 0;
+    t->routine = (TaskRoutine)none;
     n = FREE_BODY(t->body);
 }
 

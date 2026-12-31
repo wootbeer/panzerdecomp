@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-589 routines of `main` so far: **415 have the game's code**, 303 of them also the constants in the same places. The other places depend on the
+589 routines of `main` so far: **416 have the game's code**, 304 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -62,7 +62,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `steer.c` | the nearest of four directions; how the dragon leans and turns its nose as the pad is pushed; rolling | 6 of 9 |
 | `passages.c` | from one part of the game to the next: the title, a round from start to end, what comes after | 7 of 14 |
 | `frame.c` | what is done at the end and the start of each picture | 2 of 3 |
-| `project.c` | a point through the matrix, and to the screen; clipping | 4 of 6 |
+| `project.c` | a point through the matrix, and to the screen; clipping | 5 of 6 |
 | `shown.c` | a thing in its place, turned | 3 of 3 |
 | `sight.c` | how far the dragon may go from the way, its wings; the eye's place; the sight, and firing | 3 of 7 |
 
@@ -129,7 +129,7 @@ What it showed:
 
 ## The first episode
 
-`ROUND1.PRG` has 242 routines besides the weapons. 98 are in C, 86 of them with the game's code and 53 also with the constants in the same places:
+`ROUND1.PRG` has 242 routines besides the weapons. 134 are in C, 117 of them with the game's code and 77 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
@@ -138,6 +138,9 @@ What it showed:
 | `pieces.c` | what goes off and what flies apart: pictures, parts that fall | 8 of 9 |
 | `enemy.c` | the small enemies, one kind after the other | 38 of 39 |
 | `enemy2.c` | more of them: a boat that sinks, a gate, what is only a picture | 29 of 33 |
+| `props.c` | two that stand along the way | 2 of 2 |
+| `fires.c` | what shoots back, and what is left where it was | 16 of 18 |
+| `flock.c` | a group of six that comes from behind and swings beside the dragon | 13 of 16 |
 
 Every kind of enemy has the same set of routines (beginning, look, move, hit, step, end, what is left of it), written once and copied with small changes.
 So once one kind is right the next ones mostly are at the first try. What it took to get the first one right:
@@ -146,7 +149,17 @@ So once one kind is right the next ones mostly are at the first try. What it too
 - tables with their size, `extern Shape table[7];`. With a `char` as the index the compiler then knows that the product fits in a byte;
 - `for (i = 0; i < 12 && table[i] <= n; i++) ;` for a search, not a `break` in the loop;
 - `Motion *m = &t->motion; m->speed[0] += m->pull[0];`, a structure and not an array of numbers;
-- a routine that does nothing with a result of the last call still has `n = f(...)`, which keeps that call a `jsr`.
+- a routine that does nothing with a result of the last call still has `n = f(...)`, which keeps that call a `jsr`;
+- the last `case` often ends without a `break`: `if (...) { ...; break; }` and then `}`. With another `break` behind it there is one jump too many
+  (the six movers in `flock.c`);
+- `if (p->last) t->last = p->last; else t->last = ...;` instead of `?:`, and three ways to go in one structure, `typedef struct { Path a, b, c; } Paths;`.
+
+A `case` that only jumps (`case 1: while (...)` or `case 1: break;`), with the one before running into it, showed a rule of the compiler: the
+comparison goes straight to where that jump leads (`PEP_OLD_JUMP` 512 in saturn-shc). Three routines in `fires.c` came right with it and two
+nearer; none was lost.
+
+In `main` limits are sometimes values of their own: `long near = 128; volatile long far = 0x7d000;`, in that order, made `project_06026858` right to
+the byte. The counter as an array of one is a habit of whoever wrote the episodes: of 164 open routines in `main` one gains by it.
 
 ## What the Xbox shows
 

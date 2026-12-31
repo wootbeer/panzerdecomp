@@ -28,6 +28,7 @@ int project(long *v, short *to)
 /* 06026858: where a point is on the screen, and what's wrong with it. 0: something is */
 int project_06026858(Seen *p)
 {
+    long near = 128;
     volatile long far = 0x7d000;
 
     p->flags = 0;
@@ -35,8 +36,8 @@ int project_06026858(Seen *p)
         p->flags |= 4;
         return 0;
     }
-    if (p->at[2] < 128) {
-        p->at[2] = 128;
+    if (p->at[2] < near) {
+        p->at[2] = near;
         p->flags |= 8;
     }
     p->x = p->at[0] * 175 / p->at[2];

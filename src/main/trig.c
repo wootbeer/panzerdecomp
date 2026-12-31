@@ -79,10 +79,11 @@ short unfold_octant(int octant, short angle)
 
 short arcsine(long x)
 {
-    int negative = 0;
+    long zero = 0;
+    int negative = zero;
     short angle;
 
-    if (x < 0) {
+    if (x < zero) {
         x = -x;
         negative = -1;
     }
@@ -97,10 +98,11 @@ short arcsine(long x)
 
 short arccosine(long x)
 {
-    int negative = 0;
+    long zero = 0;
+    int negative = zero;
     short angle;
 
-    if (x < 0) {
+    if (x < zero) {
         x = -x;
         negative = -1;
     }
