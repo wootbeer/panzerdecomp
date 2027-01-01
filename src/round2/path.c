@@ -60,8 +60,8 @@ void step_06098150(Scenery *t)
 {
     Thing *thing = t->thing;
     long seen[3];
-    long far[5] = { 0x32000, 0x64000, 0x96000, 0xc8000, 0x7fffffff };       /* 060B7E5C */
-    long shade[4] = { 0x32000, 0x64000, 0x96000, 0x7fffffff };              /* 060B7E70 */
+    long far[5] = { 0xc800, 0x12c00, 0x19000, 0x1c200, 0x7fffffff };       /* 060B7E5C */
+    long shade[4] = { 0x19000, 0x1f400, 0x25800, 0x7fffffff };              /* 060B7E70 */
     int i, k;
 
     switch (t->step) {

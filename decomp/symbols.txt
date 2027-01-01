@@ -1546,6 +1546,9 @@
 060C27E8 laser2_size
 060C27F0 laser2_shades
 [round8]
+# the compiler's own, for bit-fields: one is set, one is got
+0609B470 _bfswu
+0609B4D8 _bfxwu
 # the shared files (src/weapon.inc, src/splash.inc)
 06096054 DragonShot
 06096344 DragonShot2

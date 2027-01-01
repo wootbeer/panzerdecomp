@@ -7,14 +7,14 @@ typedef struct {
     char unknown_14e[2];
     Moving moving;                      /* 150 */
     char unknown_164[12];
-    short turn, count;                  /* 170 */
+    short own[2];                       /* 170 */
 } Light;
 typedef struct {
     ENEMY_AT
     short life, can_be_shot;            /* 14E */
     short unknown_152;
     Body body;                          /* 154 */
-    short turn, count;                  /* 1D4 */
+    short own[2];                       /* 1D4: what a kind keeps for itself: how it swings, how long it has been there */
 } Flyer;
 typedef struct { TASK Task *parent; long unknown_14, at[3]; } Puff;
 typedef struct { TASK Task *parent; long at[3], speed[3], unknown_2c[4], pull[3], unknown_48[3]; void *shape; } Piece;
@@ -38,12 +38,12 @@ void init_06098058(Light *t)
     Moment *p = ram_060B7E4C;
 
     START_MOVING(m, 2, 136, 0xf0ec)
-    t->count = 0;
+    t->own[1] = 0;
 }
 
 void step_06098080(Light *t)
 {
-    if (++t->count >= t->time) GO_ON(t, t->done++)
+    if (++t->own[1] >= t->time) GO_ON(t, t->done++)
 }
 
 void draw_060980C8(Light *t)
@@ -59,8 +59,8 @@ void draw_060980C8(Light *t)
 
 void swing_060980FC(Light *t)
 {
-    *(long *)&t->unknown_102[22] = SINES[t->turn & 4095] * 1536 >> 16;
-    t->turn += 227;
+    *(long *)&t->unknown_102[22] = SINES[t->own[0] & 4095] * 1536 >> 16;
+    t->own[0] += 227;
 }
 
 #define START_FLYER \
@@ -70,8 +70,8 @@ void swing_060980FC(Light *t)
     t->depths = 0; \
     t->life = 1; \
     t->can_be_shot = 1; \
-    t->turn = 0; \
-    t->count = 0;
+    t->own[0] = 0; \
+    t->own[1] = 0;
 #define FLYER_CAN_HIT(power) { \
     Body *b; \
     add_to_layer(&t->body, t->drawn_at); \
@@ -131,7 +131,7 @@ void init_06098288(Flyer *t)
 
 void step_060982DE(Flyer *t)
 {
-    if (++t->count >= t->time) GO_ON(t, t->done++)
+    if (++t->own[1] >= t->time) GO_ON(t, t->done++)
 }
 
 void step_0609832C(Flyer *t)
@@ -165,8 +165,8 @@ void break_06098416(Flyer *t)
 
 void swing_060985A0(Flyer *t)
 {
-    *(long *)&t->unknown_102[22] = SINES[t->turn & 4095] * 256 >> 16;
-    t->turn += 170;
+    *(long *)&t->unknown_102[22] = SINES[t->own[0] & 4095] * 256 >> 16;
+    t->own[0] += 170;
 }
 
 int is_passed_060985C6(Flyer *t)
@@ -191,7 +191,7 @@ void init_060985F4(Flyer *t)
 
 void step_06098644(Flyer *t)
 {
-    if (++t->count >= t->time) GO_ON(t, t->done++)
+    if (++t->own[1] >= t->time) GO_ON(t, t->done++)
 }
 
 void step_06098690(Flyer *t)
@@ -236,8 +236,8 @@ void draw_06098864(Flyer *t)
 
 void swing_0609894C(Flyer *t)
 {
-    *(long *)&t->unknown_102[22] = SINES[t->turn & 4095] * 768 >> 16;
-    t->turn += 68;
+    *(long *)&t->unknown_102[22] = SINES[t->own[0] & 4095] * 768 >> 16;
+    t->own[0] += 68;
 }
 
 void break_06098978(Flyer *t)

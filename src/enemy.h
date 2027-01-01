@@ -104,7 +104,9 @@ char aim_0601BF1C(long *from, long speed, long *to);
     short flags;                        /* 18: 1: it goes on to what is next in its list */ \
     short time, age, unknown_1e;        /* 1A */ \
     short done;                         /* 20 */ \
-    char unknown_22[12]; \
+    char unknown_22[8]; \
+    short drawn;                        /* 2A: how it is drawn: 8: its movement only once */ \
+    char unknown_2c[2]; \
     short count_a, count_b, count_c;    /* 2E */ \
     void *list_a, *list_b, *list_c;     /* 34: how it turns, swings and goes */ \
     char unknown_40[52]; \

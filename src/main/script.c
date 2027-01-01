@@ -64,9 +64,8 @@ void move_by_orders(Mover *t)
     short to[3];
     long n;
 
-    if (*at == 0) goto move;
-    t->picture++;
-    if (t->picture >= t->pictures) {
+    if (*at) {
+    if (++t->picture >= t->pictures) {
         if (s->flags & 8) t->picture = t->pictures - 1;
         else t->picture = 0;
     }
@@ -164,6 +163,7 @@ void move_by_orders(Mover *t)
             goto move;
         }
     } while (1);
+    }
 move:
     t->spin[0] += t->faster[0];
     t->spin[1] += t->faster[1];
@@ -172,8 +172,8 @@ move:
     t->turn[1] += t->spin[1];
     t->turn[2] += t->spin[2];
     if (t->each) t->each(t);
-    t->at[0] = t->speed[0] + t->at[0];
-    t->at[1] = t->speed[1] + t->at[1];
+    t->at[0] = t->speed[0] + t->at[0],
+    t->at[1] = t->speed[1] + t->at[1],
     t->at[2] = t->speed[2] + t->at[2];
 }
 

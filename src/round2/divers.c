@@ -197,13 +197,13 @@ end: ;
 /* the four of them */
 void add_06093D5C(Task *t)
 {
-    int i;
+    int i = 0;
 
-    for (i = 0; i < 4; i++) {
+    do {
         Runner *p = (Runner *)add_task(t, run_06015C98);
 
         p->list = ram_060B0704[i].list;
-    }
+    } while (++i < 4);
 }
 
 void init_06093DB0(Diver *t)

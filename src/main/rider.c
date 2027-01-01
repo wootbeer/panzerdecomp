@@ -745,7 +745,10 @@ void set_colours_06013FD8(Task *t)
     Coloured *b = (Coloured *)((char *)t + 28);
     int i;
 
-    for (i = 0; i < 15; i++) b->colours[i] = 0xc210;
+    i = 0;
+    do {
+        b->colours[i] = 0xc210;
+    } while (++i < 15);
 }
 
 void set_0601400E(Task *t)
