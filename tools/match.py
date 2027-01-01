@@ -41,7 +41,8 @@ class Program(M.Game):
     def __init__(s,program):
         m,c,st=game(program); super().__init__(m.data,m.base,symbols(program)); s.c=c
         def after_end(x): return x-2 not in c.ins or x-4 in c.ins and c.ins[x-4].text.startswith(('rts','bra','jmp','rte'))
-        s.st={x for x in st if after_end(x)}|{x for x in s.names.values() if x in c.ins}      # codemap also has places in a routine
+        def ending(x): return x in c.ins and c.ins[x].text=='lds.l @r15+,pr'     # behind a jump to another routine: the rest of the one before
+        s.st={x for x in st if after_end(x) and not ending(x)}|{x for x in s.names.values() if x in c.ins}      # codemap also has places in a routine
     def theirs(s,a,end=None):
         z=end or min((x for x in s.st if x>a),default=max(s.c.ins)+2)
         K=[k for k in range(a,z,2) if k in s.c.ins]

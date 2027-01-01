@@ -16,7 +16,7 @@ typedef struct {
     short what, what_before, unknown_16c, count;        /* 168 */
     char unknown_170[4];
     Path path;                          /* 174 */
-    long (*drawn)[3];                   /* 198 */
+    long (*drawn_to)[3];                   /* 198 */
     Body *bodies[LARGE];                /* 19C */
     char size[LARGE];                   /* 1C4: 16 is as it was made */
     char seen[LARGE];                   /* 1CE: 1: it is in view */
@@ -268,13 +268,13 @@ void throw_0609562C(Worm *t, long *at, int n)
         t->path.c[i][1] = 0; \
         t->path.c[i][2] = 0; \
     } \
-    t->drawn = get_memory(t, LARGE * 12); \
+    t->drawn_to = get_memory(t, LARGE * 12); \
     i = 9; \
     do { \
         t->can_be_shot[i] = 1; \
         t->seen[i] = 0; \
         t->bodies[i] = new_body(); \
-        t->drawn[i][2] = 0x271000; \
+        t->drawn_to[i][2] = 0x271000; \
         t->size[i] = 16; \
         t->bodies[i]->place.group = 2; \
         add_child(0, t->bodies[i]); \
@@ -366,20 +366,20 @@ void see_06095E9C(Worm *t)
 
     for (i = 0; i < t->path.n; i++) {
         if (t->seen[i] & 1 ? 1 : 0) {
-            t->drawn[i][1] -= 2560;
+            t->drawn_to[i][1] -= 2560;
         } else {
             v[0] = t->path.at[i][0];
             v[1] = 0;
             v[2] = t->path.at[i][2];
-            transform_0601F2BC(v, t->drawn[i], top_matrix);
+            transform_0601F2BC(v, t->drawn_to[i], top_matrix);
         }
-        add_target(t, t->drawn[i], &t->can_be_shot[i], 0, t->drawn[i]);
+        add_target(t, t->drawn_to[i], &t->can_be_shot[i], 0, t->drawn_to[i]);
         q = t->bodies[i];
-        add_to_layer(q, t->drawn[i]);
+        add_to_layer(q, t->drawn_to[i]);
         HARMS(q, 6, 32, (long *)0)
         q->is_hit = 0;
         q->tests = 1;
-        set_sphere(q, t->drawn[i], 2560);
+        set_sphere(q, t->drawn_to[i], 2560);
     }
     show_on_radar(t->at, 375);
 }
@@ -432,9 +432,9 @@ void end_0609605E(Worm *t)
     { \
         Matrix *top = top_matrix; \
  \
-        t->drawn[i][0] = (*top)[9]; \
-        t->drawn[i][1] = (*top)[10]; \
-        t->drawn[i][2] = (*top)[11]; \
+        t->drawn_to[i][0] = (*top)[9]; \
+        t->drawn_to[i][1] = (*top)[10]; \
+        t->drawn_to[i][2] = (*top)[11]; \
     }
 #define DRAW_MOVING(shape, list, now, colours) { \
     long *move = list; \
@@ -792,13 +792,13 @@ void init_06097360(Worm *t)
         t->path.c[i][1] = 0;
         t->path.c[i][2] = 0;
     } while (--i >= 0);
-    t->drawn = get_memory(t, PARTS * 12);
+    t->drawn_to = get_memory(t, PARTS * 12);
     i = 4;
     do {
         t->can_be_shot[i] = 1;
         t->seen[i] = 0;
         t->bodies[i] = new_body();
-        t->drawn[i][2] = 0x271000;
+        t->drawn_to[i][2] = 0x271000;
         t->size[i] = 16;
         t->bodies[i]->place.group = 2;
         add_child(0, t->bodies[i]);
@@ -847,15 +847,15 @@ void step_06097648(Worm *t)
         v[0] = t->path.at[0][0];
         v[1] = 0;
         v[2] = t->path.at[0][2];
-        transform_0601F2BC(v, t->drawn[0], top_matrix);
+        transform_0601F2BC(v, t->drawn_to[0], top_matrix);
     }
-    add_target(t, t->drawn[0], t->can_be_shot, 0, t->drawn[0]);
+    add_target(t, t->drawn_to[0], t->can_be_shot, 0, t->drawn_to[0]);
     q = t->bodies[0];
-    add_to_layer(q, t->drawn[0]);
+    add_to_layer(q, t->drawn_to[0]);
     HARMS(q, 6, 30, (long *)0)
     q->is_hit = 0;
     q->tests = 1;
-    set_sphere(q, t->drawn[0], 1280);
+    set_sphere(q, t->drawn_to[0], 1280);
     show_on_radar(t->at, 374);
 }
 
@@ -919,9 +919,9 @@ void draw_060977E8(Worm *t)
             {
                 Matrix *top = top_matrix;
 
-                t->drawn[i][0] = (*top)[9];
-                t->drawn[i][1] = (*top)[10];
-                t->drawn[i][2] = (*top)[11];
+                t->drawn_to[i][0] = (*top)[9];
+                t->drawn_to[i][1] = (*top)[10];
+                t->drawn_to[i][2] = (*top)[11];
             }
             scale_top_z(length[i]);
             scale_top_x(ram_060B7738[(t->age + i) & 15]);
