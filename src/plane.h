@@ -71,6 +71,7 @@ extern Rotation ram_060829A4[4];
 extern long *ram_06084B68[4];           /* how large each line is drawn */
 typedef struct { long sines[4096]; } Sines;
 typedef struct { short x, y, z; } Turn;
+typedef struct { long first[512], second[512]; } Factors;    /* of the sea's lines */
 typedef struct {
     long x, y;
     char unknown_08[16];
@@ -96,6 +97,7 @@ extern long extra_weapons_xyz, extra_weapons_abc;
 extern TaskRoutine ram_0603EF7C[], ram_06046B30[];
 extern Turn ram_0607FB58;
 extern long ram_0607FB4C[3], ram_06049F2C[], ram_06082B64[];
+#define FACTORS ((Factors *)ram_06082B64)
 void step_060117D4(Task *t);
 void DragonShot(Task *t);
 void DragonShot2(Task *t);

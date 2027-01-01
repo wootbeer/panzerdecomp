@@ -87,10 +87,8 @@ void step_060901F8(Task *t)
 
 void step_06090220(Sea *t)
 {
-    volatile Turn *turn = &ram_0607FB58;
+    short *turn = (short *)&ram_0607FB58;
     Place *p = &t->place;
-    long *f;
-    short n;
 
     switch (t->step) {
     case 0:
@@ -105,10 +103,9 @@ void step_06090220(Sea *t)
         registers->cycle_a0 = 0x3fff7fff, changed = 1;
         set_turning_maps(0, ram_060B3028);
         set_turning_maps(1, ram_060B3068);
-        set_factors(6, (f = ram_06082B64), f + 512, (void *)0x25e20000, 128);
+        set_factors(6, FACTORS->first, FACTORS->second, (void *)0x25e20000, 128);
         init_rotations(5, (char *)0x25e24000);
-        *(short *)0x25e25000 = 0x500;
-        registers->lines = registers->lines & 0xfff80000 | 0x12800;
+        *(short *)0x25e25000 = 0x500, registers->lines = registers->lines & 0xfff80000 | 0x12800;
         *(short *)0x25e25002 = 0x5e92;
         registers->back = registers->back & 0xfff80000 | 0x12801;
         registers->ccctl = registers->ccctl & ~0x100 | (1 ? 0x100 : 0), changed = 1;
@@ -124,18 +121,17 @@ void step_06090220(Sea *t)
         t->wave_speed = 2;
         t->step++;
     case 1:
-        if (turn->x == 0) n = -11;
-        else n = turn->x;
-        p->turn[0] = n;
+        if (turn[0] == 0) p->turn[0] = -11;
+        else p->turn[0] = turn[0];
         p->turn[1] = 0;
-        p->turn[2] = turn->z;
+        p->turn[2] = turn[2];
         start_turning(0);
         turn_060905BC(ram_0607FB4C, p->turn);
         add_frame_copy(6);
         update_rotation();
         if (ram_06049F2C[0]) wave_06090508(t);
         t->line = copy_0602BC9C(ram_060B30FC);
-        p->x = 0x660000 - (turn->y << 13);
+        p->x = 0x660000 - (turn[1] << 13);
         p->y = (227 - t->line) << 16;
         start_turning(1);
         turn_plane_z(-p->turn[2]);

@@ -39,7 +39,7 @@ extern short ram_0607FBBC;
 extern long ram_060959F4[], ram_06095A28[], ram_06095A34[], ram_06095974[], ram_060959B4[], ram_06095BB4[], ram_06095C00[], ram_06095C0C[];
 extern void *ram_06095968[];
 extern char ram_06095BE8[];
-extern void *ram_06095AE8[][9];         /* the same shape, seen from nearer and nearer */
+extern char ram_06095AE8[];            /* three shapes for each step, 12 bytes: seen from nearer and nearer */
 void look_at_plane(long *at, short *angle);
 int unpack_later(long from, void *to);
 void set_sprite_options(long *options);
@@ -53,7 +53,6 @@ void step_06094B9C(Sea *t)
 {
     short *turn = (short *)&ram_0607FB58;
     Place *p = &t->place;
-    long *f;
 
     switch (t->step) {
     case 0:
@@ -68,10 +67,9 @@ void step_06094B9C(Sea *t)
         registers->cycle_a0 = 0x3fff7fff, changed = 1;
         set_turning_maps(0, ram_06095974);
         set_turning_maps(1, ram_060959B4);
-        set_factors(6, (f = ram_06082B64), f + 512, (void *)0x25e20000, 128);
+        set_factors(6, FACTORS->first, FACTORS->second, (void *)0x25e20000, 128);
         init_rotations(5, (char *)0x25e24000);
-        *(short *)0x25e25000 = 0x500;
-        registers->lines = registers->lines & 0xfff80000 | 0x12800;
+        *(short *)0x25e25000 = 0x500, registers->lines = registers->lines & 0xfff80000 | 0x12800;
         *(short *)0x25e25002 = 0x77ff;
         registers->back = registers->back & 0xfff80000 | 0x12801;
         registers->order_f0 = 0x404;
@@ -83,7 +81,8 @@ void step_06094B9C(Sea *t)
         registers->planes_fc = 3, changed = 1;
         t->step++;
     case 1:
-        p->turn[0] = turn[0] == 0 ? -11 : turn[0];
+        if (turn[0] == 0) p->turn[0] = -11;
+        else p->turn[0] = turn[0];
         p->turn[1] = turn[1];
         p->turn[2] = turn[2];
         start_turning(0);
@@ -129,15 +128,15 @@ void draw_06094E40(Flying *t)
     }
     push_matrix();
     translate_top(t->at);
-    DRAW(ram_06095AE8[(unsigned char)n][0])
-    DRAW(ram_06095AE8[(unsigned char)n][1])
-    DRAW(ram_06095AE8[(unsigned char)n][2])
-    DRAW(ram_06095AE8[(short)n][3])
-    DRAW(ram_06095AE8[(short)n][4])
-    DRAW(ram_06095AE8[(short)n][5])
-    DRAW(ram_06095AE8[(short)n][6])
-    DRAW(ram_06095AE8[(short)n][7])
-    DRAW(ram_06095AE8[(short)n][8])
+    DRAW(((void **)(ram_06095AE8 + (unsigned char)((unsigned char)n * 12)))[0])
+    DRAW(((void **)(ram_06095AE8 + (unsigned char)((unsigned char)n * 12)))[1])
+    DRAW(((void **)(ram_06095AE8 + (unsigned char)((unsigned char)n * 12)))[2])
+    DRAW(((void **)(ram_06095AE8 + (short)((short)n * 12)))[3])
+    DRAW(((void **)(ram_06095AE8 + (short)((short)n * 12)))[4])
+    DRAW(((void **)(ram_06095AE8 + (short)((short)n * 12)))[5])
+    DRAW(((void **)(ram_06095AE8 + (short)((short)n * 12)))[6])
+    DRAW(((void **)(ram_06095AE8 + (short)((short)n * 12)))[7])
+    DRAW(((void **)(ram_06095AE8 + (short)((short)n * 12)))[8])
     pop_matrix();
 }
 
@@ -165,14 +164,14 @@ static int is_unpacked(void)
 
 void step_title_picture(Flying *t)
 {
-    Demo *d = t->demo;
-    long now = d->now;
+    long now = t->demo->now;
 
     switch (t->step) {
     case 0:
         registers->planes_f8 = 0;
         registers->planes_fa = 0x700;
-        registers->planes_fc = 0, changed = 1;
+        registers->planes_fc = 0;
+        changed = 1;
         registers->ramctl = registers->ramctl & 0xff00, changed = 1;
         registers->cycle_a0 = 0x37ffffff, changed = 1;
         CYCLE(2) = 0xfeeeeeee, changed = 1;
@@ -181,7 +180,7 @@ void step_title_picture(Flying *t)
         t->step++;
         break;
     case 1:
-        if (is_unpacked() == 1) t->step++;
+        if ((*(short *)&unpacking == 0) == 1) t->step++;
         else break;
     case 2:
         if (now >= 509) t->step++;
@@ -233,34 +232,25 @@ void fade_title_picture(Fading *t)
 }
 
 #pragma inline(draw_picture)
-static void draw_picture(Sprite *s)
+#pragma inline(add_entry)
+static void add_entry(Drawn *d, int depth)
 {
-    Command *c = drawn.command++;
-    Picture *p;
-    Entry *n;
+    Entry *n = d->next;
 
-    c->control = s->control;
-    c->mode = s->mode;
-    c->colour = s->colour;
-    p = &pictures[s->picture];
-    c->address = p->address;
-    c->size = p->size;
-    c->xa = s->at[0];
-    c->ya = -s->at[1];
-    drawn.last = ((long)c - COMMANDS) >> 3;
-    drawn.commands++;
-    n = drawn.next;
-    n->depth = 1;
-    n->first = drawn.last;
-    n->last = drawn.last;
-    drawn.next++;
-    drawn.count++;
+    n->depth = depth;
+    n->first = d->last;
+    n->last = d->last;
+    d->next++;
+    d->count++;
 }
 
 void step_06095342(Showing *t)
 {
     Sprite *s = &t->sprite;
     short *at;
+    Drawn *d;
+    Command *c;
+    Picture *p;
 
     switch (t->step) {
     case 0:
@@ -280,11 +270,22 @@ void step_06095342(Showing *t)
         at[0] += at[2];
         at = s->at;
         at[1] += at[3];
-        t->left--;
-        if (t->left <= 0) t->routine = 0;
+        if ((t->left = t->left - 1) <= 0) t->routine = 0;
         break;
     }
-    draw_picture(s);
+    d = &drawn;
+    c = d->command++;
+    c->control = s->control;
+    c->mode = s->mode;
+    c->colour = s->colour;
+    p = &pictures[s->picture];
+    c->address = p->address;
+    c->size = p->size;
+    c->xa = s->at[0];
+    c->ya = -s->at[1];
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    add_entry(d, 1);
 }
 
 void nothing_0609544A(Task *t)

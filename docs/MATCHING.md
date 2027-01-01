@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-589 routines of `main` so far: **419 have the game's code**, 306 of them also the constants in the same places. The other places depend on the
+589 routines of `main` so far: **420 have the game's code**, 307 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -101,6 +101,14 @@ don't belong there. Sorting the sources that way gave 28 routines their bytes, a
 - the address of a local array passed as it is, or through a pointer variable of its own
 - a local pointer set once at the top of a loop's body (`Drawn *to = d;`) or once in each case: the code is nearly the same, but r10 and r11
   change places. Both are found in `draw.c`
+- `x = 0; changed = 1;` as two statements and `x = 0, changed = 1;` as one: the order of the loads around them (`step_title_picture` needs the
+  first, the sea the second)
+- `t->now++; if (t->now == ...)` and `if (++t->now == ...)`: the next scratch register; `if ((t->left = t->left - 1) <= 0)` keeps the store in
+  front of the test where `--t->left <= 0` moves it behind the branch
+- the two halves of a table as two arrays of a struct, `table->first, table->second`, and not `table, table + 512`: the address is kept on the
+  stack for the second use (the sea went from .81 to .93 in the training course and from .82 to .90 in the second episode, with the next one)
+- `if (x == 0) y = -11; else y = x;` with the store in both branches, and the angles read as an array of `short`
+- a command for the drawing written out in the routine, and only what adds it to the list inlined (`step_06095342` .49 to all of it, `draw_bars` .59 to .97)
 - a counter alone at its address may be the first of an array: `count[0]` gives other scratch registers than `count`
 - a pointer copied before it is used, and the first field named by its own name: `q = &p->x0; p->x1 -= 5;`
 - corners in an array of `short`: read through a `short *q` that is set right where the first is projected; the address of the second corner is
@@ -154,12 +162,15 @@ of what begins at which frame, and one more track has the sounds.
 
 | file | what | matches |
 |---|---|---|
-| `start.c` | the start, the black bars, the tracks and their clock | 8 of 11 |
-| `demo.c` | the sea, the dragon going by, the title's picture | 3 of 9 |
+| `start.c` | the start, the black bars, the tracks and their clock | 9 of 11 |
+| `demo.c` | the sea, the dragon going by, the title's picture | 5 of 9 |
 
-Of these, 9 have the same bytes as well. The rest: `step_sound_track` .98, `fade_title_picture` .97, `draw_06094E40` .96, `step_demo` .93,
-`step_06094B9C` .92, `step_title_picture` .85, `how_far_060950C4` .81, `draw_bars` .59, `step_06095342` .49. In most of them only the choice
-of registers differs. The demonstrations `demo5` and `demo8` have ten of the routines in `start.c` with the same instructions, all but the first.
+Of these, 10 have the same bytes as well. The rest: `step_sound_track` .98, `draw_bars`, `step_06094B9C`, `draw_06094E40` and
+`fade_title_picture` .97, `how_far_060950C4` .81.
+
+The sea is moved by nearly the same routine here, in the training course and in the first two episodes (`step_060900A8` .93, `step_06090220` .92,
+`step_060901E8` .90). What is left is mostly the same in all four: for the last `move_plane` the game puts the place's address on the stack
+and reads through two copies of it; here the address is either not kept or copied once more first. The demonstrations `demo5` and `demo8` have ten of the routines in `start.c` with the same instructions, all but the first.
 
 ## The first episode
 
@@ -272,13 +283,13 @@ Forms of C found with these files:
   something about its C: `draw_06094504` had 253 with a variable for the last part's number, and has 238 with the number itself.
 - `p->at[i][3] - p->at[i][0]` is the way from one point of a line to the next; with `p->at[i + 1][0]` the address goes to the stack as well.
 
-`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 117 with the game's code and 82 with the same bytes:
+`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 118 with the game's code and 83 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, its water and sky | 2 of 4 |
 | `hummer.c` | a haze over the sea; the last small enemy, which can be heard while it is there | 10 of 14 |
-| `worm.c` | two worms, one of ten parts and one of five: what they throw, and how they break | 19 of 35 |
+| `worm.c` | two worms, one of ten parts and one of five: what they throw, and how they break | 20 of 35 |
 | `path.c` | lines of points, such as a worm: each point follows the one before it, and waves run along | 2 of 7 |
 | `snake.c` | a long worm whose two ends open | 0 of 4 |
 | `bee.c` | the first small enemy; a place on a curve, and which way the curve goes there | 7 of 11 |

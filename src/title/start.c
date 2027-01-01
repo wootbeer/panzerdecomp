@@ -97,28 +97,12 @@ void start_06090000(Task *t)
 }
 
 /* a black bar at the top and at the bottom, as in a cinema */
-#pragma inline(draw_shape)
-static void draw_shape(Sprite *s)
+#pragma inline(add_entry)
+static void add_entry(Drawn *d, short depth)
 {
-    Drawn *d = &drawn;
-    Command *c = d->command++;
-    Entry *n;
+    Entry *n = d->next;
 
-    c->control = s->control;
-    c->mode = s->mode;
-    c->colour = s->colour;
-    c->xa = s->at[0];
-    c->ya = -s->at[1];
-    c->xb = s->at[2];
-    c->yb = -s->at[3];
-    c->xc = s->at[4];
-    c->yc = -s->at[5];
-    c->xd = s->at[6];
-    c->yd = -s->at[7];
-    d->last = ((long)c - COMMANDS) >> 3;
-    d->commands++;
-    n = d->next;
-    n->depth = 1;
+    n->depth = depth;
     n->first = d->last;
     n->last = d->last;
     d->next++;
@@ -128,6 +112,8 @@ static void draw_shape(Sprite *s)
 void draw_bars(Bars *t)
 {
     Sprite *a = &t->top, *b = &t->bottom;
+    Drawn *d;
+    Command *c;
 
     switch (t->step) {
     case 0:
@@ -154,8 +140,38 @@ void draw_bars(Bars *t)
     case 1:
         break;
     }
-    draw_shape(a);
-    draw_shape(b);
+    d = &drawn;
+    c = d->command++;
+    c->control = a->control;
+    c->mode = a->mode;
+    c->colour = a->colour;
+    c->xa = a->at[0];
+    c->ya = -a->at[1];
+    c->xb = a->at[2];
+    c->yb = -a->at[3];
+    c->xc = a->at[4];
+    c->yc = -a->at[5];
+    c->xd = a->at[6];
+    c->yd = -a->at[7];
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    add_entry(d, 1);
+    d = &drawn;
+    c = d->command++;
+    c->control = b->control;
+    c->mode = b->mode;
+    c->colour = b->colour;
+    c->xa = b->at[0];
+    c->ya = -b->at[1];
+    c->xb = b->at[2];
+    c->yb = -b->at[3];
+    c->xc = b->at[4];
+    c->yc = -b->at[5];
+    c->xd = b->at[6];
+    c->yd = -b->at[7];
+    d->last = ((long)c - COMMANDS) >> 3;
+    d->commands++;
+    add_entry(d, 1);
 }
 
 void say_it_is_over(Task *t)
@@ -179,7 +195,8 @@ void step_demo(Demo *t)
         t->step++;
         break;
     case 1:
-        if (++t->now == t->length - 1) t->step++;
+        t->now++;
+        if (t->now == t->length - 1) t->step++;
         break;
     case 2:
         break;
