@@ -170,7 +170,32 @@ Of these, 10 have the same bytes as well. The rest: `step_sound_track` .98, `dra
 
 The sea is moved by nearly the same routine here, in the training course and in the first two episodes (`step_060900A8` .93, `step_06090220` .92,
 `step_060901E8` .90). What is left is mostly the same in all four: for the last `move_plane` the game puts the place's address on the stack
-and reads through two copies of it; here the address is either not kept or copied once more first. The demonstrations `demo5` and `demo8` have ten of the routines in `start.c` with the same instructions, all but the first.
+and reads through two copies of it; here the address is either not kept or copied once more first.
+
+## The three demonstrations
+
+`demo1`, `demo5` and `demo8` are films of the same kind as the one before the title, so the ten routines that run one are shared: they are in
+`src/film.inc` (with `src/film.h`), and the title and the three demonstrations each include it after their own start. All 70 routines of their
+own are written: 54 have the same instructions, 42 the same bytes.
+
+| Program | What is in it | Same instructions | Same bytes |
+| --- | --- | --- | --- |
+| `demo1` | the sea; shapes that are drawn simpler and in other colours when they are far | 11 of 17 | 8 |
+| `demo5` | the sea; ships and flyers on ways given frame by frame, with fire, trails and water around them | 31 of 38 | 25 |
+| `demo8` | two shapes that go along one way; the way is made a little lower at each frame | 12 of 15 | 9 |
+
+What helped here:
+
+- `at[0] = (*(Matrix *)m)[9]` with `m` a `long *` read from `top_matrix` once: the matrix's address is read once and then copied. With
+  `(*top_matrix)[9]` it's read again each time.
+- `*to = *from + down; from++; to++;` in three statements: the steps of the two pointers stay where they are. With `*to++ = *from++ + down` the
+  store goes through a copy of the address.
+- `demo8` passes the frame to `draw_0602374C` as it is, where the others make it a short first: that file must have seen it declared with a `long`
+  (`DRAWN_NOW` in `src/enemy.h`).
+
+What is left: the sea's last call has the same difference as in the title and the episodes. `draw_06094FCC` keeps the address of the distance on
+the stack, here in a register. `splash_06095C64` only uses other scratch registers in the last two of its five parts. Three are a single
+instruction that is earlier or later.
 
 ## The first episode
 

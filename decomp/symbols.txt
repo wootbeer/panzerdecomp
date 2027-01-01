@@ -1210,10 +1210,10 @@
 06090000 start_06090000
 06090094 draw_bars
 06090270 say_it_is_over
-06090278 end_06090278
+06090278 end_film_task
 0609027E step_demo
 060902E8 step_track
-0609032E fade_out_0609032E
+0609032E fade_out_film
 06090394 step_sound_track
 060904F4 set_length
 060904FC add_tracks
@@ -1228,6 +1228,10 @@
 06095288 fade_title_picture
 06095342 step_06095342
 0609544A nothing_0609544A
+# the film
+06095A40 film_length
+06095A44 film_sounds
+06095AB8 film_tracks
 # the shared files (src/weapon.inc, src/splash.inc)
 06091E60 DragonRay2
 06092238 DragonRay3
@@ -1662,6 +1666,28 @@
 0609ABCC laser2_size
 0609ABD4 laser2_shades
 [demo1]
+06090000 start_06090000
+060900A4 draw_bars
+06090280 say_it_is_over
+06090288 end_film_task
+0609028E step_demo
+060902F8 step_track
+0609033E fade_out_film
+060903A4 step_sound_track
+06090504 set_length
+0609050C add_tracks
+06090548 step_later_sound
+# what goes by
+06094BAC step_06094BAC
+06094E80 turn_06094E80
+06094FB4 show_colours_06094FB4
+06094FCC draw_06094FCC
+06095146 shades_06095146
+0609516C nothing_0609516C
+# the film
+0609A7E4 film_length
+0609A7E8 film_sounds
+0609ABCC film_tracks
 # the shared files (src/weapon.inc, src/splash.inc)
 06090638 DragonShot
 060908A4 DragonShot2
@@ -1720,6 +1746,48 @@
 06095644 laser2_size
 0609564C laser2_shades
 [demo5]
+06090000 start_06090000
+060900A4 draw_bars
+06090280 say_it_is_over
+06090288 end_film_task
+0609028E step_demo
+060902F8 step_track
+0609033E fade_out_film
+060903A4 step_sound_track
+06090504 set_length
+0609050C add_tracks
+06090548 step_later_sound
+# what goes by
+06094BAC step_06094BAC
+06094E74 show_colours_06094E74
+06094E8C add_06094E8C
+06094F0C add_06094F0C
+06094F80 add_06094F80
+06094FF4 step_06094FF4
+060950DC step_060950DC
+0609518A step_0609518A
+060952F4 step_060952F4
+06095448 step_06095448
+060954F0 step_060954F0
+0609559E step_0609559E
+06095708 step_06095708
+0609585C step_0609585C
+06095904 add_06095904
+06095948 step_06095948
+06095A54 step_06095A54
+06095B20 step_06095B20
+06095BCC draw_06095BCC
+06095C64 splash_06095C64
+06095DA8 step_06095DA8
+06095E6C step_06095E6C
+06095EC4 step_06095EC4
+06096108 add_trail_06096108
+06096122 step_06096122
+060961C0 nothing_060961C0
+# the film
+0609DAEC film_length
+0609DAF0 film_sounds
+0609E0D4 film_tracks
 # the shared files (src/weapon.inc, src/splash.inc)
 06090638 DragonShot
 060908A4 DragonShot2
@@ -1778,6 +1846,26 @@
 06096648 laser2_size
 06096650 laser2_shades
 [demo8]
+06090000 start_06090000
+060900A4 draw_bars
+06090280 say_it_is_over
+06090288 end_film_task
+0609028E step_demo
+060902F8 step_track
+0609033E fade_out_film
+060903A4 step_sound_track
+06090504 set_length
+0609050C add_tracks
+06090548 step_later_sound
+# what goes by
+06094BAC step_06094BAC
+06094E74 lower_06094E74
+06094EBC draw_06094EBC
+0609506E nothing_0609506E
+# the film
+0609AA90 film_length
+0609AA94 film_sounds
+0609AB0C film_tracks
 # the shared files (src/weapon.inc, src/splash.inc)
 06090638 DragonShot
 060908A4 DragonShot2

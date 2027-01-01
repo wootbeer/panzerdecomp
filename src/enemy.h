@@ -53,7 +53,10 @@ int draw_moving(Moving *m);
 int next_picture(Moving *m);
 void share_06023208(void *shape);
 void share_06023388(void *shape);
-void draw_0602374C(void *shape, long **move, short now, long *parts, long *places, long *depths);
+#ifndef DRAWN_NOW
+#define DRAWN_NOW short
+#endif
+void draw_0602374C(void *shape, long **move, DRAWN_NOW now, long *parts, long *places, long *depths);
 int add_target(void *a, void *b, short *flags, void *d, long *at);
 void show_on_radar(long *at, int picture);
 char aim_0601BF1C(long *from, long speed, long *to);
