@@ -19,6 +19,10 @@
 [round10]
 06090164        # follows the routine before it, which goes on into it
 06098BB0        # only data points to it
+
+[round5]
+060ABE8A        # 060AC282 ends with a jump to it
+
 [round8]
 06092FF8        # follows another routine's constants; 06092C1A jumps to it
 0609119C        # its first part is called alone; the step before it jumps here
