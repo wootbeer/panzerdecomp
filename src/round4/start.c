@@ -24,8 +24,8 @@ void start_06090000(Task *t)
             case 3:
                 ram_0608681C.shot = DragonShot3;
                 break;
-            case 1:
             default:
+            case 1:
                 ram_0608681C.shot = usual;
                 break;
             }
@@ -44,8 +44,8 @@ void start_06090000(Task *t)
         case 3:
             ram_0608681C.ray = DragonRay;
             break;
-        case 1:
         default:
+        case 1:
             ram_0608681C.ray = ray;
             break;
         }

@@ -202,11 +202,11 @@ instruction that is earlier or later.
 
 ## The first episode
 
-`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 179 of them with the game's code and 124 also with the constants in the same places:
+`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 182 of them with the game's code and  also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
-| `start.c` | the start of the episode, its water and sky | 2 of 6 |
+| `start.c` | the start of the episode, its water and sky | 3 of 6 |
 | `burst.c` | what bursts | 10 of 11 |
 | `pieces.c` | what goes off and what flies apart: pictures, parts that fall | 8 of 9 |
 | `enemy.c` | the small enemies, one kind after the other | 39 of 41 |
@@ -311,11 +311,11 @@ Forms of C found with these files:
   something about its C: `draw_06094504` had 253 with a variable for the last part's number, and has 238 with the number itself.
 - `p->at[i][3] - p->at[i][0]` is the way from one point of a line to the next; with `p->at[i + 1][0]` the address goes to the stack as well.
 
-`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 124 with the game's code and 88 with the same bytes:
+`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 125 with the game's code and 89 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
-| `start.c` | the start of the episode, its water and sky | 2 of 4 |
+| `start.c` | the start of the episode, its water and sky | 3 of 4 |
 | `hummer.c` | a haze over the sea; the last small enemy, which can be heard while it is there | 10 of 14 |
 | `worm.c` | two worms, one of ten parts and one of five: what they throw, and how they break | 20 of 35 |
 | `path.c` | lines of points, such as a worm: each point follows the one before it, and waves run along | 3 of 7 |
@@ -350,11 +350,11 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The fourth episode
 
-`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 98 routines, 80 with the game's code and 47 with the same bytes:
+`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 98 routines, 81 with the game's code and 47 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
-| `start.c` | the start of the episode | 1 of 2 |
+| `start.c` | the start of the episode | 2 of 2 |
 | `memory.c` | memory for one with many parts | 2 of 2 |
 | `puffs.c` | puffs that stay with something, go along with the dragon, or fly | 3 of 5 |
 | `foe1.c` | a thing with joints: three parts behind it, and two sides of five | 22 of 22 |
@@ -380,12 +380,12 @@ Most were right at the first or second try, with what the other episodes taught.
 
 ## The sixth episode
 
-`ROUND8.PRG` has 183 routines, 30 of them the shared ones above. In C so far, all of the other 153, 123 with the game's code and 109 with the
+`ROUND8.PRG` has 183 routines, 30 of them the shared ones above. In C so far, all of the other 153, 124 with the game's code and 110 with the
 same bytes:
 
 | File | What | Same code |
 |---|---|---|
-| `start.c`, `sea.c` | the start of the episode, the sea and its waves | 1 of 4 |
+| `start.c`, `sea.c` | the start of the episode, the sea and its waves | 2 of 4 |
 | `beam.c` | a beam from one of three places of whoever sends it | 1 of 4 |
 | `tail.c` | lights that are carried along, let go, and fly at the dragon with a tail of seven | 0 of 3 |
 | `puffs.c` | what goes off, falls, drips and flies apart | 9 of 13 |
@@ -419,11 +419,11 @@ like in three programs), a jump to a jump that the game keeps in the `hit_` rout
 
 ## The last episode
 
-`ROUND10.PRG` has 147 routines, 29 of them the shared ones above. In C so far, all of the other 118, 79 with the game's code and 69 with the same bytes:
+`ROUND10.PRG` has 147 routines, 29 of them the shared ones above. In C so far, all of the other 118, 80 with the game's code and 70 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
-| `start.c` | the start of the episode | 1 of 2 |
+| `start.c` | the start of the episode | 2 of 2 |
 | `path.c` | lines of points, as in the second episode | 2 of 6 |
 | `serpent.c` | the long ones: how they come, throw, swing, break and are drawn | 36 of 56 |
 | `large.c` | a large one, and what it throws | 18 of 25 |
