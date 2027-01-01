@@ -556,7 +556,7 @@ void change_sound(void)
                 add_command((Command *)&c);
                 break;
             }
-            return;
+            break;
         }
         w--;
     }

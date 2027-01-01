@@ -809,5 +809,7 @@ void step_060A22EC(Waiting *t)
     case 3:
         if (--t->left <= 0) t->routine = 0;
         break;
+    default:
+        break;
     }
 }

@@ -761,6 +761,8 @@ again:
             t->routine = play_round;
             t->step = 3;
             break;
+        default:
+            break;
         }
         break;
     }

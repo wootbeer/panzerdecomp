@@ -237,6 +237,8 @@ void step_0609999C(Launched *t)
     case 3:
         if (--t->wait <= 0) t->routine = 0;
         break;
+    default:
+        break;
     }
 }
 

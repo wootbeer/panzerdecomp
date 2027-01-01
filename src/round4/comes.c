@@ -196,6 +196,8 @@ void choose_06090B62(Jointed *t)
         t->step = 0;
         if (++t->act >= 6U) t->act = 0;
         break;
+    default:
+        break;
     }
     if (ram_0607FB08 < 0) {
         i = 0;

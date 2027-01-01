@@ -242,6 +242,8 @@ void step_060915BC(Boss *t)
             t->now.is_down = 0;
         }
         break;
+    default:
+        break;
     }
 }
 
@@ -325,6 +327,8 @@ void step_06091D48(Boss *t)
             ram_06082938 = t->total = t->score + t->parent->time * 3 + 5778;
             t->now.is_down = 0;
         }
+        break;
+    default:
         break;
     }
 }
@@ -485,6 +489,8 @@ void step_06092704(Boss *t)
             t->now.is_down = 0;
         }
         break;
+    default:
+        break;
     }
 }
 
@@ -609,6 +615,8 @@ void step_060939C8(Boss *t)
             ram_06082938 = t->total = t->score + t->parent->time * 3 + 3552;
             t->now.is_down = 0;
         }
+        break;
+    default:
         break;
     }
 }
@@ -929,6 +937,8 @@ void step_06094A40(Boss *t)
             t->now.is_down = 0;
         }
         break;
+    default:
+        break;
     }
 }
 
@@ -1092,6 +1102,8 @@ void step_06095698(Boss *t)
             t->now.is_down = 0;
         }
         break;
+    default:
+        break;
     }
 }
 
@@ -1248,6 +1260,8 @@ void step_06096040(Boss *t)
             t->now.is_down = 0;
         }
         break;
+    default:
+        break;
     }
 }
 
@@ -1387,6 +1401,8 @@ void step_06096C10(Boss *t)
             ram_06082938 = t->total = t->score + t->parent->time * 3 + 528;
             t->now.is_down = 0;
         }
+        break;
+    default:
         break;
     }
 }
@@ -1542,6 +1558,8 @@ void step_06097894(Boss *t)
             t->total > 1 ? (ram_06082938 = t->total) : (ram_06082938 = 1);
             t->now.is_down = 0;
         }
+        break;
+    default:
         break;
     }
 }

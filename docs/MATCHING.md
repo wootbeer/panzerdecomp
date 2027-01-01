@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-591 routines of `main` so far: **424 have the game's code**, 313 of them also the constants in the same places. The other places depend on the
+591 routines of `main` so far: **425 have the game's code**, 313 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -118,6 +118,9 @@ don't belong there. Sorting the sources that way gave 28 routines their bytes, a
 - the matrix handed on as a local pointer (`long *m = top_matrix;`), not as the global itself
 - `(x & 2 ? 1 : 0)` as a condition: `bt` to the end, `bra` to the body
 - the routines of a file not in the order of their addresses, or one of them missing
+- `default: break;` at the end of a `switch`: a jump to the last `break` goes straight to the end with it, and to a second jump without. Every
+  instruction is the same, only that one jump leads elsewhere, so the likeness says 1.00 and not why it isn't right. Ten routines of the first
+  episode's bosses have it (four came right at once) and `choose_06090B62`, `show_results`; `change_sound` leaves its loop by `break` for the same reason
 - `if (t->from)` where `from` is an array: its address is tested, always true, and the compiler leaves the test in
 
 How the C of the game was written, and what it showed about its compiler: `docs/RULES.md` there. The settings are the profile `panzer`.
@@ -202,7 +205,7 @@ instruction that is earlier or later.
 
 ## The first episode
 
-`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 182 of them with the game's code and 127 also with the constants in the same places:
+`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 186 of them with the game's code and 128 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
@@ -217,9 +220,9 @@ instruction that is earlier or later.
 | `hits.c` | which part of the boss was hit | 7 of 8 |
 | `pair.c` | two that come together, and models that move by tables | 10 of 11 |
 | `props.c` | what stands along the way, and what falls to pieces there | 3 of 7 |
-| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 10 of 40 |
+| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 13 of 40 |
 | `parts.c` | the boss drawn part by part, what can be hit of it, what it drops or sends out | 5 of 13 |
-| `fires.c` | what shoots back, and what is left where it was | 18 of 24 |
+| `fires.c` | what shoots back, and what is left where it was | 19 of 24 |
 | `flock.c` | a group of six that comes from behind and swings beside the dragon | 15 of 16 |
 
 Every kind of enemy has the same set of routines (beginning, look, move, hit, step, end, what is left of it), written once and copied with small changes.
