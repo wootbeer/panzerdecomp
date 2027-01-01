@@ -112,6 +112,42 @@ extern Moment ram_060B8754[];
 extern short ram_060B87D4[];
 typedef struct { TASK Task *parent; long at[3], speed[3], unknown_2c[4], pull[3], unknown_48; Moving moving; long unknown_60[3]; short now; } Falls;
 
+/* under the boss, on the ground */
+typedef struct { TASK struct Under *parent; Moving moving; } Below;
+typedef struct Under { TaskRoutine routine; char unknown_04[28]; long at[3]; char unknown_2c[374]; short right; char unknown_1a4[8]; char stays; } Under;
+extern Moment ram_060B86AC[];
+void draw_moving_nearer(Moving *m, long depth);
+void step_06091F82(Below *t)
+{
+    Moving *m = &t->moving;
+    Under *from = t->parent;
+    Moment *p;
+    long at[3];
+
+    if (!from->routine) {
+        t->routine = 0;
+        return;
+    }
+    if (from->right <= 0 && from->stays) {
+        t->routine = 0;
+        return;
+    }
+    switch (t->step) {
+    case 0:
+        p = ram_060B86AC;
+        START_MOVING(m, 1, 128, 0x1ef0)
+        t->step++;
+    case 1:
+        at[0] = from->at[0];
+        at[1] = 0;
+        at[2] = from->at[2];
+        push_matrix();
+        translate_top(at);
+        draw_moving_nearer(m, 0x12c00);
+        pop_matrix();
+    }
+}
+
 /* it falls, in other colours at each picture, and is gone under the water */
 void step_06092024(Falls *t)
 {

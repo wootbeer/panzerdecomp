@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-591 routines of `main` so far: **430 have the game's code**, 317 of them also the constants in the same places. The other places depend on the
+591 routines of `main` so far: **432 have the game's code**, 319 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -237,7 +237,7 @@ instruction that is earlier or later.
 | `props.c` | what stands along the way, and what falls to pieces there | 3 of 7 |
 | `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 13 of 40 |
 | `parts.c` | the boss drawn part by part, what can be hit of it, what it drops or sends out | 5 of 13 |
-| `fires.c` | what shoots back, and what is left where it was | 19 of 24 |
+| `fires.c` | what shoots back, and what is left where it was | 20 of 24 |
 | `flock.c` | a group of six that comes from behind and swings beside the dragon | 15 of 16 |
 
 Every kind of enemy has the same set of routines (beginning, look, move, hit, step, end, what is left of it), written once and copied with small changes.
@@ -368,19 +368,28 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The third episode
 
-`ROUND3.PRG` has 353 routines, 46 of them the shared ones above. In C so far, 73 routines, 52 with the game's code and 21 with the same bytes:
+`ROUND3.PRG` has 353 routines, 46 of them the shared ones above. In C so far, 177 routines, 137 with the game's code and 84 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, and the ground, a plane that turns with the view | 2 of 3 |
-| `puffs.c` | puffs that stay with something, fly, or fall into the water | 2 of 5 |
-| `fires.c` | what is thrown: how it is drawn, how it burns | 5 of 6 |
+| `puffs.c` | puffs that stay with something, fly, or fall into the water | 3 of 6 |
+| `fires.c` | what is thrown: how it is drawn, how it burns | 9 of 12 |
 | `hull.c` | what is drawn by how far away it is; a model whose every face can be hit | 5 of 7 |
 | `bursts.c` | pictures where something was hit | 3 of 4 |
-| `body.c`, `parts.c` | the boss, drawn part by part as tables say, picture by picture | 28 of 38 |
+| `body.c`, `parts.c` | the boss, drawn part by part as tables say, picture by picture | 57 of 69 |
+| `stages.c` | what the boss does, stage by stage: how it comes and jumps from one side of the way to the other | 20 of 24 |
+| `falls.c` | how the boss loses its halves, and goes on without them | 5 of 9 |
+| `come.c` | what the boss throws up when it comes | 6 of 8 |
+| `hits.c` | where the boss can be hit, its eyes, and what flies off it | 20 of 25 |
 | `small.c` | a shot, a splash, and what stands along the way until it is hit | 7 of 10 |
 
-- Eight of `body.c` differ only in a call to a routine that isn't written yet: the game reaches it with `bsr`, which only happens inside one file.
+- The boss's routines show where files end: `falls.c` calls `go_06095352` by `jsr` though it is near, so it is a file of its own, while in `body.c`
+  the calls are `bsr`.
+- Going on to another stage is a macro with two variables, first the routine, then the boss: only so does the routine's address go to r5.
+- `Motion *m = (Motion *)t->at;` with `m->speed[0] = (0x1e00 - m->at[0]) / t->wait;` gives `neg r1,r1 / add r5,r1`; with a plain pointer to
+  numbers it is `sub`.
+- Turning to an angle has its assignment inside the comparison: `((left = (to - t->aims + t->turning) & 0xfff) >= 0x800 ? left - 0x1000 : left)`.
 
 ## The fourth episode
 

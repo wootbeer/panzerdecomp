@@ -1,7 +1,6 @@
-/* 0609C810: three parts that are drawn along their ways; a ball of fire and what it leaves behind, and smoke */
+/* 0609BF28: what the boss throws from where it has lost a part, as lists say: what, and how long until the next; three parts that are drawn along their ways; a ball of fire and what it leaves behind, and smoke */
 #include "collide.h"
-#include "task.h"
-#include "enemy.h"
+#include "body.h"
 typedef struct { TASK Task *parent; long at[3], speed[3], unknown_2c[8]; Moving moving; } Puff;
 typedef struct {
     TASK
@@ -22,10 +21,192 @@ extern void *ram_060B9088[5];
 extern char ram_060B9AC4[];
 void translate_top_by(long x, long y, long z);
 void rotate_top_xyz(short *angle);
-void share_06023526(void *shape, int colour);
 int draw_moving_at(Moving *m, long *at);
 void step_0601BCC8(Task *t);
 void step_0609CBC4(Puff *t);
+typedef struct { long fast; short wait; } Step;
+typedef struct { long unknown_00; short turn, wait, aims, unknown_0a; long unknown_0c; } Ray;
+typedef struct { long speed[3], fast; short turns, lasts, wait, unknown_16; } Throw;
+#define LIST(STEP) struct { short count; STEP *steps; }
+typedef struct { TASK Boss *parent; LIST(Step) *list; Step *now; short left, wait; } Steps;
+typedef struct { TASK Boss *parent; LIST(Ray) *list; Ray *now; long *at; short left, wait; } Rays;
+typedef struct { TASK Boss *parent; LIST(Throw) *list; Throw *now; short left, wait, side; } Sides;
+typedef struct { TASK Task *parent; LIST(Throw) *list; Throw *now; long at[3]; short left, wait; } Throws;
+/* what is thrown */
+typedef struct { TASK Task *parent; long unknown_14[2], at[3], speed[3]; long unknown_34[12], fast; long unknown_68[33]; long turns, lasts; } Shot;
+typedef struct { TASK Task *parent; long at[3]; long unknown_20[43], unknown_cc; long unknown_d0; short unknown_d4[3], aims; long unknown_dc; short turn; } Beam;
+typedef struct { TASK Task *parent; long unknown_14[8]; long *from; } With;
+void step_0601C944(Shot *t);
+void step_0601CD10(Shot *t);
+void step_06091EC6(With *t);
+void step_0609C290(Beam *t);
+void draw_0609C810(short now, unsigned short colour);
+void draw_0609C6DC(short now);
+void translate_top_by(long x, long y, long z);
+extern long ram_0607FB84[];
+void step_0609C94C(Ball *t);
+#define FIRST(w) \
+    t->left = t->list->count; \
+    t->now = t->list->steps; \
+    t->wait = t->now->w; \
+    t->step++;
+#define NEXT(w) \
+    if (--t->left <= 0) { \
+        t->step++; \
+    } else { \
+        t->step--; \
+        t->now++; \
+        t->wait = t->now->w; \
+    }
+
+void lose_0609BF28(Steps *t)
+{
+    Boss *from = t->parent;
+
+    if (!from->routine || from->left <= 0) t->step = 3;
+    switch (t->step) {
+    case 0:
+        FIRST(wait)
+    case 1:
+        if (--t->wait <= 0) t->step++;
+        break;
+    case 2: {
+        Shot *p = (Shot *)add_task(t, step_0601C944);
+
+        p->fast = t->now->fast;
+        p->at[0] = from->low[0];
+        p->at[1] = from->low[1];
+        p->at[2] = from->low[2];
+        NEXT(wait)
+        break;
+    }
+    case 3:
+        t->routine = 0;
+        break;
+    }
+}
+
+/* from the two sides in turn */
+void lose_0609C008(Sides *t)
+{
+    Boss *from = t->parent;
+
+    if (!from->routine || from->right <= 0) t->step = 3;
+    switch (t->step) {
+    case 0:
+        t->side = 0;
+        FIRST(wait)
+    case 1:
+        if (--t->wait > 0) break;
+        t->step++;
+        break;
+    case 2: {
+        Shot *p = (Shot *)add_task(t, step_0601CD10);
+
+        p->fast = t->now->fast;
+        p->at[0] = from->sides[(char)t->side][0];
+        p->at[1] = from->sides[(char)t->side][1];
+        p->at[2] = from->sides[(char)t->side][2];
+        p->speed[0] = t->now->speed[0];
+        p->speed[1] = t->now->speed[1];
+        p->speed[2] = t->now->speed[2] + ram_0607FB84[0];
+        p->turns = t->now->turns;
+        p->lasts = t->now->lasts;
+        p->step = 1;
+        t->side ^= 1;
+        NEXT(wait)
+        break;
+    }
+    case 3:
+        t->routine = 0;
+        break;
+    }
+}
+
+void lose_0609C182(Rays *t)
+{
+    Boss *from = t->parent;
+
+    if (!from->routine || from->right <= 0) t->step = 3;
+    switch (t->step) {
+    case 0:
+        FIRST(wait)
+    case 1:
+        if (--t->wait <= 0) t->step++;
+        break;
+    case 2: {
+        Beam *p = (Beam *)add_task(t, step_0609C290);
+
+        With *w = (With *)add_task(t, step_06091EC6);
+
+        w->from = t->at;
+        p->unknown_cc = t->now->unknown_00;
+        p->turn = t->now->turn;
+        p->unknown_d0 = t->now->unknown_0c;
+        p->at[0] = from->tail[0];
+        p->at[1] = from->tail[1];
+        p->at[2] = from->tail[2];
+        p->aims = from->aims + t->now->aims;
+        NEXT(wait)
+        break;
+    }
+    case 3:
+        t->routine = 0;
+        break;
+    }
+}
+
+void lose_0609C5B0(Throws *t)
+{
+    switch (t->step) {
+    case 0:
+        FIRST(wait)
+    case 1:
+        if (--t->wait <= 0) t->step++;
+        break;
+    case 2: {
+        Ball *p = (Ball *)add_task(t, step_0609C94C);
+
+        p->fast = t->now->fast;
+        p->at[0] = t->at[0];
+        p->at[1] = t->at[1];
+        p->at[2] = t->at[2];
+        p->speed[0] = t->now->speed[0];
+        p->speed[1] = t->now->speed[1];
+        p->speed[2] = t->now->speed[2] + ram_0607FB84[0];
+        p->turns = t->now->turns;
+        p->lasts = t->now->lasts;
+        p->step = 1;
+        NEXT(wait)
+        break;
+    }
+    case 3:
+        t->routine = 0;
+        break;
+    }
+}
+
+void draw_0609C6BE(short now, unsigned short colour)
+{
+    if (colour) draw_0609C810(now, colour);
+    else draw_0609C6DC(now);
+}
+
+#define SHARE_PART(shape, x, y, z, ax, ay) \
+    push_matrix(); \
+    translate_top_by(HEIGHTS(x)[now], HEIGHTS(y)[now], HEIGHTS(z)[now]); \
+    rotate_top_y(TURNS(ay)[now]); \
+    rotate_top_x(TURNS(ax)[now]); \
+    share_06023388((void *)shape); \
+    pop_matrix();
+
+void draw_0609C6DC(short now)
+{
+    SHARE_PART(0x291c88, 0x291dec, 0x291e8c, 0x291f2c, 0x291fcc, 0x29201c)
+    SHARE_PART(0x291c98, 0x29206c, 0x29210c, 0x2921ac, 0x29224c, 0x29229c)
+    SHARE_PART(0x291ca8, 0x2922ec, 0x29238c, 0x29242c, 0x2924cc, 0x29251c)
+}
+
 #define SHOW_PART(shape, x, y, z, ax, ay) \
     push_matrix(); \
     translate_top_by(((long *)x)[now], ((long *)y)[now], ((long *)z)[now]); \
@@ -34,7 +215,7 @@ void step_0609CBC4(Puff *t);
     share_06023526((void *)shape, colour); \
     pop_matrix();
 
-void draw_0609C810(short now, int colour)
+void draw_0609C810(short now, unsigned short colour)
 {
     SHOW_PART(0x291c88, 0x291dec, 0x291e8c, 0x291f2c, 0x291fcc, 0x29201c)
     SHOW_PART(0x291c98, 0x29206c, 0x29210c, 0x2921ac, 0x29224c, 0x29229c)

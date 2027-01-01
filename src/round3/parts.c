@@ -1,6 +1,81 @@
 /* 0609A588: the parts of the third episode's boss: where each is, what shows that it was hit, and how it is lost */
 #include "body.h"
 
+void draw_0609A2D4(Boss *t, short n)
+{
+    push_matrix();
+    rotate_top_z(*TURNS(0x285d00));
+    rotate_top_y(*TURNS(0x285cfe));
+    rotate_top_x(*TURNS(0x29028a));
+    share_06023388((void *)0x28596c);
+    push_matrix();
+    translate_top((long *)0x285d1c);
+    rotate_top_z(TURNS(0x289b16)[n]);
+    rotate_top_y(TURNS(0x289a50)[n]);
+    rotate_top_x(TURNS(0x28998a)[n]);
+    share_06023388((void *)0x28597c);
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    rotate_top_z(*TURNS(0x285d58));
+    rotate_top_y(*TURNS(0x285d56));
+    rotate_top_x(*TURNS(0x29029e));
+    share_06023388((void *)0x28598c);
+    push_matrix();
+    translate_top((long *)0x285d74);
+    rotate_top_z(TURNS(0x289d68)[n]);
+    rotate_top_y(TURNS(0x289ca2)[n]);
+    rotate_top_x(TURNS(0x289bdc)[n]);
+    share_06023388((void *)0x28599c);
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    rotate_top_z(*TURNS(0x285db0));
+    rotate_top_y(*TURNS(0x285dae));
+    rotate_top_x(*TURNS(0x2902b2));
+    share_06023388((void *)0x2859ac);
+    push_matrix();
+    translate_top((long *)0x285dcc);
+    rotate_top_z(TURNS(0x289ef4)[n]);
+    rotate_top_x(TURNS(0x289e2e)[n]);
+    share_06023388((void *)0x2859bc);
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    rotate_top_z(*TURNS(0x285e08));
+    rotate_top_y(*TURNS(0x285e06));
+    rotate_top_x(*TURNS(0x2902c6));
+    share_06023388((void *)0x2859cc);
+    push_matrix();
+    translate_top((long *)0x285e24);
+    rotate_top_x(TURNS(0x289fba)[n]);
+    share_06023388((void *)0x2859dc);
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    rotate_top_z(*TURNS(0x285e60));
+    rotate_top_y(*TURNS(0x285e5e));
+    rotate_top_x(*TURNS(0x2902da));
+    share_06023388((void *)0x2859ec);
+    push_matrix();
+    translate_top((long *)0x285e7c);
+    rotate_top_x(TURNS(0x28a080)[n]);
+    share_06023388((void *)0x2859fc);
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    rotate_top_z(*TURNS(0x285eb8));
+    rotate_top_y(*TURNS(0x285eb6));
+    rotate_top_x(*TURNS(0x2902ee));
+    share_06023388((void *)0x285a0c);
+    push_matrix();
+    translate_top((long *)0x285ed4);
+    rotate_top_x(TURNS(0x28a146)[n]);
+    share_06023388((void *)0x285a1c);
+    pop_matrix();
+    pop_matrix();
+}
+
 void draw_0609A588(Boss *t, short n)
 {
     translate_top_x(LONG_AT(0x285a30));
@@ -19,6 +94,18 @@ void draw_0609A61C(Boss *t, short n)
     translate_top_z(LONG_AT(0x285a38));
     rotate_top_y(TURNS(0x28d760)[n]);
     rotate_top_x(TURNS(0x28d648)[n]);
+    share_06023388((void *)0x28586c);
+    nothing_060907BE(t, t->place);
+}
+
+void draw_0609A6B0(Boss *t, short n)
+{
+    translate_top_x(LONG_AT(0x285a30));
+    translate_top_y(HEIGHTS(0x28ed00)[n]);
+    translate_top_z(LONG_AT(0x285a38));
+    rotate_top_z(TURNS(0x28f200)[n]);
+    rotate_top_y(TURNS(0x28f0c0)[n]);
+    rotate_top_x(TURNS(0x28ef80)[n]);
     share_06023388((void *)0x28586c);
     nothing_060907BE(t, t->place);
 }
@@ -61,6 +148,295 @@ void draw_0609A864(Boss *t, short n)
     share_06023388((void *)0x28586c);
 }
 
+void draw_0609A8F4(Boss *t)
+{
+    push_matrix();
+    translate_top((long *)0x285a5c);
+    rotate_top_z(*TURNS(0x285a6c));
+    share_06023388((void *)0x28587c);
+    mark_06090B78(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285a88);
+    rotate_top_z(*TURNS(0x285a98));
+    share_06023388((void *)0x28588c);
+    mark_06090B7C(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285ab4);
+    share_06023388((void *)0x28589c);
+    mark_06090C14(t, t->place);
+    pop_matrix();
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    translate_top((long *)0x285ae0);
+    rotate_top_z(*TURNS(0x285af0));
+    share_06023388((void *)0x2858ac);
+    mark_06090C90(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285b0c);
+    rotate_top_z(*TURNS(0x285b1c));
+    share_06023388((void *)0x2858bc);
+    mark_06090CB0(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285b38);
+    share_06023388((void *)0x2858cc);
+    mark_06090D48(t, t->place);
+    pop_matrix();
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    translate_top((long *)0x285b64);
+    rotate_top_x(*TURNS(0x285b70));
+    share_06023388((void *)0x2858dc);
+    mark_06090DC4(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285b90);
+    rotate_top_x(*TURNS(0x285b9c));
+    share_06023388((void *)0x2858ec);
+    mark_06090DE4(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285bbc);
+    share_06023388((void *)0x2858fc);
+    mark_06090E7C(t, t->place);
+    pop_matrix();
+    pop_matrix();
+    pop_matrix();
+}
+
+void draw_0609AD14(Boss *t, short n)
+{
+    push_matrix();
+    translate_top((long *)0x285a5c);
+    rotate_top_z(TURNS(0x28f340)[n]);
+    share_06023388((void *)0x28587c);
+    mark_06090B78(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285a88);
+    rotate_top_z(TURNS(0x28f480)[n]);
+    share_06023388((void *)0x28588c);
+    mark_06090B7C(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285ab4);
+    share_06023388((void *)0x28589c);
+    mark_06090C14(t, t->place);
+    pop_matrix();
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    translate_top((long *)0x285ae0);
+    rotate_top_z(TURNS(0x28f5c0)[n]);
+    share_06023388((void *)0x2858ac);
+    mark_06090C90(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285b0c);
+    rotate_top_z(TURNS(0x28f700)[n]);
+    share_06023388((void *)0x2858bc);
+    mark_06090CB0(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285b38);
+    share_06023388((void *)0x2858cc);
+    mark_06090D48(t, t->place);
+    pop_matrix();
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    translate_top((long *)0x285b64);
+    rotate_top_x(TURNS(0x28ea80)[n]);
+    share_06023388((void *)0x2858dc);
+    mark_06090DC4(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285b90);
+    rotate_top_x(TURNS(0x28ebc0)[n]);
+    share_06023388((void *)0x2858ec);
+    mark_06090DE4(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285bbc);
+    share_06023388((void *)0x2858fc);
+    mark_06090E7C(t, t->place);
+    pop_matrix();
+    pop_matrix();
+    pop_matrix();
+}
+
+void draw_0609AF30(Boss *t, short n)
+{
+    push_matrix();
+    translate_top((long *)0x285a5c);
+    rotate_top_z(TURNS(0x290710)[n]);
+    share_06023388((void *)0x28587c);
+    mark_06090B78(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285a88);
+    rotate_top_z(TURNS(0x290738)[n]);
+    share_06023388((void *)0x28588c);
+    mark_06090B7C(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285ab4);
+    share_06023388((void *)0x28589c);
+    mark_06090C14(t, t->place);
+    pop_matrix();
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    translate_top((long *)0x285ae0);
+    rotate_top_z(TURNS(0x290760)[n]);
+    share_06023388((void *)0x2858ac);
+    mark_06090C90(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285b0c);
+    rotate_top_z(TURNS(0x290788)[n]);
+    share_06023388((void *)0x2858bc);
+    mark_06090CB0(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285b38);
+    share_06023388((void *)0x2858cc);
+    mark_06090D48(t, t->place);
+    pop_matrix();
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    translate_top((long *)0x285b64);
+    rotate_top_x(TURNS(0x290670)[n]);
+    share_06023388((void *)0x2858dc);
+    mark_06090DC4(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285b90);
+    rotate_top_x(TURNS(0x290698)[n]);
+    share_06023388((void *)0x2858ec);
+    mark_06090DE4(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285bbc);
+    share_06023388((void *)0x2858fc);
+    mark_06090E7C(t, t->place);
+    pop_matrix();
+    pop_matrix();
+    pop_matrix();
+}
+
+void draw_0609B14C(Boss *t, short n)
+{
+    push_matrix();
+    translate_top_x(LONG_AT(0x285a5c));
+    translate_top_y(HEIGHTS(0x290cb8)[n]);
+    translate_top_z(LONG_AT(0x285a64));
+    rotate_top_z(TURNS(0x290d96)[n]);
+    rotate_top_x(TURNS(0x290d4c)[n]);
+    share_06023388((void *)0x28587c);
+    mark_06090B78(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285a88);
+    rotate_top_z(TURNS(0x290de0)[n]);
+    share_06023388((void *)0x28588c);
+    mark_06090B7C(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285ab4);
+    share_06023388((void *)0x28589c);
+    mark_06090C14(t, t->place);
+    pop_matrix();
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    translate_top_x(LONG_AT(0x285ae0));
+    translate_top_y(HEIGHTS(0x290e2c)[n]);
+    translate_top_z(LONG_AT(0x285ae8));
+    rotate_top_z(TURNS(0x290f0a)[n]);
+    rotate_top_x(TURNS(0x290ec0)[n]);
+    share_06023388((void *)0x2858ac);
+    mark_06090C90(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285b0c);
+    rotate_top_z(TURNS(0x290f54)[n]);
+    share_06023388((void *)0x2858bc);
+    mark_06090CB0(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285b38);
+    share_06023388((void *)0x2858cc);
+    mark_06090D48(t, t->place);
+    pop_matrix();
+    pop_matrix();
+    pop_matrix();
+    push_matrix();
+    translate_top_x(LONG_AT(0x285b64));
+    translate_top_y(HEIGHTS(0x290afc)[n]);
+    translate_top_z(LONG_AT(0x285b6c));
+    rotate_top_x(TURNS(0x290b90)[n]);
+    share_06023388((void *)0x2858dc);
+    mark_06090DC4(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285b90);
+    rotate_top_x(TURNS(0x290bda)[n]);
+    share_06023388((void *)0x2858ec);
+    mark_06090DE4(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285bbc);
+    share_06023388((void *)0x2858fc);
+    mark_06090E7C(t, t->place);
+    pop_matrix();
+    pop_matrix();
+    pop_matrix();
+}
+
+void draw_0609B7A2(Boss *t, short n)
+{
+    push_matrix();
+    translate_top((long *)0x285be8);
+    share_0609BD5C(t, (void *)0x28590c);
+    see_06090A48(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285c14);
+    rotate_top_z(TURNS(0x28c5f8)[n]);
+    if (t->third_lit) share_06023526((void *)0x28591c, get_06091F76(t->third_lit));
+    else share_06023388((void *)0x28591c);
+    pop_matrix();
+    push_matrix();
+    translate_top((long *)0x285c40);
+    rotate_top_z(TURNS(0x28c6c0)[n]);
+    if (t->third_lit) share_06023526((void *)0x28591c, get_06091F76(t->third_lit));
+    else share_06023388((void *)0x28592c);
+    pop_matrix();
+    pop_matrix();
+}
+
+void draw_0609B8C0(Boss *t, short n)
+{
+    push_matrix();
+    translate_top((long *)0x285be8);
+    share_0609BD5C(t, (void *)0x28590c);
+    see_06090A48(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285c14);
+    rotate_top_z(TURNS(0x28dcd8)[n]);
+    share_06023388((void *)0x28591c);
+    pop_matrix();
+    push_matrix();
+    translate_top((long *)0x285c40);
+    rotate_top_z(TURNS(0x28ddf0)[n]);
+    share_06023388((void *)0x28592c);
+    pop_matrix();
+    pop_matrix();
+}
+
+void draw_0609B97C(Boss *t, short n)
+{
+    push_matrix();
+    translate_top_x(LONG_AT(0x285be8));
+    translate_top_y(HEIGHTS(0x28f840)[n]);
+    translate_top_z(HEIGHTS(0x28fac0)[n]);
+    rotate_top_z(TURNS(0x28fe80)[n]);
+    rotate_top_y(TURNS(0x28fd40)[n]);
+    share_0609BD5C(t, (void *)0x28590c);
+    see_06090A48(t, t->place);
+    push_matrix();
+    translate_top((long *)0x285c14);
+    share_06023388((void *)0x28591c);
+    pop_matrix();
+    push_matrix();
+    translate_top((long *)0x285c40);
+    share_06023388((void *)0x28592c);
+    pop_matrix();
+    pop_matrix();
+}
+
 void draw_0609BA74(Boss *t)
 {
     push_matrix();
@@ -93,7 +469,7 @@ void draw_0609BB54(Boss *t)
 {
     push_matrix();
     translate_top((long *)0x285c6c);
-    WHERE(t->from[1])
+    WHERE(t->from_1)
     share_0609BD1A(t, (void *)0x28593c);
     pop_matrix();
 }
@@ -138,6 +514,12 @@ void share_0609BD1A(Boss *t, void *shape)
     else share_06023388(shape);
 }
 
+void share_0609BD5C(Boss *t, void *shape)
+{
+    if (t->third_lit) share_06023526(shape, get_06091F76(t->third_lit));
+    else share_06023388(shape);
+}
+
 void lose_0609BD9C(Boss *t, int n)
 {
     Lost *p;
@@ -158,4 +540,26 @@ void lose_0609BE08(Boss *t, int n)
         p->kind = &ram_060B8C04[n];
         PLAY(23, 127)
     }
+}
+
+void lose_0609BE74(Boss *t, int n)
+{
+    Lost *p;
+
+    if (t->right > 0) {
+        p = (Lost *)add_task(t, lose_0609C182);
+        PLAY(16, 127)
+        p->kind = &ram_060B8DC4[n];
+        p->at = t->tail_at;
+    }
+}
+
+void lose_0609BED2(Lost *t, int n)
+{
+    Lost *p = (Lost *)add_task(t, lose_0609C5B0);
+
+    p->kind = &ram_060B8ED4[n];
+    p->at = (long *)t->kind;
+    p->unknown_20 = t->unknown_18;
+    p->unknown_24 = t->at;
 }
