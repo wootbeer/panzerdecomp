@@ -223,7 +223,7 @@ instruction that is earlier or later.
 
 ## The first episode
 
-`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 187 of them with the game's code and 128 also with the constants in the same places:
+`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 188 of them with the game's code and 128 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
@@ -238,7 +238,7 @@ instruction that is earlier or later.
 | `hits.c` | which part of the boss was hit | 7 of 8 |
 | `pair.c` | two that come together, and models that move by tables | 10 of 11 |
 | `props.c` | what stands along the way, and what falls to pieces there | 3 of 7 |
-| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 13 of 40 |
+| `bosses.c` | the boss: the stages of the fight, how it moves in them, what it shoots | 14 of 40 |
 | `parts.c` | the boss drawn part by part, what can be hit of it, what it drops or sends out | 5 of 13 |
 | `fires.c` | what shoots back, and what is left where it was | 20 of 24 |
 | `flock.c` | a group of six that comes from behind and swings beside the dragon | 15 of 16 |
@@ -332,7 +332,7 @@ Forms of C found with these files:
   something about its C: `draw_06094504` had 253 with a variable for the last part's number, and has 238 with the number itself.
 - `p->at[i][3] - p->at[i][0]` is the way from one point of a line to the next; with `p->at[i + 1][0]` the address goes to the stack as well.
 
-`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 128 with the game's code and 92 with the same bytes:
+`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 128 with the game's code and 93 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -464,7 +464,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 
 ## The fifth episode
 
-`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 121 routines, 79 with the game's code and 47 with the same bytes:
+`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 136 routines, 83 with the game's code and 50 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -485,8 +485,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `many.c`, `shade.c` | a large one with ten bodies, and small ones that fly in a row; a shade by distance | 10 of 17 |
 | `raid.c` | what shoots twice and three times at the dragon as it goes by | 4 of 7 |
 | `drops.c` | something that comes down into the water; six shots, one every sixth picture | 2 of 3 |
-| `far.c` | nine parts of a large one, seen from far off | 9 of 9 |
-| `guns2.c` | two guns that shoot ten pictures apart | 0 of 2 |
+| `limbs.c` | a large one and everything on it: how it goes, its body, three pairs, two arms and two guns, how they swing and shoot, and what is drawn of each from far off | 13 of 26 |
 | `shades.c` | another shade by distance; nine shots of the dragon | 2 of 2 |
 
 - The large flyer's nineteen bodies are an array of structs with one pointer each: the address of the array is worked out again for every one,

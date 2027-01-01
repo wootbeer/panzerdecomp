@@ -445,7 +445,7 @@ void fly_0609A28A(Launched *t)
 void draw_0609A594(Boss *t)
 {
     long seen[3];
-    Matrix *volatile top;
+    Matrix *top;
     Puff *p;
     int i;
 
@@ -516,13 +516,14 @@ void draw_0609A838(Boss *t)
     t->parent->bodies[0]->is_hit = 0;
     t->parent->bodies[0]->tests = 1;
     set_sphere(t->parent->bodies[0], seen, ram_00288F40[0].size);
-    for (i = 1; i < 13; i++) {
+    i = 1;
+    do {
         transform_0601F2BC(ram_00288F40[i].at, seen, m);
         part_can_hit(t->parent->bodies[i], 1, 30, 0);
         t->parent->bodies[i]->is_hit = 0;
         t->parent->bodies[i]->tests = 1;
         if (1) set_sphere(t->parent->bodies[i], seen, ram_00288F40[i].size);
-    }
+    } while (++i < 13);
     transform_0601F224(seen, t->a.at, ram_0607FD10);
     if (t->a.is_shown == 1) add_target(t, t->a.at, (long *)&t->a.can_be_shot, 0, seen);
     o = &ram_0028211C;
@@ -536,7 +537,7 @@ void draw_0609A838(Boss *t)
 void draw_0609AA2C(Boss *t)
 {
     long seen[3], from[3];
-    Matrix *volatile top;
+    Matrix *top;
     Model *o;
     int i;
 
@@ -556,14 +557,13 @@ void draw_0609AA2C(Boss *t)
         rotate_top_x(((short *)0x285fd0)[t->beat]);
     }
     top = top_matrix;
-    i = 0;
-    do {
+    for (i = 0; i < 24; i++) {
         transform_0601F2BC(ram_00289010[i].at, seen, top);
         part_can_hit(t->parent->more_bodies[i], 1, 30, 0);
         t->parent->more_bodies[i]->is_hit = 0;
         t->parent->more_bodies[i]->tests = 1;
         if (1) set_sphere(t->parent->more_bodies[i], seen, ram_00289010[i].size);
-    } while (++i < 24);
+    }
     transform_0601F224(seen, t->b.at, ram_0607FD10);
     if (t->b.is_shown == 1) {
         from[0] = ram_00289010[0].at[0];
@@ -739,7 +739,7 @@ void draw_0609B040(Boss *t)
 void draw_0609B4D4(Boss *t)
 {
     long seen[3];
-    Matrix *volatile top;
+    Matrix *top;
     int i;
 
     translate_top_x(((long *)0x2861b0)[t->beat]);
