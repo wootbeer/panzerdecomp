@@ -29,7 +29,9 @@ void transform_0601F2BC(long *v, long *to, long *m);
 void set_box(Body *b, long *from, long *to, long size);
 void add_06093048(void *t, long *at, long *speed);
 
-#define START_SHOT(x, y) \
+/* the same product, called through a pointer: that alone exchanges the registers of its address and the table's */
+#define MULTIPLY ((long (*)(long, long))fixed_mul)
+#define START_SHOT(multiply, x, y) \
     s = (Shot *)add_task(t, step_0601B890); \
     s->look = ram_060AF4B8; \
     s->at[0] = t->at[0]; \
@@ -38,10 +40,10 @@ void add_06093048(void *t, long *at, long *speed);
     s->speed = 1280; \
     s->angle[0] = x; \
     s->angle[1] = y; \
-    s->by[1] = fixed_mul(s->speed, SINES->sine[s->angle[0] & 4095]); \
-    n = fixed_mul(s->speed, SINES->cosine[s->angle[0] & 4095]); \
-    s->by[0] = fixed_mul(n, SINES->sine[s->angle[1] & 4095]); \
-    s->by[2] = fixed_mul(n, SINES->cosine[s->angle[1] & 4095]); \
+    s->by[1] = multiply(s->speed, SINES->sine[s->angle[0] & 4095]); \
+    n = multiply(s->speed, SINES->cosine[s->angle[0] & 4095]); \
+    s->by[0] = multiply(n, SINES->sine[s->angle[1] & 4095]); \
+    s->by[2] = multiply(n, SINES->cosine[s->angle[1] & 4095]); \
     s->by[0] += ram_0607CF48.speed[0]; \
     s->by[1] += ram_0607CF48.speed[1]; \
     s->by[2] += ram_0607CF48.speed[2]; \
@@ -52,7 +54,7 @@ void shoot_0609203A(Small *t)
     Shot *s;
     long n;
 
-    START_SHOT(-t->angle[0], t->angle[1])
+    START_SHOT(MULTIPLY, -t->angle[0], t->angle[1])
 }
 
 /* at the dragon */
@@ -67,7 +69,7 @@ void shoot_0609215C(Small *t)
     d[1] = ram_0607FB70[1] - t->at[1];
     d[2] = ram_0607FB70[2] - t->at[2];
     angles_of(d, a);
-    START_SHOT(a[0], a[1])
+    START_SHOT(fixed_mul, a[0], a[1])
 }
 
 /* past the dragon, on one of four sides */
@@ -84,7 +86,7 @@ void shoot_060922B4(Small *t, long i)
     angles_of(d, a);
     a[0] += ram_060AF4E8[i & 3][0];
     a[1] += ram_060AF4E8[i & 3][1];
-    START_SHOT(a[0], a[1])
+    START_SHOT(fixed_mul, a[0], a[1])
 }
 
 void add_06092446(Task *t, long i)

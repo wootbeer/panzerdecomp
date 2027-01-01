@@ -106,7 +106,7 @@ void draw_06091118(Tail *t)
     s.width = ram_060B0F78[0][0];
     s.height = ram_060B0F78[0][1];
     s.picture = ram_060B0F28[t->now];
-    draw_0601D34A(t->shown, &s, ram_060B0F50[t->now], 136, ram_060B0FE8[0], (void *)0);
+    draw_0601D34A(t->shown, &s, ((unsigned short *)ram_060B0F50)[t->now], 136, ram_060B0FE8[0], (void *)0);
     if (++t->now >= 20) t->now = 0;
 }
 

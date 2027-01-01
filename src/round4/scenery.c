@@ -163,12 +163,11 @@ void next_060A37D4(Task *t)
 
 void clear_060A37E2(Task *t)
 {
-    long *p = ram_0604BF20;
     unsigned long i = 0;
 
     do {
-        p[i] = 0;
-        i++;
+        ram_0604BF20[i] = 0;
+        i = i + 1;
     } while (i < 1024);
     t->routine = 0;
 }

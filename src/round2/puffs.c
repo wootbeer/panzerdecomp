@@ -262,12 +262,11 @@ void change_0609149A(Task *t)
 
 void clear_0609162C(Task *t)
 {
-    long *p = ram_0604BF20;
     unsigned long i = 0;
 
     do {
-        p[i] = 0;
-        i++;
+        ram_0604BF20[i] = 0;
+        i = i + 1;
     } while (i < 1024);
     t->routine = 0;
 }

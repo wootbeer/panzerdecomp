@@ -360,7 +360,7 @@ void step_06004A8C(long *t)
 
 void init_display_06004AA0(void)
 {
-    init_registers();
+    ((void (*)(void))init_registers)();
     registers->ramctl = registers->ramctl & ~0x300, changed = 1;
     SET_CYCLES(0xeeeeeeee, 0xeeeeeeee)
     set_display(ram_0603E7BC);

@@ -51,7 +51,6 @@ void fade_title_picture(Fading *t);
 
 void step_06094B9C(Sea *t)
 {
-    short *turn = (short *)&ram_0607FB58;
     Place *p = &t->place;
 
     switch (t->step) {
@@ -81,16 +80,16 @@ void step_06094B9C(Sea *t)
         registers->planes_fc = 3, changed = 1;
         t->step++;
     case 1:
-        if (turn[0] == 0) p->turn[0] = -11;
-        else p->turn[0] = turn[0];
-        p->turn[1] = turn[1];
-        p->turn[2] = turn[2];
+        if (ram_0607FB58[0] == 0) p->turn[0] = -11;
+        else p->turn[0] = ram_0607FB58[0];
+        p->turn[1] = ram_0607FB58[1];
+        p->turn[2] = ram_0607FB58[2];
         start_turning(0);
         look_at_plane(ram_0607FB4C, p->turn);
         add_frame_copy(6);
         update_rotation();
         t->line = copy_0602BC9C(0);
-        p->at[0] = -(turn[1] << 13);
+        p->at[0] = -(ram_0607FB58[1] << 13);
         p->at[1] = (239 - t->line) << 16;
         start_turning(1);
         turn_plane_z(-p->turn[2]);

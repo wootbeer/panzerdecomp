@@ -12,6 +12,8 @@ typedef struct {
     short angle[2];                     /* 38 */
 } Arrow;
 void step_0601BFFC(Task *t);
+/* the same product, called through a pointer: that alone exchanges the registers of its address and the table's */
+#define MULTIPLY ((long (*)(long, long))fixed_mul)
 #define START_SHOT(step, size, x, y) \
     s = (Arrow *)add_task(t, step); \
     s->at[0] = t->at[0]; \
@@ -20,10 +22,10 @@ void step_0601BFFC(Task *t);
     s->speed = size; \
     s->angle[0] = x; \
     s->angle[1] = y; \
-    s->by[1] = fixed_mul(s->speed, SINES->sine[s->angle[0] & 4095]); \
-    n = fixed_mul(s->speed, SINES->cosine[s->angle[0] & 4095]); \
-    s->by[0] = fixed_mul(n, SINES->sine[s->angle[1] & 4095]); \
-    s->by[2] = fixed_mul(n, SINES->cosine[s->angle[1] & 4095]); \
+    s->by[1] = MULTIPLY(s->speed, SINES->sine[s->angle[0] & 4095]); \
+    n = MULTIPLY(s->speed, SINES->cosine[s->angle[0] & 4095]); \
+    s->by[0] = MULTIPLY(n, SINES->sine[s->angle[1] & 4095]); \
+    s->by[2] = MULTIPLY(n, SINES->cosine[s->angle[1] & 4095]); \
     s->by[0] += ram_0607CF48.speed[0]; \
     s->by[1] += ram_0607CF48.speed[1]; \
     s->by[2] += ram_0607CF48.speed[2];

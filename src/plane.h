@@ -46,7 +46,8 @@ typedef struct {
     short sfccmd;          /* EE */
     short order_f0, order_f2, order_f4, order_f6;
     short planes_f8, planes_fa, planes_fc;
-    char unknown_fe[10];
+    char unknown_fe[2];
+    short ccrsa, ccrsb, ccrsc, ccrsd;                   /* 100 */
     short ccrna;           /* 108 */
     short ccrnb;           /* 10A */
     short ccrr;            /* 10C */
@@ -95,7 +96,7 @@ extern TaskRoutine ram_0607FD40;
 extern short dragon_only;
 extern long extra_weapons_xyz, extra_weapons_abc;
 extern TaskRoutine ram_0603EF7C[], ram_06046B30[];
-extern Turn ram_0607FB58;
+extern short ram_0607FB58[];            /* how the dragon leans and turns */
 extern long ram_0607FB4C[3], ram_06049F2C[], ram_06082B64[];
 #define FACTORS ((Factors *)ram_06082B64)
 void step_060117D4(Task *t);

@@ -12,6 +12,8 @@ typedef struct {
 extern long ram_060B3898[];
 long fixed_mul(long a, long b);
 #define TABLE ((SineTable *)0x200000)
+/* the same product, called through a pointer: that alone exchanges the registers of its address and the table's */
+#define MULTIPLY ((long (*)(long, long))fixed_mul)
 #define START_SHOT(size, x, y) \
     s = (Arrow *)add_task(t, step_0601B890); \
     s->at[0] = t->at[0]; \
@@ -20,10 +22,10 @@ long fixed_mul(long a, long b);
     s->speed = size; \
     s->angle[0] = x; \
     s->angle[1] = y; \
-    s->by[1] = fixed_mul(s->speed, TABLE->sine[s->angle[0] & 4095]); \
-    n = fixed_mul(s->speed, TABLE->cosine[s->angle[0] & 4095]); \
-    s->by[0] = fixed_mul(n, TABLE->sine[s->angle[1] & 4095]); \
-    s->by[2] = fixed_mul(n, TABLE->cosine[s->angle[1] & 4095]); \
+    s->by[1] = MULTIPLY(s->speed, TABLE->sine[s->angle[0] & 4095]); \
+    n = MULTIPLY(s->speed, TABLE->cosine[s->angle[0] & 4095]); \
+    s->by[0] = MULTIPLY(n, TABLE->sine[s->angle[1] & 4095]); \
+    s->by[2] = MULTIPLY(n, TABLE->cosine[s->angle[1] & 4095]); \
     s->by[0] += ram_0607CF48.speed[0]; \
     s->by[1] += ram_0607CF48.speed[1]; \
     s->by[2] += ram_0607CF48.speed[2];

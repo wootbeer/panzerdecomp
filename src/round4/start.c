@@ -131,16 +131,16 @@ void step_0609022C(Sea *t)
             t->step++;
         }
     case 5:
-        if (((short *)&ram_0607FB58)[0] == 0) p->turn[0] = -11;
-        else p->turn[0] = ((short *)&ram_0607FB58)[0];
-        p->turn[1] = ((short *)&ram_0607FB58)[1];
-        p->turn[2] = ((short *)&ram_0607FB58)[2];
+        if (ram_0607FB58[0] == 0) p->turn[0] = -11;
+        else p->turn[0] = ram_0607FB58[0];
+        p->turn[1] = ram_0607FB58[1];
+        p->turn[2] = ram_0607FB58[2];
         start_turning(0);
         look_at_plane(ram_0607FB4C, p->turn);
         add_frame_copy(6);
         update_rotation();
         t->line = copy_0602BC9C(ram_060B2088);
-        p->at[0] = -(((short *)&ram_0607FB58)[1] << 13);
+        p->at[0] = -(ram_0607FB58[1] << 13);
         p->at[1] = (227 - t->line) << 16;
         start_turning(1);
         turn_plane_z(-p->turn[2]);

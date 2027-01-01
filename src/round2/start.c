@@ -89,7 +89,7 @@ void step_06090186(Task *t)
 
 void step_060901E8(Sea *t)
 {
-    short *turn = (short *)&ram_0607FB58;
+    short *turn = ram_0607FB58;
     Place *p = &t->place;
 
     switch (t->step) {

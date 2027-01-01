@@ -36,7 +36,6 @@ typedef struct {
 
 void step_06094BAC(Sea1 *t)
 {
-    short *turn = (short *)&ram_0607FB58;
     Place *p = &t->place;
 
     switch (t->step) {
@@ -67,19 +66,19 @@ void step_06094BAC(Sea1 *t)
         registers->planes_fc = 3, changed = 1;
         t->step++;
     case 1:
-        if (turn[0] == 0) p->turn[0] = -11;
-        else p->turn[0] = turn[0];
-        p->turn[1] = turn[1];
-        p->turn[2] = turn[2];
+        if (ram_0607FB58[0] == 0) p->turn[0] = -11;
+        else p->turn[0] = ram_0607FB58[0];
+        p->turn[1] = ram_0607FB58[1];
+        p->turn[2] = ram_0607FB58[2];
         t->at[0] = ram_0607FB4C[0];
         t->at[1] = ram_0607FB4C[1];
         t->at[2] += 0x180;
         start_turning(0);
-        turn_06094E80(t->at, turn);
+        turn_06094E80(t->at, ram_0607FB58);
         add_frame_copy(6);
         update_rotation();
         t->line = copy_0602BC9C(0);
-        p->at[0] = -(turn[1] << 13);
+        p->at[0] = -(ram_0607FB58[1] << 13);
         p->at[1] = (239 - t->line) << 16;
         start_turning(1);
         turn_plane_z(-p->turn[2]);

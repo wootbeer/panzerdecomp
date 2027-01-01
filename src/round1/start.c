@@ -87,7 +87,6 @@ void step_060901F8(Task *t)
 
 void step_06090220(Sea *t)
 {
-    short *turn = (short *)&ram_0607FB58;
     Place *p = &t->place;
 
     switch (t->step) {
@@ -121,17 +120,17 @@ void step_06090220(Sea *t)
         t->wave_speed = 2;
         t->step++;
     case 1:
-        if (turn[0] == 0) p->turn[0] = -11;
-        else p->turn[0] = turn[0];
+        if (ram_0607FB58[0] == 0) p->turn[0] = -11;
+        else p->turn[0] = ram_0607FB58[0];
         p->turn[1] = 0;
-        p->turn[2] = turn[2];
+        p->turn[2] = ram_0607FB58[2];
         start_turning(0);
         turn_060905BC(ram_0607FB4C, p->turn);
         add_frame_copy(6);
         update_rotation();
         if (ram_06049F2C[0]) wave_06090508(t);
         t->line = copy_0602BC9C(ram_060B30FC);
-        p->at[0] = 0x660000 - (turn[1] << 13);
+        p->at[0] = 0x660000 - (ram_0607FB58[1] << 13);
         p->at[1] = (227 - t->line) << 16;
         start_turning(1);
         turn_plane_z(-p->turn[2]);
