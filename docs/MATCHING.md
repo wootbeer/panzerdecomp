@@ -147,6 +147,20 @@ other way 2500, and 1000 comes on top if none got away or was run into. `drain_l
 - `show_pictures` has an empty `case 4`. The game has no code for it, ours a jump nothing goes to.
 - `drain_life` loads something from the course's task and doesn't use it. Only a `volatile` does that here.
 
+## The demonstration before the title
+
+`src/title` has all 20 routines that the title's program has of its own. It is a film the game makes itself: several tracks each have a list
+of what begins at which frame, and one more track has the sounds.
+
+| file | what | matches |
+|---|---|---|
+| `start.c` | the start, the black bars, the tracks and their clock | 8 of 11 |
+| `demo.c` | the sea, the dragon going by, the title's picture | 3 of 9 |
+
+Of these, 9 have the same bytes as well. The rest: `step_sound_track` .98, `fade_title_picture` .97, `draw_06094E40` .96, `step_demo` .93,
+`step_06094B9C` .92, `step_title_picture` .85, `how_far_060950C4` .81, `draw_bars` .59, `step_06095342` .49. In most of them only the choice
+of registers differs. The demonstrations `demo5` and `demo8` have ten of the routines in `start.c` with the same instructions, all but the first.
+
 ## The first episode
 
 `ROUND1.PRG` has 244 routines besides the weapons. All are in C, 179 of them with the game's code and 124 also with the constants in the same places:

@@ -35,7 +35,8 @@ typedef struct {
     short wctla;           /* D0 */
     short wctlb;           /* D2 */
     short wctlc;           /* D4 */
-    char unknown_d6[12];
+    char unknown_d6[10];
+    short spctl;           /* E0 */
     short sdctl;           /* E2 */
     short craofa;          /* E4 */
     short craofb;          /* E6 */
@@ -52,6 +53,7 @@ typedef struct {
     char unknown_10e[2];
     short clofen;          /* 110 */
     short clofsl;          /* 112 */
+    char unknown_114[12];
 } Registers;
 extern Registers *registers;
 extern char which, changed;

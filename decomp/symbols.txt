@@ -1207,6 +1207,27 @@
 060A3804 DragonShot
 060A3E64 DragonShot3
 [title]
+06090000 start_06090000
+06090094 draw_bars
+06090270 say_it_is_over
+06090278 end_06090278
+0609027E step_demo
+060902E8 step_track
+0609032E fade_out_0609032E
+06090394 step_sound_track
+060904F4 set_length
+060904FC add_tracks
+06090538 step_later_sound
+# before the title: what goes by, and the title's picture
+06094B9C step_06094B9C
+06094E40 draw_06094E40
+060950C4 how_far_060950C4
+060950EE show_colours_060950EE
+06095106 step_title_picture
+0609521C set_up_title_picture
+06095288 fade_title_picture
+06095342 step_06095342
+0609544A nothing_0609544A
 # the shared files (src/weapon.inc, src/splash.inc)
 06091E60 DragonRay2
 06092238 DragonRay3
