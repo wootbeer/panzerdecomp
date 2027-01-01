@@ -357,7 +357,8 @@ void lose_parts_060969A2(Jointed *t)
         n += t->life_c;
         ram_06082938 = n;
     }
-    if (++t->unknown_74 == 7200) {
+    t->unknown_74++;
+    if (t->unknown_74 == 7200) {
         t->life_b = 0;
         t->is_i = 1;
     } else if (t->unknown_74 == 10200) {

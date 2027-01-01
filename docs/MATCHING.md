@@ -9,12 +9,12 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-591 routines of `main` so far: **425 have the game's code**, 313 of them also the constants in the same places. The other places depend on the
+591 routines of `main` so far: **429 have the game's code**, 316 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
 |---|---|---|
-| `collide.c` | bodies, layers and cells, what hits what | 29 of 41 |
+| `collide.c` | bodies, layers and cells, what hits what | 31 of 41 |
 | `matrix.c` | points and directions through a matrix; matrices and their stack | 47 of 51 |
 | `screen.c` | the display's registers, transfers in the blanking time | 18 of 20 |
 | `sound.c` | the sound driver's side, the second processor, what can be aimed at | 16 of 29 |
@@ -47,7 +47,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `aim.c` | aiming | 1 of 1 |
 | `shot.c` | the enemies' shots, and how they aim | 9 of 13 |
 | `reel.c` | reels of pictures | 2 of 2 |
-| `shape.c` | pictures that stand upright, as big as they are far, and lines of light | 4 of 11 |
+| `shape.c` | pictures that stand upright, as big as they are far, and lines of light | 5 of 11 |
 | `fade.c` | windows for the sprites, the shifts of the colours | 1 of 4 |
 | `script.c` | lists of orders that tasks follow | 0 of 2 |
 | `flight.c` | the dragon's matrix, the eye and its ways | 5 of 14 |
@@ -55,7 +55,7 @@ routines before them in the file, and so does the order of a few instructions, s
 | `title.c` | the movies before the title | 2 of 2 |
 | `programs.c` | the files that a program needs | 1 of 1 |
 | `begin.c` | VDP1 and the lists of what is drawn, at the start | 0 of 1 |
-| `gauge.c` | the life that is left, the enemy's, and the radar | 4 of 7 |
+| `gauge.c` | the life that is left, the enemy's, and the radar | 5 of 7 |
 | `ending.c` | the endings: the movies, and the pictures and names after them | 4 of 6 |
 | `words.c` | the words over the movies, and before the game | 1 of 2 |
 | `options.c` | the menus of the settings and the buttons, and lists of pictures | 6 of 8 |
@@ -356,7 +356,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The fourth episode
 
-`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 173 routines, 119 with the game's code and 77 with the same bytes:
+`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 173 routines, 125 with the game's code and 82 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -372,12 +372,12 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 | `scenery.c` | things drawn by how far away they are | 4 of 6 |
 | `beam.c` | a beam, as the sixth episode has one (`src/beam.inc`) | 0 of 2 |
 | `blocks.c` | a block that is drawn by its edges | 0 of 2 |
-| `pieces.c` | pieces that fall | 0 of 3 |
+| `pieces.c` | pieces that fall | 2 of 3 |
 | `comes.c` | the boss comes, goes past the dragon and turns to it | 3 of 4 |
 | `acts.c` | what the boss does next, act by act, and how it loses its parts | 5 of 7 |
 | `thrown.c` | a large ball that it throws; it can be shot down | 0 of 1 |
 | `drawn.c` | the boss drawn, once still and in twelve movements that are read from tables frame for frame | 3 of 13 |
-| `jointed.c` | the boss's bodies: where they are, what hits them, where they can be aimed at | 15 of 24 |
+| `jointed.c` | the boss's bodies: where they are, what hits them, where they can be aimed at | 19 of 24 |
 
 Most were right at the first or second try, with what the other episodes taught. New:
 

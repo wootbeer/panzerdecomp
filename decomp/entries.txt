@@ -14,6 +14,7 @@
 [round3]
 060A91AA        # nothing points to it, but it is a whole routine
 [round4]
+06098990        # follows the routine before it; hit_06098128 ends by jumping to it
 060A19BC        # only data points to it, twice
 [round10]
 06090164        # follows the routine before it, which goes on into it
