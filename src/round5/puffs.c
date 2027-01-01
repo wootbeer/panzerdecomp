@@ -128,7 +128,7 @@ void step_06092EDE(Rings *t)
             p->angle = h->angle;
             t->left = 8;
             if (++t->count >= 8) t->count = 0;
+            break;
         }
-        break;
     }
 }

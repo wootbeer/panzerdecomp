@@ -1427,6 +1427,7 @@
 060BB434 laser2_size
 060BB43C laser2_shades
 [round3]
+060AD5FC _divws                 ; r0 = r1 / r0, both 16 bits
 # the shared files (src/weapon.inc, src/splash.inc)
 060A441C DragonShot
 060A470C DragonShot2
@@ -1487,6 +1488,7 @@
 060BCA88 laser2_size
 060BCA90 laser2_shades
 [round5]
+060B173C _divws                 ; r0 = r1 / r0, both 16 bits
 # the shared files (src/weapon.inc, src/splash.inc)
 060A659C DragonShot
 060A688C DragonShot2

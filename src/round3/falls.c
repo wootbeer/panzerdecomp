@@ -173,9 +173,64 @@ void step_06096840(Boss *t)
         }
     }
     {
-        int left = (-t->aims + t->turning) & 0xfff;
+        int left;
 
-        if ((left >= 0x800 ? left - 0x1000 : left) >= 0) t->aims = 0;
+        if (((left = (-t->aims + t->turning) & 0xfff) >= 0x800 ? left - 0x1000 : left) >= 0) t->aims = 0;
+        else t->aims -= t->turning;
+    }
+    m->at[0] += m->speed[0];
+    m->at[1] += m->speed[1];
+    m->at[2] += m->speed[2];
+    hit_06091056(t, t->place);
+    lose_06096D96(t);
+    if (t->left <= 0) go_06095352(t, step_06096660);
+    push_matrix();
+    translate_top(t->at);
+    rotate_top_y(t->aims);
+    draw_06098BAA(t, 199, 0, 0);
+    pop_matrix();
+    show_on_radar(m->at, 374);
+}
+
+void step_060969E8(Boss *t)
+{
+    Motion *m = (Motion *)t->at;
+
+    switch (t->step) {
+    case 0:
+        t->wait = 72;
+        m->speed[0] = (-0x3200 - m->at[0]) / t->wait;
+        m->speed[1] = (0x1e00 - m->at[1]) / t->wait;
+        m->speed[2] = (ram_0607FB70[2] - m->at[2]) / t->wait + ram_0607FB7C[2];
+        t->turning = 0;
+        t->next_left = t->left * 2 / 3;
+        t->next_right = t->left / 3;
+        t->step++;
+    case 1:
+        if (--t->wait <= 36) t->step++;
+        break;
+    case 2:
+        t->turning = 20;
+        t->step++;
+    case 3:
+        if (--t->wait <= 0) t->step++;
+        break;
+    case 4:
+        t->wait = 72;
+        m->speed[0] = (0x1e00 - m->at[0]) / t->wait;
+        m->speed[1] = (0x1e00 - m->at[1]) / t->wait;
+        m->speed[2] = (ram_0607FB70[2] - m->at[2] - 0x6700) / t->wait + ram_0607FB7C[2];
+        t->step++;
+    case 5:
+        if (--t->wait <= 0) {
+            go_06095352(t, step_06096C60);
+            break;
+        }
+    }
+    {
+        int left;
+
+        if (((left = (-t->aims + t->turning) & 0xfff) >= 0x800 ? left - 0x1000 : left) >= 0) t->aims = 0;
         else t->aims -= t->turning;
     }
     m->at[0] += m->speed[0];
@@ -206,14 +261,14 @@ void step_06096C60(Boss *t)
         t->wait = 0;
         t->step++;
     case 1:
-        if (++t->age >= 60) {
+        if ((t->age += 1) >= 60) {
             t->age = 0;
             m->speed[1] = 42;
             t->step++;
         }
         break;
     case 2:
-        if (++t->age >= 60) {
+        if ((t->age += 1) >= 60) {
             t->age = 0;
             m->speed[1] = -42;
             t->step++;

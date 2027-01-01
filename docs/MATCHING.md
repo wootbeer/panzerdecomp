@@ -368,7 +368,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The third episode
 
-`ROUND3.PRG` has 353 routines, 46 of them the shared ones above. In C so far, 177 routines, 137 with the game's code and 84 with the same bytes:
+`ROUND3.PRG` has 353 routines, 46 of them the shared ones above. In C so far, 187 routines, 148 with the game's code and 93 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -377,9 +377,9 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 | `fires.c` | what is thrown: how it is drawn, how it burns | 9 of 12 |
 | `hull.c` | what is drawn by how far away it is; a model whose every face can be hit | 5 of 7 |
 | `bursts.c` | pictures where something was hit | 3 of 4 |
-| `body.c`, `parts.c` | the boss, drawn part by part as tables say, picture by picture | 57 of 69 |
-| `stages.c` | what the boss does, stage by stage: how it comes and jumps from one side of the way to the other | 20 of 24 |
-| `falls.c` | how the boss loses its halves, and goes on without them | 5 of 9 |
+| `body.c`, `parts.c` | the boss, drawn part by part as tables say, picture by picture | 59 of 69 |
+| `stages.c` | what the boss does, stage by stage: how it comes and jumps from one side of the way to the other | 26 of 33 |
+| `falls.c` | how the boss loses its halves, and goes on without them | 8 of 10 |
 | `come.c` | what the boss throws up when it comes | 6 of 8 |
 | `hits.c` | where the boss can be hit, its eyes, and what flies off it | 20 of 25 |
 | `small.c` | a shot, a splash, and what stands along the way until it is hit | 7 of 10 |
@@ -390,6 +390,9 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 - `Motion *m = (Motion *)t->at;` with `m->speed[0] = (0x1e00 - m->at[0]) / t->wait;` gives `neg r1,r1 / add r5,r1`; with a plain pointer to
   numbers it is `sub`.
 - Turning to an angle has its assignment inside the comparison: `((left = (to - t->aims + t->turning) & 0xfff) >= 0x800 ? left - 0x1000 : left)`.
+
+- A struct of a single `short` is copied through its address, `mov r2,r3 / add #2,r3 / mov.w @r2,r1 / mov.w r1,@r3`; a plain `short` goes through r0.
+- A last case that ends `if (--t->wait <= 0) { …; break; }`, with the `break` inside, jumps past the lone jump at the end; with it behind, to that jump.
 
 ## The fourth episode
 
@@ -458,18 +461,32 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 
 ## The fifth episode
 
-`ROUND5.PRG` has 221 routines, 33 of them the shared ones above. In C so far, 15 routines, 11 with the game's code and 6 with the same bytes:
+`ROUND5.PRG` has 221 routines, 33 of them the shared ones above. In C so far, 67 routines, 48 with the game's code and 17 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, and six puffs one after the other | 3 of 3 |
 | `sea.c` | the ground, a plane that turns with the view | 2 of 3 |
-| `puffs.c` | puffs drawn nearer than they are, and rings where the way is broken | 1 of 4 |
-| `smoke.c` | smoke | 5 of 5 |
+| `ruin.c` | twenty puffs that fall together | 0 of 1 |
+| `swarm.c` | small ones that fly along a curve and leave puffs behind; shades by distance | 4 of 9 |
+| `puffs.c` | puffs drawn nearer than they are, and rings where the way is broken | 2 of 4 |
+| `curves.c` | five flyers that come along curves; the large flyer: its start and its first ways | 7 of 9 |
+| `carrier.c` | the large flyer: how strong it still is, how it is drawn, what it loses | 3 of 5 |
+| `fuse.c`, `free.c` | one puff with its sound; two pairs of bodies given back | 2 of 2 |
+| `ways.c`, `shooters.c` | how the small flyers go, and when they shoot | 7 of 10 |
+| `aims.c` | where the small flyers go next, along with the dragon | 2 of 4 |
+| `smoke.c`, `sparks.c` | smoke, sparks | 7 of 7 |
+| `small.c`, `shade.c` | small ones that fly in a row; a shade by distance | 9 of 10 |
+
+- The large flyer's nineteen bodies are an array of structs with one pointer each: the address of the array is worked out again for every one,
+  `mov.w =00d0,r3 / add r14,r3 / mov r3,r5 / mov.l @(48,r5),r5`. An array of plain pointers doesn't do that.
+- `*(long *)((char *)top_matrix + 44)`, read through a cast, goes straight to the argument's register; `(*top_matrix)[11]` goes through r3.
+- `if … else if …` with a `return` in each gives other scratch registers than a row of `if (…) return …;`.
+- What is copied from a local struct through a pointer to it has its address worked out for each part: a macro that was given `&m`.
 
 ## The sixth episode
 
-`ROUND8.PRG` has 183 routines, 30 of them the shared ones above. In C so far, all of the other 153, 126 with the game's code and 111 with the
+`ROUND8.PRG` has 183 routines, 30 of them the shared ones above. In C so far, all of the other 153, 127 with the game's code and 112 with the
 same bytes:
 
 | File | What | Same code |
@@ -477,7 +494,7 @@ same bytes:
 | `start.c`, `sea.c` | the start of the episode, the sea and its waves | 2 of 4 |
 | `beam.c` | a beam from one of three places of whoever sends it | 1 of 4 |
 | `tail.c` | lights that are carried along, let go, and fly at the dragon with a tail of seven | 0 of 3 |
-| `puffs.c` | what goes off, falls, drips and flies apart | 9 of 13 |
+| `puffs.c` | what goes off, falls, drips and flies apart | 10 of 13 |
 | `swarm.c` | a large one, the eggs it lays and the small ones out of them | 16 of 22 |
 | `smoke.c` | smoke, and the spray of what flies low | 4 of 4 |
 | `path.c` | what goes along a path of four parts | 4 of 4 |

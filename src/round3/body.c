@@ -100,8 +100,10 @@ void step_060982F0(Boss *t)
         t->step++;
     case 3:
         fly_06094F00(t);
-        if (t->wait == 2) set_way_06095144(t, 3);
-        break;
+        if (t->wait == 2) {
+            set_way_06095144(t, 3);
+            break;
+        }
     }
     t->by[0] += t->pull[0];
     t->by[1] += t->pull[1];

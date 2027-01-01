@@ -28,7 +28,7 @@ typedef struct Boss {
     short turns_by, unknown_17a;
     short bend[6];              /* 17C: of each leg */
     short lean[6];              /* 188 */
-    short unknown_194;
+    char unknown_194, unknown_195;
     short count, other_count, pause;    /* 196: of the pictures of a step */
     char half, other_half;      /* 19C: which of a step's two halves */
     char way, other_way;        /* 19E: how it goes on, 0 for not at all */
@@ -40,7 +40,7 @@ typedef struct Boss {
     long from_0[3], from_1[3], from_2[3];            /* 1B0 */
     long goal, goal_ahead;      /* 1D4 */
     short wait;                 /* 1DC */
-    short unknown_1de;
+    char times, unknown_1df;    /* 1DE: how often it does the same again */
     char then, unknown_1e1;     /* 1E0: the step that comes when it is there */
     char part;                  /* 1E2 */
     short to_turn;              /* 1E4 */

@@ -428,8 +428,8 @@ void step_06091DD6(Rings *t)
             p->angle = h->angle;
             t->left = 8;
             if (++t->count >= 8) t->count = 0;
+            break;
         }
-        break;
     }
 }
 
