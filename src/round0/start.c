@@ -67,11 +67,11 @@ void step_060900A8(Sea *t)
         add_frame_copy(6);
         update_rotation();
         t->line = copy_0602BC9C(0);
-        p->x = -(turn[1] << 13);
-        p->y = (239 - t->line) << 16;
+        p->at[0] = -(turn[1] << 13);
+        p->at[1] = (239 - t->line) << 16;
         start_turning(1);
         turn_plane_z(-p->turn[2]);
-        move_plane(p->x, p->y);
+        MOVE_PLANE(p)
         update_rotation();
         break;
     }

@@ -109,6 +109,7 @@ don't belong there. Sorting the sources that way gave 28 routines their bytes, a
   stack for the second use (the sea went from .81 to .93 in the training course and from .82 to .90 in the second episode, with the next one)
 - `if (x == 0) y = -11; else y = x;` with the store in both branches, and the angles read as an array of `short`
 - a command for the drawing written out in the routine, and only what adds it to the list inlined (`step_06095342` .49 to all of it, `draw_bars` .59 to .97)
+- `{ Place *from = p; f(from->at[0], from->at[1]); }` with `long at[2]` first in the struct: the address is kept on the stack and copied twice
 - a counter alone at its address may be the first of an array: `count[0]` gives other scratch registers than `count`
 - a pointer copied before it is used, and the first field named by its own name: `q = &p->x0; p->x1 -= 5;`
 - corners in an array of `short`: read through a `short *q` that is set right where the first is projected; the address of the second corner is
@@ -168,9 +169,11 @@ of what begins at which frame, and one more track has the sounds.
 Of these, 10 have the same bytes as well. The rest: `step_sound_track` .98, `draw_bars`, `step_06094B9C`, `draw_06094E40` and
 `fade_title_picture` .97, `how_far_060950C4` .81.
 
-The sea is moved by nearly the same routine here, in the training course and in the first two episodes (`step_060900A8` .93, `step_06090220` .92,
-`step_060901E8` .90). What is left is mostly the same in all four: for the last `move_plane` the game puts the place's address on the stack
-and reads through two copies of it; here the address is either not kept or copied once more first.
+The sea is moved by nearly the same routine here, in the training course, the demonstrations and the first two episodes (`step_060900A8`,
+`step_06094B9C` and the one in each demonstration .99, `step_06090220` .93, `step_060901E8` .90). For the last `move_plane` the game puts the place's
+address on the stack and reads through two copies of it: that is a pointer of its own whose first two members are read as an array
+(`MOVE_PLANE` in `src/plane.h`), and a rule of the compiler (`GEN_OLD_VALUE` 32). What is left is the order of two constants' loads and where the
+constants in the middle of the code are put; in the two episodes two variables have each other's registers as well.
 
 ## The three demonstrations
 
@@ -193,7 +196,7 @@ What helped here:
 - `demo8` passes the frame to `draw_0602374C` as it is, where the others make it a short first: that file must have seen it declared with a `long`
   (`DRAWN_NOW` in `src/enemy.h`).
 
-What is left: the sea's last call has the same difference as in the title and the episodes. `draw_06094FCC` keeps the address of the distance on
+What is left: the sea is the same as in the title. `draw_06094FCC` keeps the address of the distance on
 the stack, here in a register. `splash_06095C64` only uses other scratch registers in the last two of its five parts. Three are a single
 instruction that is earlier or later.
 

@@ -131,11 +131,11 @@ void step_06090220(Sea *t)
         update_rotation();
         if (ram_06049F2C[0]) wave_06090508(t);
         t->line = copy_0602BC9C(ram_060B30FC);
-        p->x = 0x660000 - (turn[1] << 13);
-        p->y = (227 - t->line) << 16;
+        p->at[0] = 0x660000 - (turn[1] << 13);
+        p->at[1] = (227 - t->line) << 16;
         start_turning(1);
         turn_plane_z(-p->turn[2]);
-        move_plane(p->x, p->y);
+        MOVE_PLANE(p)
         update_rotation();
         break;
     }

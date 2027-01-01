@@ -73,7 +73,7 @@ typedef struct { long sines[4096]; } Sines;
 typedef struct { short x, y, z; } Turn;
 typedef struct { long first[512], second[512]; } Factors;    /* of the sea's lines */
 typedef struct {
-    long x, y;
+    long at[2];                         /* 00 */
     char unknown_08[16];
     short turn[3];                      /* 18 */
 } Place;
@@ -127,6 +127,7 @@ void update_rotation(void);
 int copy_0602BC9C(short *from);
 void turn_plane_z(short a);
 void move_plane(long x, long y);
+#define MOVE_PLANE(place) { Place *from = place; move_plane(from->at[0], from->at[1]); }
 void set_plane_angles(short a, short b);
 void scale_plane(long x, long y);
 void turn_rotation(short a);

@@ -135,15 +135,15 @@ void step_060901E8(Sea *t)
         p->turn[1] = turn[1];
         p->turn[2] = turn[2];
         start_turning(0);
-        look_at_plane(ram_0607FB4C, p->turn);
+        { short *w = p->turn; look_at_plane(ram_0607FB4C, w); }
         add_frame_copy(6);
         update_rotation();
         t->line = copy_0602BC9C(ram_060A8690);
-        p->x = -(turn[1] << 13);
-        p->y = (239 - t->line) << 16;
+        p->at[0] = -(turn[1] << 13);
+        p->at[1] = (239 - t->line) << 16;
         start_turning(1);
         turn_plane_z(-p->turn[2]);
-        move_plane(p->x, p->y);
+        MOVE_PLANE(p)
         update_rotation();
         break;
     }
