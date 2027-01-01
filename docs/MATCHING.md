@@ -348,6 +348,30 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 - Angles that a routine works out for itself are `short a[3]` in some routines and a structure with `x`, `y` and `z` in others: `a[1]` of an array is
   read through a register (`mov r15,r2 / add #2,r2`), `a.y` directly.
 
+## The last episode
+
+`ROUND10.PRG` has 147 routines, 29 of them the shared ones above. In C so far, all of the other 118, 72 with the game's code and 62 with the same bytes:
+
+| File | What | Same code |
+|---|---|---|
+| `start.c` | the start of the episode | 1 of 2 |
+| `path.c` | lines of points, as in the second episode | 2 of 6 |
+| `serpent.c` | the long ones: how they come, throw, swing, break and are drawn | 30 of 56 |
+| `large.c` | a large one, and what it throws | 17 of 25 |
+| `smoke.c` | puffs | 9 of 14 |
+| `guards.c` | the small ones around the large one, and one drawn twice as large | 13 of 14 |
+| `ground.c` | the ground below, drawn by the scroll planes | 0 of 1 |
+
+About a third are near copies of routines of the second episode with other numbers, so those were done first. What was new:
+
+- `serpent.c` looked like two files at first. A `bsr` from one half to the other says that it is one, and three routines came right as soon as they were put together.
+- A switch of the display followed by a picture that moves is one list joined by commas as well (`SHOW` in `src/enemy.h`).
+- `if (a) { if (b) ... }` reads a table's entry again for the second test, `if (a && b)` doesn't (`forget_06097754`).
+- An angle that turns towards another, but not faster than so much, is written out with the place in memory named each time, and no variable
+  (`go_060956C8`, 833 instructions, was 0.99 like the game's at the first try).
+- An array that nothing uses is left in some frames (`draw_06096D30`): `long unused[12]` explains their size.
+- `switch` has empty cases: `case 0: break; case 6: break;`. The old compiler leaves one comparison of them without a branch (`hit_0609A3A6`).
+
 ## What the Xbox shows
 
 The game is also on the Xbox, on the disc of Panzer Dragoon Orta (`PD1.xbe`), made from the PC's version of the same source. It was compiled

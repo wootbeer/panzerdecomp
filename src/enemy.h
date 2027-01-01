@@ -27,7 +27,7 @@ extern short last_sound, first_sound;
 }
 typedef struct { long a, shown, gone; } Counts;
 extern Counts ram_06082940[8];          /* of each round */
-typedef struct { short number, next; char unknown_04[16]; long at[3]; char unknown_20[16]; long speed[3]; char unknown_3c[12]; short flags, life; } Way;
+typedef struct { short number, next; char unknown_04[16]; long at[3]; char unknown_20[16]; long speed[3]; char unknown_3c[12]; short flags, life; long unknown_4c; } Way;
 extern Way ram_0607CF48;
 typedef long Matrix[12];
 extern Matrix *top_matrix;
@@ -64,6 +64,15 @@ char aim_0601BF1C(long *from, long speed, long *to);
         m->moments = p, \
         m->count = n, \
         m->left = p->time, \
+        m->now = 0, \
+        m->mode = mode_, \
+        m->colour = colour_, \
+        m->unknown_01 = 0);
+/* the same with the list itself, which is asked for its first time once more */
+#define SHOW(list, n, mode_, colour_) ( \
+        m->moments = list, \
+        m->count = n, \
+        m->left = list->time, \
         m->now = 0, \
         m->mode = mode_, \
         m->colour = colour_, \
