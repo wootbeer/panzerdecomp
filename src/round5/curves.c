@@ -54,6 +54,100 @@ long size_0609330A(long depth);
         break; \
     }
 
+struct Dropping { char unknown_00[24]; long at[3], unknown_24[65]; short turns[3]; };
+typedef struct {
+    TASK
+    struct Dropping *from;
+    long unknown_14, at[3], speed[3], unknown_30[8];    /* 14 */
+    Body body;                          /* 50 */
+    char unknown_d0[110];
+    short picture;                      /* 13E */
+    char unknown_140[18];
+    short life;                         /* 152 */
+    char unknown_154[44];
+    long place[3];                      /* 180 */
+    char unknown_18c[6];
+    short flags;                        /* 192 */
+} Dropper;
+void add_06098188(void *t, long *at);
+void splash_06098258(void *t, long *at);
+
+/* one that can be hit; it comes along with the way, and lets something go at the start */
+void step_06093548(Dropper *t)
+{
+    struct Dropping *c = t->from;
+    long seen[3];
+
+    switch (t->step) {
+    case 0: {
+        Thrower *p;
+        long *m;
+
+        PLAY(14, 127)
+        t->body.place.group = 2;
+        add_child(0, &t->body);
+        t->speed[0] = (ram_0607FB70[0] - t->at[0]) / 90;
+        push_matrix();
+        p = (Thrower *)add_task(t, step_06092A24);
+        m = set_matrix(ram_06046154);
+        {
+            long *at = c->at;
+
+            translate_top_by(at[0], at[1], at[2]);
+        }
+        rotate_top_z(c->turns[2]);
+        rotate_top_y(c->turns[1]);
+        rotate_top_x(c->turns[0]);
+        transform_0601F224(ram_060B6A4C, p->at, m);
+        p->speed[2] = ram_0607FB84[0];
+        p->list = ram_060B6940;
+        p->left = 16;
+        pop_matrix();
+        t->step++;
+    }
+    case 1:
+        t->at[0] += t->speed[0];
+        if (t->body.is_hit) {
+            short n = t->body.hit.c == 0 ? 6 : 30;
+
+            if ((t->life -= n) <= 0) {
+                add_06098188(t, t->body.touched);
+                PLAY(20, 127)
+                t->routine = 0;
+                break;
+            }
+            splash_06098258(t, t->body.touched);
+        }
+        push_matrix();
+        translate_top_by(t->at[0], ram_0607CF48.at[1] + PLACES(0x2815bc), ram_0607CF48.at[2] + PLACES(0x281c00));
+        rotate_top_z(TURNS(0x282888));
+        rotate_top_y(TURNS(0x282566));
+        rotate_top_x(TURNS(0x282244));
+        size_0609330A(*(long *)((char *)top_matrix + 44));
+        {
+            Matrix *m = top_matrix;
+
+            seen[0] = (*m)[9];
+            seen[1] = (*m)[10];
+            seen[2] = (*m)[11];
+        }
+        add_to_layer(&t->body, seen);
+        HARMS(&t->body, 7, 0, t->speed)
+        t->body.is_hit = 0;
+        t->body.tests = 1;
+        set_sphere(&t->body, seen, 2304);
+        transform_0601F224(seen, t->place, ram_0607FD10);
+        add_target(t, t->place, &t->flags, 0, seen);
+        share_06023388((void *)0x287ea0);
+        pop_matrix();
+        if (++t->picture == 335) t->step++;
+        break;
+    case 2:
+        t->routine = 0;
+        break;
+    }
+}
+
 void step_06093868(Flyer *t)
 {
     Thrower *p;

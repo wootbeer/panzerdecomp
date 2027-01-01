@@ -7,7 +7,7 @@ typedef struct {
     long at[3], speed[3], unknown_30[40];
     HungPart parts[19];                     /* D0: what can be hit */
     char unknown_11c[12];
-    short turns[4], turning, unknown_132[3], angle, angle_step, wait, unknown_13e, kind; /* 128 */
+    short turns[3], unknown_12e, turning, unknown_132[3], angle, angle_step, wait, unknown_13e, kind; /* 128 */
     short gun_turns[3], unknown_148;    /* 142 */
     short left_a, left_b, left_c;       /* 14A */
     short until, strength;              /* 150 */

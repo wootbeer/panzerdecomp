@@ -23,8 +23,52 @@ extern long ram_060C214C[], ram_0607FB84[];
 
 typedef struct { TASK Task *parent; long unknown_14, at[3]; char unknown_24[86]; short turns[2], unknown_7e[28], left_b6, left_b8, left_ba; } Gunner;
 typedef struct { long a[3], b[3]; } Guns;
-extern Guns ram_060C1FC8[10];
+extern Guns ram_060C1FC8[11];
 long *set_matrix(const long *m);
+
+typedef struct { TASK Task *parent; long unknown_14[2], at[3], speed[3]; } Shot;
+typedef struct { short unknown_00, a, unknown_04, b; } Turned;
+extern long ram_06046154[];
+extern Turned ram_060C20D0[11];          /* the angles of a gun's two shots */
+extern void *ram_060C2128;
+#define SHOOT(from, angle) { \
+    Shot *p; \
+    short to; \
+ \
+    transform_0601F224(from, at, m); \
+    p = (Shot *)add_task(t, ram_060C2128); \
+    p->at[0] = at[0]; \
+    p->at[1] = at[1]; \
+    p->at[2] = at[2]; \
+    to = t->turns[0] + angle + side; \
+    p->speed[0] = -(SINES->sine[to & 0xfff] * 0x380) >> 16; \
+    p->speed[1] = -(SINES->sine[up & 0xfff] * 0x380) >> 16; \
+    p->speed[2] = (-(SINES->cosine[to & 0xfff] * 0x380) >> 16) + ram_0607FB84[0]; \
+}
+
+/* gun n lets two shots go, if the half that it's on is still there */
+void shoot_060A10B8(Gunner *t, int n, short up, short side)
+{
+    long at[3];
+    long *m;
+
+    if (t->left_b6 <= 0) return;
+    if (t->left_b8 <= 0 && n >= 7) return;
+    if (t->left_ba <= 0 && n >= 3 && n <= 6) return;
+    push_matrix();
+    m = set_matrix(ram_06046154);
+    {
+        long *from = t->at;
+
+        translate_top_by(from[0], from[1], from[2]);
+    }
+    rotate_top_y(t->turns[0]);
+    rotate_top_z(t->turns[1]);
+    SHOOT(ram_060C1FC8[(short)n].a, ram_060C20D0[n].a)
+    SHOOT(ram_060C1FC8[(short)n].b, ram_060C20D0[n].b)
+    pop_matrix();
+    PLAY(17, 127)
+}
 
 /* gun n shoots, if the half that it's on is still there */
 void shoot_060A1324(Gunner *t, int n, void (*what)(Task *))

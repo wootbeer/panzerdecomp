@@ -36,7 +36,7 @@ typedef struct { TASK Task *parent; long at[3]; } Puff;
 typedef struct { short what; char side, volume; } Sound;
 extern Sound sounds[32];        /* waiting to be played; what -1: no more */
 extern short last_sound, first_sound;
-#define PLAY(n, loud) { \
+#define PLAY(n, loud) if (1) { \
     Sound *s = &sounds[last_sound++]; \
     s->what = n; \
     s->side = 0; \

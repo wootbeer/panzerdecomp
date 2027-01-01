@@ -47,7 +47,7 @@ extern long ram_0607FD10[];
 void transform_0601F224(long *v, long *to, long *m);
 void step_06097352(Puff *t), step_06097410(Puff *t);
 void piece_0609F540(Jointed *t), piece_0609F56C(Jointed *t);
-#define PLAY(n, loud) { \
+#define PLAY(n, loud) if (1) { \
     Sound *s = &sounds[last_sound++]; \
     s->what = n; \
     s->side = 0; \

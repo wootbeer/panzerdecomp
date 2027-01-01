@@ -39,7 +39,7 @@ void init_060A2E84(Flyer *t)
     t->unknown_144 = 0;
     t->now = 0;
     t->depths = 0;
-    t->life = 1;
+    t->life[0] = 1;
     t->can_be_shot = 1;
     t->body.place.group = 2;
     n = add_child(0, &t->body);

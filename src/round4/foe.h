@@ -5,7 +5,7 @@
 #include "enemy.h"
 typedef struct {
     ENEMY_AT
-    short life, can_be_shot;            /* 14E */
+    short life[1], can_be_shot;            /* 14E */
     short own;                          /* 152 */
     Body body;                          /* 154 */
 } Flyer;
@@ -56,7 +56,7 @@ long fixed_mul(long a, long b);
     t->unknown_144 = 0; \
     t->now = 0; \
     t->depths = 0; \
-    t->life = lives; \
+    t->life[0] = lives; \
     t->can_be_shot = shot; \
     t->body.place.group = group_; \
     n = add_child(0, &t->body);

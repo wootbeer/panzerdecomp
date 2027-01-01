@@ -19,7 +19,7 @@ typedef struct {
 typedef struct { TASK Task *parent; void *kind; long unknown_18[23], at[3]; } Runner;
 typedef struct { TASK Task *parent; short which; } Blow;
 typedef struct { short x, y, z; } Point;
-#define PLAY_FIRST(n, side_, loud) { \
+#define PLAY_FIRST(n, side_, loud) if (1) { \
     Sound *s = &sounds[first_sound--]; \
     s->what = n; \
     s->side = side_; \

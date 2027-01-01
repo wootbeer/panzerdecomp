@@ -74,7 +74,7 @@ void hit_0609FE4E(Flyer *t)
             case 3:
             case 4:
             case 5:
-                t->life -= 1;
+                t->life[0] -= 1;
                 break;
             case 6:
             case 7:
@@ -82,10 +82,10 @@ void hit_0609FE4E(Flyer *t)
             case 9:
             case 10:
             case 11:
-                t->life -= 5;
+                t->life[0] -= 5;
                 break;
             }
-            if (t->life <= 0) {
+            if (t->life[0] <= 0) {
                 PLAY(25, 127)
                 GO_ON(t, t->done = 3)
             } else PLAY(24, 127)

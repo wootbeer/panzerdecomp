@@ -17,7 +17,7 @@ typedef struct {                        /* a shot */
     long speed;                         /* 64 */
 } Shot;
 typedef struct { short what; char side, volume; } Sound;
-#define PLAY(n, loud) { \
+#define PLAY(n, loud) if (1) { \
     Sound *s = &sounds[last_sound++]; \
     s->what = n; \
     s->side = 0; \

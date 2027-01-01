@@ -66,7 +66,7 @@ void init_060A16E0(Flyer *t)
 
     t->shape = (void *)0x2d28c0;
     t->depths = 0;
-    t->life = 3;
+    t->life[0] = 3;
     t->can_be_shot = 1;
     t->body.place.group = 2;
     n = add_child(0, &t->body);
@@ -87,19 +87,19 @@ void hit_060A17D4(Flyer *t)
     if (t->body.is_hit != 0) {
         switch (t->body.hit.group) {
         case 0:
-            t->life = 0;
+            t->life[0] = 0;
             break;
         case 1:
             switch (t->body.hit.c) {
             case 0:
             case 6:
-                t->life = 0;
+                t->life[0] = 0;
                 break;
             }
             break;
         }
     }
-    if (t->life <= 0) GO_ON(t, t->done = 0)
+    if (t->life[0] <= 0) GO_ON(t, t->done = 0)
 }
 
 /* the further away, the simpler its shape; where its first part is drawn is where it can be hit */
@@ -224,7 +224,7 @@ void init_060A1E4C(Flyer *t)
     t->now = 0;
     t->unknown_146 = 10;
     t->depths = 0;
-    t->life = 3;
+    t->life[0] = 3;
     t->own = 3;
     t->can_be_shot = 1;
     t->body.place.group = 2;
@@ -243,27 +243,27 @@ void hit_060A1F60(Flyer *t)
     if (t->body.is_hit != 0) {
         switch (t->body.hit.group) {
         case 0:
-            t->life = 0;
+            t->life[0] = 0;
             break;
         case 1:
             switch (t->body.hit.c) {
             case 0:
-                t->life -= 1;
+                t->life[0] -= 1;
                 break;
             case 6:
-                t->life -= 3;
+                t->life[0] -= 3;
                 break;
             }
             break;
         }
         look_060A2006(t);
     }
-    if (t->life <= 0) GO_ON(t, t->done = 0)
+    if (t->life[0] <= 0) GO_ON(t, t->done = 0)
 }
 
 void look_060A2006(Flyer *t)
 {
-    switch (t->life) {
+    switch (t->life[0]) {
     case 3:
         t->own = 3;
         break;

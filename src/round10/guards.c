@@ -14,7 +14,7 @@ typedef struct {
     Moving moving;                      /* 150 */
     long unknown_164[3];
     Body body;                          /* 170 */
-    short can_be_shot, life;            /* 1F0 */
+    short can_be_shot, life[1];         /* 1F0 */
 } Guard;
 typedef struct { ENEMY_AT short unknown_14e[21], left; } Leader;        /* 178: how many there are */
 extern char ram_060A0120[], ram_060A0134[], ram_060A0148[], ram_060A015C[], ram_060A0170[], ram_060A0184[], ram_060A0198[], ram_060A01AC[];
@@ -95,7 +95,7 @@ void init_06099F44(Guard *t)
 
     COME_FROM_PARENT
     SHOW(ram_060A02E4, 13, 136, 0xf294)
-    t->life = 1;
+    t->life[0] = 1;
     t->can_be_shot = 1;
     t->body.place.group = 2;
     n = add_child(0, &t->body);
@@ -109,7 +109,7 @@ void init_06099FCC(Guard *t)
     t->unknown_144 = 0;
     t->now = 0;
     t->depths = 0;
-    t->life = 1;
+    t->life[0] = 1;
     t->can_be_shot = 1;
     t->body.place.group = 2;
     add_child(0, &t->body);
@@ -162,25 +162,25 @@ void hit_0609A13E(Guard *t)
     if (t->body.is_hit != 0) {
         switch (t->body.hit.group) {
         case 0:
-            t->life = 0;
+            t->life[0] = 0;
             break;
         case 1:
             switch (t->body.hit.c) {
             case 0:
             case 1:
             case 2:
-                t->life -= 1;
+                t->life[0] -= 1;
                 break;
             case 6:
             case 7:
             case 8:
-                t->life -= 5;
+                t->life[0] -= 5;
                 break;
             }
             break;
         }
     }
-    if (t->life <= 0) GO_ON(t, t->done = 3)
+    if (t->life[0] <= 0) GO_ON(t, t->done = 3)
     if (((Leader *)t->parent)->left <= 1) GO_ON(t, t->done = 2)
 }
 

@@ -2,18 +2,23 @@
 #include "collide.h"
 #include "task.h"
 #include "enemy.h"
+#include "drawn.h"
 typedef struct { TASK Task *parent; long unknown_14[2], at[3], speed[3], unknown_34[12], pace, unknown_68[33], unknown_ec, unknown_f0; } Shot;
 typedef struct { long at[3], speed[3]; } Flight;
 typedef struct { TASK Task *parent; Flight flight; } Smoke;
 typedef struct { TASK Task *parent; long at[3]; } Puff;
 typedef struct { TASK Task *parent; Flight flight; char unknown_2c[32]; short angle[3]; char unknown_52[150]; long age; short now; } Falling;
 typedef struct { TASK Task *parent; char unknown_14[232]; short wait; } Gunner;
-typedef struct { TASK Task *parent; long unknown_14[4], speed[2], unknown_2c[8], at[3]; } Bomb;
+typedef struct { TASK Task *parent; Flight flight; long unknown_2c[8], from[3], path[6]; long unknown_70[2]; Body body; long age; } Bomb;
+typedef struct { TASK Task *parent; long shape, unknown_18, at[3], speed[3]; } Left;
 extern long ram_06046154[], ram_060C2A1C[6][3];
 void step_0609BE30(Smoke *t);
 void step_0609C00E(Puff *t);
 void step_0609C3D6(Puff *t);
 void step_060AD304(Bomb *t);
+void step_0601BCC8(Left *t);
+void transform_0601F2BC(long *v, long *to, Matrix *m);
+extern long ram_0607FB84[], ram_060C2A64[8];
 long *set_matrix(const long *m);
 #define STOP_PLAYING(n) { \
     Sound *s = &sounds[first_sound--]; \
@@ -133,10 +138,66 @@ void send_060AD216(Gunner *t, long *from)
     rotate_top_y(p->angle[1]);
     transform_0601F224(from, at, m);
     b = (Bomb *)add_task(t, step_060AD304);
-    b->at[0] = at[0];
-    b->at[1] = at[1];
-    b->at[2] = at[2];
-    b->speed[0] = (ram_0607FB70[1] - at[1]) / 40;
-    b->speed[1] = ram_0607FB7C[2] - 224;
+    b->from[0] = at[0];
+    b->from[1] = at[1];
+    b->from[2] = at[2];
+    b->flight.speed[1] = (ram_0607FB70[1] - at[1]) / 40;
+    b->flight.speed[2] = ram_0607FB7C[2] - 224;
     pop_matrix();
+}
+
+void step_060AD304(Bomb *t)
+{
+    Flight *f = &t->flight;
+    Matrix *m = top_matrix;
+    long seen[3];
+    Seen on_screen;
+
+    switch (t->step) {
+    case 0:
+        t->path[0] = t->from[0];
+        t->path[1] = t->from[1];
+        t->path[2] = t->from[2];
+        t->age = 0;
+        t->body.place.group = 2;
+        add_child((char)0, &t->body);
+        t->step++;
+    case 1:
+        if (t->age > 200) t->routine = 0;
+        if (t->body.is_hit != 0) {
+            if (t->body.hit.group == 1) {
+                Left *p = (Left *)add_task(t, step_0601BCC8);
+
+                p->shape = 0x233ff8;
+                p->at[0] = t->path[3];
+                p->at[1] = t->path[4];
+                p->at[2] = t->path[5];
+                p->speed[0] = f->speed[0];
+                p->speed[1] = f->speed[1];
+                p->speed[2] = f->speed[2];
+            }
+            t->routine = 0;
+        }
+        if (t->path[1] <= 0) t->routine = 0;
+        if ((t->path[2] - ram_0607FB70[2]) * (f->speed[2] - ram_0607FB84[0]) > 0) t->age += 5;
+        t->path[3] = t->path[0] + f->speed[0];
+        t->path[4] = t->path[1] + f->speed[1];
+        t->path[5] = t->path[2] + f->speed[2];
+        t->path[0] = t->path[3];
+        t->path[1] = t->path[4];
+        t->path[2] = t->path[5];
+        transform_0601F2BC(t->path + 3, seen, m);
+        if (t->routine) {
+            add_to_layer(&t->body, seen);
+            HARMS(&t->body, 0, 17, f->speed)
+            t->body.is_hit = 0;
+            t->body.tests = 1;
+            set_sphere(&t->body, seen, 512);
+        }
+        if (see_point(seen, &on_screen)) {
+            DRAW_AT(seen, on_screen, ram_060C2A64[t->age & 7], 0x670, 512)
+        }
+        t->age++;
+        break;
+    }
 }

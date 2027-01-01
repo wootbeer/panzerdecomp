@@ -67,7 +67,7 @@ void step_sound_track(SoundTrack *t);
 void step_later_sound(Later *t);
 #define PART(n) (((n) >> 20) + 16)
 #define NOW(f) (PART((f).blue) << 10 | PART((f).green) << 5 | PART((f).red) | 0x8000)
-#define PLAY(n, loud) { \
+#define PLAY(n, loud) if (1) { \
     Sound *s = &sounds[last_sound++]; \
     s->what = n; \
     s->side = 0; \
