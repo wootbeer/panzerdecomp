@@ -64,3 +64,15 @@ void step_06090200(Task *t)
     set_06011412(5, ram_060ACF90, 7, 0);
     t->routine = 0;
 }
+
+typedef struct { char unknown_00, step; } Files;
+extern Files files;
+
+/* the next episode is loaded */
+void step_060901F4(Task *t)
+{
+    Files *f = &files;
+
+    f->step = 9;
+    t->routine = 0;
+}

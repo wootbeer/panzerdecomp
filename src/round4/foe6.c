@@ -11,9 +11,6 @@ typedef struct {
     long speed;                         /* 34 */
     short angle[2];                     /* 38 */
 } Arrow;
-typedef struct { long sine[0x400], cosine[0x1000]; } SineTable;     /* a turn is 1000h */
-#define SINES ((SineTable *)0x200000)
-long fixed_mul(long a, long b);
 void step_0601BFFC(Task *t);
 #define START_SHOT(step, size, x, y) \
     s = (Arrow *)add_task(t, step); \

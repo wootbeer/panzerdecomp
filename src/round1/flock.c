@@ -85,7 +85,7 @@ void step_0601D070(Task *t);
 void fly_060A32A8(One *t);
 void draw_060A2B44(One *t);
 void angles_of(long *d, short *angle);
-void rotate_top_y(int a);
+void rotate_top_y(short a);
 void show_on_radar(long *at, int picture);
 #define PUT(t, step_, from) { \
     Puff *p = (Puff *)add_task(t, step_); \

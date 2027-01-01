@@ -1150,6 +1150,7 @@
 # Slightly different in these two (and the demos): by their place in the same order, and by which shot_normal_disp they call
 [round4]
 # the shared files (src/weapon.inc, src/splash.inc)
+060A7F10 _bfslu
 060A3B00 DragonShot2
 060A3B30 dragonShot2
 060A413C DragonRay

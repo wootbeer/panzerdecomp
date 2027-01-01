@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-591 routines of `main` so far: **423 have the game's code**, 312 of them also the constants in the same places. The other places depend on the
+591 routines of `main` so far: **424 have the game's code**, 313 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 | File | What | Same code |
@@ -163,10 +163,10 @@ of what begins at which frame, and one more track has the sounds.
 
 | file | what | matches |
 |---|---|---|
-| `start.c` | the start, the black bars, the tracks and their clock | 9 of 11 |
+| `start.c` | the start, the black bars, the tracks and their clock | 10 of 11 |
 | `demo.c` | the sea, the dragon going by, the title's picture | 5 of 9 |
 
-Of these, 10 have the same bytes as well. The rest: `step_sound_track` .98, `draw_bars`, `step_06094B9C`, `draw_06094E40` and
+Of these, 13 have the same bytes as well. The rest: `draw_bars`, `step_06094B9C`, `draw_06094E40` and
 `fade_title_picture` .97, `how_far_060950C4` .81.
 
 The sea is moved by nearly the same routine here, in the training course, the demonstrations and the first two episodes (`step_060900A8`,
@@ -179,7 +179,7 @@ constants in the middle of the code are put; in the two episodes two variables h
 
 `demo1`, `demo5` and `demo8` are films of the same kind as the one before the title, so the ten routines that run one are shared: they are in
 `src/film.inc` (with `src/film.h`), and the title and the three demonstrations each include it after their own start. All 70 routines of their
-own are written: 54 have the same instructions, 42 the same bytes.
+own are written: 57 have the same instructions, 51 the same bytes.
 
 | Program | What is in it | Same instructions | Same bytes |
 | --- | --- | --- | --- |
@@ -202,7 +202,7 @@ instruction that is earlier or later.
 
 ## The first episode
 
-`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 182 of them with the game's code and  also with the constants in the same places:
+`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 182 of them with the game's code and 127 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
@@ -311,7 +311,7 @@ Forms of C found with these files:
   something about its C: `draw_06094504` had 253 with a variable for the last part's number, and has 238 with the number itself.
 - `p->at[i][3] - p->at[i][0]` is the way from one point of a line to the next; with `p->at[i + 1][0]` the address goes to the stack as well.
 
-`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 125 with the game's code and 89 with the same bytes:
+`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 125 with the game's code and 90 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -350,20 +350,26 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The fourth episode
 
-`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 98 routines, 81 with the game's code and 47 with the same bytes:
+`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 165 routines, 112 with the game's code and 75 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
-| `start.c` | the start of the episode | 2 of 2 |
+| `start.c` | the start of the episode | 3 of 3 |
 | `memory.c` | memory for one with many parts | 2 of 2 |
 | `puffs.c` | puffs that stay with something, go along with the dragon, or fly | 3 of 5 |
-| `foe1.c` | a thing with joints: three parts behind it, and two sides of five | 22 of 22 |
+| `foe1.c` | the boss's parts: three behind it, two sides of five; how it falls apart | 22 of 23 |
 | `lead.c` | two that go before the dragon along lists, and their sound | 7 of 7 |
 | `foe2.c` | one shown simpler the further away it is, hit by its triangle | 1 of 5 |
-| `foe3.c`, `foe4.c` | five kinds that are only shot at; one that rises | 19 of 21 |
-| `foe5.c` | four kinds more, the last loses its sides | 14 of 17 |
+| `foe3.c`, `foe4.c` | five kinds that are only shot at; one that rises | 22 of 28 |
+| `foe5.c` | four kinds more, the last loses its sides | 20 of 26 |
 | `foe6.c` | the last kind, and what it shoots | 9 of 12 |
-| `scenery.c` | things drawn by how far away they are | 2 of 5 |
+| `scenery.c` | things drawn by how far away they are | 4 of 6 |
+| `beam.c` | a beam, as the sixth episode has one (`src/beam.inc`) | 0 of 2 |
+| `blocks.c` | a block that is drawn by its edges | 0 of 2 |
+| `pieces.c` | pieces that fall | 0 of 3 |
+| `comes.c` | the boss comes, goes past the dragon and turns to it | 2 of 4 |
+| `drawn.c` | the boss drawn, once still and in twelve movements that are read from tables frame for frame | 3 of 13 |
+| `jointed.c` | the boss's bodies: where they are, what hits them, where they can be aimed at | 14 of 24 |
 
 Most were right at the first or second try, with what the other episodes taught. New:
 
@@ -377,10 +383,23 @@ Most were right at the first or second try, with what the other episodes taught.
 - A routine that ends by jumping to another, and returned early before, has an ending behind it that nothing reaches. Two of them had been
   listed as routines (060A1DCC, 060A2472).
 - Two angles handed over are a struct (`angle->a[1]`): `add #2,r2 / mov.w @r2,r1`, where an array gives `mov.w @(2,r2),r0`.
+- Rounds can be written out by hand, `i = 4; FROM(i) i++; FROM(i) i++; FROM(i)`: the number goes up between them (`shoot_060A24C0`).
+- `return;` after an `if` in a case, where the others have `break;`, keeps a `bra / nop` of its own (`step_060A3570`).
+- A member that is written out each time (`t->models[i]->x = ...`) is loaded each time; through a pointer variable, once. `step_060A3430` and the boss's
+  sixteen bodies are one way, the boss's `hit_` routines the other (`Body **b = t->bodies;`).
+- One bit asked for with `== 1` gives `tst / movt / add #-1 / neg / cmp/eq #1`; asked for alone, `tst` and a branch.
+- Places that are loaded one by one from fixed addresses are variables of their own, not an array of structs.
+- `rotate_top_x`, `_y` and `_z` take a `short`, as their own definition in `matrix.c` says. With `int` in the header an angle that is kept in a register went over
+  without `exts.w`.
+- Three numbers taken from a place go over through a pointer to them, `long *from = b->touched;`, declared after the one they go to.
+
+The boss's twelve movements are some 7500 instructions, and all alike. A small script read them from the machine code, call by call, and wrote the C. What was
+left over was the same everywhere, the type of one argument (`short frame`) and one rule of the compiler: an index that is kept on the stack is never
+added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte and the others differ in which register holds which routine's address.
 
 ## The sixth episode
 
-`ROUND8.PRG` has 183 routines, 30 of them the shared ones above. In C so far, all of the other 153, 124 with the game's code and 110 with the
+`ROUND8.PRG` has 183 routines, 30 of them the shared ones above. In C so far, all of the other 153, 124 with the game's code and 109 with the
 same bytes:
 
 | File | What | Same code |

@@ -54,7 +54,7 @@ Task *add_task(void *parent, void *routine);
 void push_matrix(void);
 void pop_matrix(void);
 void translate_top(long *v);
-void rotate_top_z(int angle);
+void rotate_top_z(short angle);
 void share_06023208(void *shape);
 void draw_0601D4E8(Ten *a, long b, long c, long d, long e);
 

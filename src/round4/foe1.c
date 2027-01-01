@@ -1,10 +1,12 @@
-/* 0609ED50: a thing of three parts one behind the other, and its two sides of five each; what is shot off is shown in one colour */
+/* 0609E478: a thing of three parts one behind the other, and its two sides of five each; what is shot off is shown in one colour */
 #include "task.h"
 #include "drawing.h"
 typedef struct {
     char unknown_00[100];
     unsigned unknown_64 : 13, lost_tail : 1, lost_side : 1, lost_other : 1, unknown_66 : 16;    /* 64 */
-    char unknown_68[203];
+    char unknown_68[20];
+    long seen_at[3];                    /* 7C: to the eye */
+    char unknown_88[171];
     char side_a, side_b;                /* 133: which picture of each */
     char unknown_135[3];
     short colour;
@@ -12,11 +14,12 @@ typedef struct {
 void push_matrix(void);
 void pop_matrix(void);
 void translate_top(long *v);
+void translate_top_x(long x);
 void translate_top_y(long y);
 void translate_top_z(long z);
-void rotate_top_x(int a);
-void rotate_top_y(int a);
-void rotate_top_z(int a);
+void rotate_top_x(short a);
+void rotate_top_y(short a);
+void rotate_top_z(short a);
 void rotate_top_zyx(short *angles);
 void share_06023388(void *shape);
 void share_06023526(void *shape, unsigned short colour);
@@ -33,6 +36,113 @@ extern short ram_060B2AFC[3], ram_060B2B02[3];
 void tail_0609F0A6(Jointed *t), tail_0609F108(Jointed *t), tail_0609F144(Jointed *t);
 void side_0609F1B0(Jointed *t), side_0609F1F2(Jointed *t), side_0609F25C(Jointed *t), side_0609F296(Jointed *t), side_0609F308(Jointed *t);
 void other_0609F34A(Jointed *t), other_0609F3C8(Jointed *t), other_0609F402(Jointed *t), other_0609F464(Jointed *t), other_0609F4A6(Jointed *t);
+
+typedef struct { char task[20]; long at[3]; } Puff;
+typedef struct { short what; char side, volume; } Sound;
+typedef long Matrix[12];
+extern Sound sounds[32];
+extern short last_sound;
+extern Matrix *top_matrix;
+extern long ram_0607FD10[];
+void transform_0601F224(long *v, long *to, long *m);
+void step_06097352(Puff *t), step_06097410(Puff *t);
+void piece_0609F540(Jointed *t), piece_0609F56C(Jointed *t);
+#define PLAY(n, loud) { \
+    Sound *s = &sounds[last_sound++]; \
+    s->what = n; \
+    s->side = 0; \
+    s->volume = loud; \
+    sounds[last_sound].what = -1; \
+}
+#define HERE { \
+    Matrix *m = top_matrix; \
+    at[0] = (*m)[9]; \
+    at[1] = (*m)[10]; \
+    at[2] = (*m)[11]; }
+/* frame for frame */
+#define FLIES(x, y, z, c, b, a) \
+    translate_top_x(((long *)x)[frame]); \
+    translate_top_y(((long *)y)[frame]); \
+    translate_top_z(((long *)z)[frame]); \
+    rotate_top_z(((short *)c)[frame]); \
+    rotate_top_y(((short *)b)[frame]); \
+    rotate_top_x(((short *)a)[frame]);
+#define PUFF_HERE(n, routine) { \
+    PLAY(n, 127) \
+    p = (Puff *)add_task(t, routine); \
+    transform_0601F224(at, p->at, ram_0607FD10); \
+}
+/* one part is off, from one frame to another */
+#define OFF(first, last, x, y, z, c, b, a, shape) \
+    if (frame >= first && frame <= last) { \
+        push_matrix(); \
+        FLIES(x, y, z, c, b, a) \
+        share_06023388((void *)shape); \
+        HERE \
+        if (frame == first) PUFF_HERE(20, step_06097352) \
+        else if (frame == last) PUFF_HERE(23, step_06097410) \
+        pop_matrix(); \
+    }
+/* it falls apart: one part after the other comes off, and where it does and where it ends something goes off */
+void break_0609E478(Jointed *t, short frame)
+{
+    long at[3];
+    Puff *p;
+
+    push_matrix();
+    if (frame < 174) {
+        translate_top_y(0x3200);
+        rotate_top_z(((short *)0x2a96e8)[frame]);
+        rotate_top_y(((short *)0x2a942a)[frame]);
+        rotate_top_x(((short *)0x2a916c)[frame]);
+        share_06023388((void *)0x29902c);
+        HERE
+        transform_0601F224(at, t->seen_at, ram_0607FD10);
+    }
+    if (frame < 68) {
+        push_matrix();
+        translate_top_y(*(long *)0x299440);
+        translate_top_z(*(long *)0x299444);
+        rotate_top_z(((short *)0x2b1a92)[frame]);
+        rotate_top_y(((short *)0x2b17d4)[frame]);
+        rotate_top_x(((short *)0x2b1516)[frame]);
+        share_06023388((void *)0x29913c);
+        pop_matrix();
+    }
+    if (frame < 127) {
+        push_matrix();
+        piece_0609F540(t);
+        pop_matrix();
+    }
+    if (frame < 159) {
+        push_matrix();
+        translate_top((long *)0x2993e4);
+        share_06023388((void *)0x29911c);
+        pop_matrix();
+    }
+    if (frame < 89) {
+        push_matrix();
+        piece_0609F56C(t);
+        pop_matrix();
+    }
+    pop_matrix();
+    if (frame >= 174) {
+        push_matrix();
+        FLIES(0x2ae3b8, 0x2ae934, 0x2aeeb0, 0x2af9a8, 0x2af6ea, 0x2af42c)
+        HERE
+        transform_0601F224(at, t->seen_at, ram_0607FD10);
+        if (frame <= 349) {
+            share_06023388((void *)0x29df30);
+            if (frame == 174) PUFF_HERE(20, step_06097352)
+            else if (frame == 349) PUFF_HERE(23, step_06097410)
+        }
+        pop_matrix();
+    }
+    OFF(68, 279, 0x2afc68, 0x2b01e4, 0x2b0760, 0x2b1258, 0x2b0f9a, 0x2b0cdc, 0x29e620)
+    OFF(127, 294, 0x2a99a8, 0x2a9f24, 0x2aa4a0, 0x2aaf98, 0x2aacda, 0x2aaa1c, 0x29ec60)
+    OFF(159, 329, 0x2acb08, 0x2ad084, 0x2ad600, 0x2ae0f8, 0x2ade3a, 0x2adb7c, 0x29ede4)
+    OFF(89, 339, 0x2ab258, 0x2ab7d4, 0x2abd50, 0x2ac848, 0x2ac58a, 0x2ac2cc, 0x29ef68)
+}
 
 void swing_0609ED50(Jointed *t)
 {
@@ -229,7 +339,7 @@ void other_0609F4A6(Jointed *t)
 }
 
 typedef struct { long size, at[3]; short angle[3]; } Joint;
-void piece_0609F51C(void)
+void piece_0609F51C(Jointed *t)
 {
     Joint *j = (Joint *)0x299438;
 
@@ -239,20 +349,20 @@ void piece_0609F51C(void)
     share_06023388((void *)0x29913c);
 }
 
-void piece_0609F540(void)
+void piece_0609F540(Jointed *t)
 {
     translate_top_y(((Joint *)0x2993b4)->at[1]);
     translate_top_z(((Joint *)0x2993b4)->at[2]);
     share_06023388((void *)0x29910c);
 }
 
-void piece_0609F55A(void)
+void piece_0609F55A(Jointed *t)
 {
     translate_top((long *)0x2993e4);
     share_06023388((void *)0x29911c);
 }
 
-void piece_0609F56C(void)
+void piece_0609F56C(Jointed *t)
 {
     Joint *j = (Joint *)0x29940c;
 

@@ -1,0 +1,23 @@
+/* the large one of three joints, with a side of five on each hand */
+typedef struct {
+    TASK
+    Task *parent;
+    long unknown_14, at[3];             /* 18 */
+    long speed[3], unknown_30[8];        /* 24 */
+    long away[3];                       /* 50: from the dragon */
+    short angle[3], unknown_62;         /* 5C */
+    unsigned long is_a : 1, is_b : 1, is_c : 1, is_d : 1, is_e : 1, unknown_64 : 6, is_f : 1, is_g : 1, lost_tail : 1, lost_side : 1, lost_other : 1,
+        hit_a : 1, hit_b : 1, hit_c : 1, is_h : 1, is_gone : 1, is_closed : 1, is_i : 1, unknown_66 : 9;    /* 64 */
+    short unknown_68, frame, unknown_6c, time;
+    char unknown_70, act, unknown_72, unknown_73;
+    long unknown_74;
+    long unknown_78, seen_at[3], unknown_88[5], seen_tail[3], seen_side[3], seen_other[3];   /* 7C, 9C, A8, B4: to the eye */
+    long seen_end[3]; char unknown_cc[36];   /* C0 */
+    short can_be_shot[8];               /* F0 */
+    Vector *seen;                       /* 100 */
+    long *target, target_a[3], target_b[3], target_c[3];   /* 104 */
+    long (*places)[3];                  /* 12C */
+    char lives[3], side_a, side_b, unknown_135[3];  /* 130 */
+    unsigned short colour;              /* 138 */
+    Body *bodies[17];                   /* 13C */
+} Jointed;

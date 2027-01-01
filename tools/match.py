@@ -9,7 +9,7 @@ A routine's address comes from decomp/symbols.txt, or from its name if that ends
 The compiler and most of this are in https://github.com/wootbeer/saturn-shc: a clone of it beside this folder, or where SATURN_SHC says.
 SHC_DIR: the compiler its shcbuild.py makes. SHC_RUN: what runs it, such as wibo.
 """
-import glob,importlib.util,os,signal,sys
+import glob,importlib.util,os,re,signal,sys
 import codemap,modules
 ROOT=modules.disc.ROOT; SRC=os.path.join(ROOT,'src')
 SHC=os.environ.get('SATURN_SHC') or os.path.join(os.path.dirname(ROOT),'saturn-shc')
@@ -41,7 +41,9 @@ class Program(M.Game):
     def __init__(s,program):
         m,c,st=game(program); super().__init__(m.data,m.base,symbols(program)); s.c=c
         def after_end(x): return x-2 not in c.ins or x-4 in c.ins and c.ins[x-4].text.startswith(('rts','bra','jmp','rte'))
-        def ending(x): return x in c.ins and c.ins[x].text=='lds.l @r15+,pr'     # behind a jump to another routine: the rest of the one before
+        def ending(x):      # behind a jump to another routine: the rest of the one before, which frees its frame first if it has one
+            if x in c.ins and re.match(r'add #\d+,r15$',c.ins[x].text): x+=2
+            return x in c.ins and c.ins[x].text=='lds.l @r15+,pr'
         s.st={x for x in st if after_end(x) and not ending(x)}|{x for x in s.names.values() if x in c.ins}      # codemap also has places in a routine
     def theirs(s,a,end=None):
         z=end or min((x for x in s.st if x>a),default=max(s.c.ins)+2)

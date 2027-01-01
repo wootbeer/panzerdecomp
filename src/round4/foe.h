@@ -32,8 +32,13 @@ typedef struct {
     short angle[2];                     /* 34 */
     long unknown_38[6];
     Moving moving;                      /* 50 */
-    long unknown_64[3], nearer;         /* 64: how much nearer it is drawn than it is */
+    long unknown_64[3], nearer, unknown_74;     /* 64: how much nearer it is drawn than it is */
+    Body body;                          /* 78 */
 } Shot;
+typedef struct { TASK Task *parent; void *film; long unknown_18, at[3], speed[3]; } Remains;
+typedef struct { long sine[0x400], cosine[0x1000]; } SineTable;     /* a turn is 1000h */
+#define SINES ((SineTable *)0x200000)
+long fixed_mul(long a, long b);
 #define START_PUFF(list, n, mode_, colour_) ( \
     p->moving.moments = list, \
     p->moving.count = n, \

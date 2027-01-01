@@ -57,13 +57,13 @@ typedef struct Shown {
 void draw_shown(Shown *t);
 typedef long Matrix[12];
 extern Matrix *top_matrix;
-void rotate_top_x(int angle);
-void rotate_top_y(int angle);
+void rotate_top_x(short angle);
+void rotate_top_y(short angle);
 void draw_0602374C(void *shape, long **move, short now, long *parts, long *places, long *depths);
 void push_matrix(void);
 void pop_matrix(void);
 void translate_top(long *v);
-void rotate_top_z(int angle);
+void rotate_top_z(short angle);
 
 /* 0601B13C: a thing in its place and turned; two angles are added */
 void draw_shown(Shown *t)
