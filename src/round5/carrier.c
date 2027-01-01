@@ -173,3 +173,22 @@ void step_06096988(Lost *t)
         break;
     }
 }
+
+void draw_0609690C(Carrier *t)
+{
+    unsigned short shade;
+
+    push_matrix();
+    shade = size_0609330A(DEPTH);
+    share_06023408((void *)0x28fe0c, shade);
+    share_06023408((void *)0x28fe1c, shade);
+    share_06023408((void *)0x28fe2c, shade);
+    share_06023408((void *)0x28fe3c, shade);
+    push_matrix();
+    translate_top_by(-0x800, -0x2dc2, 0x1ba4);
+    rotate_top_y(t->top_turn);
+    scale_top_y(t->size);
+    share_06023408(*(void **)t->shapes, size_0609330A(DEPTH));
+    pop_matrix();
+    pop_matrix();
+}

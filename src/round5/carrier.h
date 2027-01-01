@@ -12,7 +12,10 @@ typedef struct {
     short left_a, left_b, left_c;       /* 14A */
     short until, strength;              /* 150 */
     short *list;                        /* 154 */
-    char part, unknown_159[59];         /* 158 */
+    char part, unknown_159[3];          /* 158 */
+    long gun_a[3], gun_b[3], gun_c[3];             /* 15C */
+    char unknown_180[12];
+    short flags_a, flags_b, flags_c, unknown_192;             /* 18C */
     void *shapes, *others;              /* 194 */
     char unknown_19c[4];
     short top_turn;                     /* 1A0 */
@@ -20,5 +23,5 @@ typedef struct {
     long size;                          /* 1AC */
     signed char hit[4];                 /* 1B0: how long a part shows that it was */
     char unknown_1b4[4];
-    long way;                           /* 1B8 */
+    long shown, blink;                  /* 1B8 */
 } Carrier;

@@ -170,7 +170,7 @@ void begin_060941A0(Carrier *t)
     t->list++;
     t->strength = 150;
     PLAY(21, 127);
-    t->way = ram_060B5AB8[0];
+    t->shown = ram_060B5AB8[0];
     new_bodies(19, (Body **)t->parts);
     t->parts[0].body->place.group = 2;
     add_child(0, t->parts[0].body);

@@ -461,7 +461,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 
 ## The fifth episode
 
-`ROUND5.PRG` has 221 routines, 33 of them the shared ones above. In C so far, 67 routines, 48 with the game's code and 17 with the same bytes:
+`ROUND5.PRG` has 221 routines, 33 of them the shared ones above. In C so far, 98 routines, 61 with the game's code and 37 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -471,18 +471,29 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `swarm.c` | small ones that fly along a curve and leave puffs behind; shades by distance | 4 of 9 |
 | `puffs.c` | puffs drawn nearer than they are, and rings where the way is broken | 2 of 4 |
 | `curves.c` | five flyers that come along curves; the large flyer: its start and its first ways | 7 of 9 |
-| `carrier.c` | the large flyer: how strong it still is, how it is drawn, what it loses | 3 of 5 |
+| `carrier.c` | the large flyer: how strong it still is, how it is drawn, what it loses | 4 of 6 |
+| `bodies.c`, `paired.c` | bodies of large ones: where they start, where they are, what can be aimed at | 0 of 2 |
+| `guns.c`, `wings.c`, `rings.c`, `sounds.c`, `sights.c` | guns that turn, wings, a ring, a sound, a mark on the screen | 3 of 6 |
+| `shells.c`, `shell2.c`, `darts.c` | a pair of guns; shells that fly at the dragon; one that bursts into eight lines | 2 of 8 |
 | `fuse.c`, `free.c` | one puff with its sound; two pairs of bodies given back | 2 of 2 |
-| `ways.c`, `shooters.c` | how the small flyers go, and when they shoot | 7 of 10 |
+| `ways.c` | how the small flyers go, and when they shoot | 13 of 17 |
 | `aims.c` | where the small flyers go next, along with the dragon | 2 of 4 |
 | `smoke.c`, `sparks.c` | smoke, sparks | 7 of 7 |
-| `small.c`, `shade.c` | small ones that fly in a row; a shade by distance | 9 of 10 |
+| `many.c`, `shade.c` | a large one with ten bodies, and small ones that fly in a row; a shade by distance | 10 of 17 |
 
 - The large flyer's nineteen bodies are an array of structs with one pointer each: the address of the array is worked out again for every one,
   `mov.w =00d0,r3 / add r14,r3 / mov r3,r5 / mov.l @(48,r5),r5`. An array of plain pointers doesn't do that.
 - `*(long *)((char *)top_matrix + 44)`, read through a cast, goes straight to the argument's register; `(*top_matrix)[11]` goes through r3.
 - `if … else if …` with a `return` in each gives other scratch registers than a row of `if (…) return …;`.
 - What is copied from a local struct through a pointer to it has its address worked out for each part: a macro that was given `&m`.
+- A routine can come out in another order because of what stands **before it in the file**: the seven routines that shoot matched, all at once,
+  when they were put behind the ones that precede them in the game.
+- `mov r14,r2 / add #116,r2 / mov.l @r2` for a pointer at 74h, where a plain field would be read with `@(r0,r14)`: a struct whose only member is
+  an array of one pointer. In the same way a short beyond 30 bytes that is reached through `add` is a member of an array, and one reached
+  through r0 is a field of its own.
+- A sprite that is entered in the list to be sorted takes its pointer to `drawn` after the point has been projected, and the last step has a
+  second pointer, `Drawn *e = d`. That decides the registers of the whole routine.
+- `if ((t->left -= d) <= 0)` tests what was just stored; `t->left -= d; if (t->left <= 0)` reads it back.
 
 ## The sixth episode
 
