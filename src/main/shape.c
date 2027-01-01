@@ -348,10 +348,11 @@ void draw_0601D788(Shape *s, unsigned short control, unsigned short mode, unsign
 }
 
 /* a line of light: the picture is stretched from one place to another, so wide as each is far */
+#define XY(corner) ((short *)corner)            /* x and y of each corner, in turn */
 void draw_0601D938(long *from, long *to, Shape *s, unsigned short control, unsigned short mode, unsigned short colour, Shades *shades)
 {
     long size[3];
-    struct { Pixel a, b, c, d; } corner;
+    long corner[4];
     Pixel wide[2];
     short across[2], up[2];
     short angle;
@@ -359,39 +360,39 @@ void draw_0601D938(long *from, long *to, Shape *s, unsigned short control, unsig
     Drawn *d;
     Command *c;
 
-    if (!see_point(from, &corner.a)) return;
-    if (!see_point(to, &corner.d)) return;
-    corner.b.x = corner.a.x;
-    corner.b.y = corner.a.y;
-    corner.c.x = corner.d.x;
-    corner.c.y = corner.d.y;
+    if (!see_point(from, (Pixel *)corner)) return;
+    if (!see_point(to, (Pixel *)&corner[3])) return;
+    XY(corner)[2] = XY(corner)[0];
+    XY(corner)[3] = XY(corner)[1];
+    XY(corner)[4] = XY(corner)[6];
+    XY(corner)[5] = XY(corner)[7];
     size[0] = s->width;
     size[1] = s->height;
     size[2] = from[2];
     project(size, &wide[0]);
     size[2] = to[2];
     project(size, &wide[1]);
-    if (corner.d.y - corner.a.y == 0 && corner.d.x - corner.a.x == 0) {
+    if (XY(corner)[7] - XY(corner)[1] == 0 && XY(corner)[6] - XY(corner)[0] == 0) {
         across[0] = 0;
         up[0] = wide[0].x / 2;
         across[1] = 0;
         up[1] = wide[1].x / 2;
     } else {
-        angle = arctangent(corner.d.y - corner.a.y, corner.d.x - corner.a.x);
-        across[0] = fixed_mul(wide[0].x / 2, SINES[angle & 4095]);
-        up[0] = fixed_mul(wide[0].x / 2, COSINES[angle & 4095]);
-        across[1] = fixed_mul(wide[1].x / 2, SINES[angle & 4095]);
-        up[1] = fixed_mul(wide[1].x / 2, COSINES[angle & 4095]);
+        angle = arctangent(XY(corner)[7] - XY(corner)[1], XY(corner)[6] - XY(corner)[0]);
+        across[0] = fixed_mul(wide[0].x / 2, *(long *)((angle & 4095) * 4 + 0x200000));
+        up[0] = fixed_mul(wide[0].x / 2, *(long *)((angle & 4095) * 4 + 0x201000));
+        across[1] = fixed_mul(wide[1].x / 2, *(long *)((angle & 4095) * 4 + 0x200000));
+        up[1] = fixed_mul(wide[1].x / 2, *(long *)((angle & 4095) * 4 + 0x201000));
     }
-    corner.a.x += across[0] - up[0];
-    corner.a.y += -up[0] - across[0];
-    corner.b.x += -across[0] - up[0];
-    corner.b.y += up[0] - across[0];
-    corner.c.x += -across[1] + up[1];
-    corner.c.y += up[1] + across[1];
-    corner.d.x += across[1] + up[1];
-    corner.d.y += -up[1] + across[1];
-    for (p = &corner.a; p < &corner.a + 4; p++) {
+    XY(corner)[0] += across[0] - up[0];
+    XY(corner)[1] += -up[0] - across[0];
+    XY(corner)[2] += -across[0] - up[0];
+    XY(corner)[3] += up[0] - across[0];
+    XY(corner)[4] += -across[1] + up[1];
+    XY(corner)[5] += up[1] + across[1];
+    XY(corner)[6] += across[1] + up[1];
+    XY(corner)[7] += -up[1] + across[1];
+    for (p = (Pixel *)corner; p < (Pixel *)corner + 4; p++) {
         if (OFF_SCREEN(*p)) return;
     }
     d = &drawn;
@@ -400,14 +401,14 @@ void draw_0601D938(long *from, long *to, Shape *s, unsigned short control, unsig
     c->mode = mode;
     SET_PICTURE(c, s->picture)
     c->colour = colour;
-    c->xa = corner.a.x;
-    c->ya = -corner.a.y;
-    c->xb = corner.b.x;
-    c->yb = -corner.b.y;
-    c->xc = corner.c.x;
-    c->yc = -corner.c.y;
-    c->xd = corner.d.x;
-    c->yd = -corner.d.y;
+    c->xa = XY(corner)[0];
+    c->ya = -XY(corner)[1];
+    c->xb = XY(corner)[2];
+    c->yb = -XY(corner)[3];
+    c->xc = XY(corner)[4];
+    c->yc = -XY(corner)[5];
+    c->xd = XY(corner)[6];
+    c->yd = -XY(corner)[7];
     c->shading = (long)shades >> 3;
     d->last = ((long)c - COMMANDS) >> 3;
     d->commands++;

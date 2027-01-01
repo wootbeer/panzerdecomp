@@ -46,7 +46,7 @@ void init_06096CA8(Jointed *t)
     t->angle[0] = 0;
     t->angle[1] = 0x400;
     t->angle[2] = 0;
-    t->unknown_68 = 0;
+    t->now = 0;
     t->frame = 0;
     t->act = 0;
     t->unknown_72 = 0;

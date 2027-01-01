@@ -116,7 +116,7 @@ void pass_06090782(Jointed *t)
         if (w->at[0] >= 0x83400) t->step++;
         break;
     case 3:
-        t->unknown_68 = 0;
+        t->now = 0;
         t->angle[0] = 0;
         w->at[0] = 0x83400;
         w->at[2] = -0x145000;

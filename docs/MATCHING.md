@@ -356,11 +356,11 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The fourth episode
 
-`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 173 routines, 125 with the game's code and 82 with the same bytes:
+`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 180 routines, 125 with the game's code and 82 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
-| `start.c` | the start of the episode | 3 of 3 |
+| `start.c` | the start of the episode, and the ground and the sea behind it | 3 of 4 |
 | `memory.c` | memory for one with many parts | 2 of 2 |
 | `puffs.c` | puffs that stay with something, go along with the dragon, or fly | 3 of 5 |
 | `foe1.c` | the boss's parts: three behind it, two sides of five; how it falls apart | 22 of 23 |
@@ -375,7 +375,9 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 | `pieces.c` | pieces that fall | 2 of 3 |
 | `comes.c` | the boss comes, goes past the dragon and turns to it | 3 of 4 |
 | `acts.c` | what the boss does next, act by act, and how it loses its parts | 5 of 7 |
+| `turns.c` | what it does in turn on ways of its own: throws with one hand, the other or both, or sends out a side of five | 0 of 5 |
 | `thrown.c` | a large ball that it throws; it can be shot down | 0 of 1 |
+| `trail.c` | the line of fire behind that ball | 0 of 1 |
 | `drawn.c` | the boss drawn, once still and in twelve movements that are read from tables frame for frame | 3 of 13 |
 | `jointed.c` | the boss's bodies: where they are, what hits them, where they can be aimed at | 19 of 24 |
 
@@ -402,6 +404,16 @@ Most were right at the first or second try, with what the other episodes taught.
 - `rotate_top_x`, `_y` and `_z` take a `short`, as their own definition in `matrix.c` says. With `int` in the header an angle that is kept in a register went over
   without `exts.w`.
 - Three numbers taken from a place go over through a pointer to them, `long *from = b->touched;`, declared after the one they go to.
+
+The boss's five turns (`turns.c`, 5,200 instructions) are two patterns, each written once as a macro; every instruction of them is accounted for. Open in them:
+
+- Six tables are used equally often and four or five get a register. In which order isn't explained; the two turns of one hand differ in it, though they differ
+  in nothing else than what they draw and call. Neither the order of the declarations nor that of the local variables matters.
+- `t->is_d = 0` is written as `and #239 / or #0` while the same 0 stands in r13, as in `init_06096CA8` and in round 1's `step_060910E8`. Elsewhere,
+  `step_06095B58` for one, such a 0 is taken from its register. What decides isn't known.
+
+The corners of a beam are four `long` that are read as pairs of `short` through a cast, `((short *)corner)[k]`: then the address of a corner that is read twice is
+kept, which a struct's member never does. The sines at 200000h and the cosines behind them are two members of one struct at that address.
 
 The boss's twelve movements are some 7500 instructions, and all alike. A small script read them from the machine code, call by call, and wrote the C. What was
 left over was the same everywhere, the type of one argument (`short frame`) and one rule of the compiler: an index that is kept on the stack is never
