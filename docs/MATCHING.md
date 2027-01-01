@@ -121,6 +121,9 @@ don't belong there. Sorting the sources that way gave 28 routines their bytes, a
 - `default: break;` at the end of a `switch`: a jump to the last `break` goes straight to the end with it, and to a second jump without. Every
   instruction is the same, only that one jump leads elsewhere, so the likeness says 1.00 and not why it isn't right. Ten routines of the first
   episode's bosses have it (four came right at once) and `choose_06090B62`, `show_results`; `change_sound` leaves its loop by `break` for the same reason
+- `break;` as the last thing inside the last `if` of a case, after `t->routine = ...; t->step = 0;`: the store that ends the `if` goes into the slot of its
+  own `bra` to the end (`step_06093E44`). Where the `if` only counts the step up (`t->step++;`) there is none
+- a second pointer to the task (`Jointed *j = t;`) in a block of its own for the last uses: a saved register more (`step_06096152`)
 - `if (t->from)` where `from` is an array: its address is tested, always true, and the compiler leaves the test in
 
 How the C of the game was written, and what it showed about its compiler: `docs/RULES.md` there. The settings are the profile `panzer`.
@@ -353,7 +356,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The fourth episode
 
-`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 165 routines, 112 with the game's code and 75 with the same bytes:
+`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 173 routines, 119 with the game's code and 77 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -370,9 +373,11 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 | `beam.c` | a beam, as the sixth episode has one (`src/beam.inc`) | 0 of 2 |
 | `blocks.c` | a block that is drawn by its edges | 0 of 2 |
 | `pieces.c` | pieces that fall | 0 of 3 |
-| `comes.c` | the boss comes, goes past the dragon and turns to it | 2 of 4 |
+| `comes.c` | the boss comes, goes past the dragon and turns to it | 3 of 4 |
+| `acts.c` | what the boss does next, act by act, and how it loses its parts | 5 of 7 |
+| `thrown.c` | a large ball that it throws; it can be shot down | 0 of 1 |
 | `drawn.c` | the boss drawn, once still and in twelve movements that are read from tables frame for frame | 3 of 13 |
-| `jointed.c` | the boss's bodies: where they are, what hits them, where they can be aimed at | 14 of 24 |
+| `jointed.c` | the boss's bodies: where they are, what hits them, where they can be aimed at | 15 of 24 |
 
 Most were right at the first or second try, with what the other episodes taught. New:
 
@@ -391,6 +396,8 @@ Most were right at the first or second try, with what the other episodes taught.
 - A member that is written out each time (`t->models[i]->x = ...`) is loaded each time; through a pointer variable, once. `step_060A3430` and the boss's
   sixteen bodies are one way, the boss's `hit_` routines the other (`Body **b = t->bodies;`).
 - One bit asked for with `== 1` gives `tst / movt / add #-1 / neg / cmp/eq #1`; asked for alone, `tst` and a branch.
+- A count that is loaded again each time though it was just there (`mov.w =0130,r0` twice in a row) is an array of one, `t->life_a[0]--`; as a plain member
+  its distance stays in r0. The boss's first life is one, its other two are plain.
 - Places that are loaded one by one from fixed addresses are variables of their own, not an array of structs.
 - `rotate_top_x`, `_y` and `_z` take a `short`, as their own definition in `matrix.c` says. With `int` in the header an angle that is kept in a register went over
   without `exts.w`.

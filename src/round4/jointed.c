@@ -55,10 +55,10 @@ void init_06096CA8(Jointed *t)
     t->unknown_74 = 0;
     t->side_a = 0;
     t->side_b = 0;
-    t->unknown_73 = 0;
-    t->lives[0] = 40;
-    t->lives[1] = 30;
-    t->lives[2] = 30;
+    t->step_after = 0;
+    t->life_a[0] = 40;
+    t->life_b = 30;
+    t->life_c = 30;
     t->colour = 0xffff;
     t->is_a = 1;
     t->is_b = 1;
@@ -253,10 +253,10 @@ void hit_06098128(Jointed *t)
         if ((t->hit_b == 1 || t->hit_c == 1) && !t->is_h) { \
             switch (b[n]->hit.c) { \
             case 0: \
-                t->lives[0]--; \
+                t->life_a[0]--; \
                 break; \
             case 6: \
-                t->lives[0] -= 5; \
+                t->life_a[0] -= 5; \
                 break; \
             } \
             t->lost_tail = 1; \
@@ -300,8 +300,8 @@ void hit_060983E6(Jointed *t)
     Body **b = t->bodies;
 
     t->lost_side = 0;
-    HIT_SIDE(8, 9, t->lives[1], t->lost_side)
-    HIT_SIDE(10, 11, t->lives[1], t->lost_side)
+    HIT_SIDE(8, 9, t->life_b, t->lost_side)
+    HIT_SIDE(10, 11, t->life_b, t->lost_side)
 }
 
 void hit_060986B8(Jointed *t)
@@ -309,8 +309,8 @@ void hit_060986B8(Jointed *t)
     Body **b = t->bodies;
 
     t->lost_other = 0;
-    HIT_SIDE(12, 13, t->lives[2], t->lost_other)
-    HIT_SIDE(14, 15, t->lives[2], t->lost_other)
+    HIT_SIDE(12, 13, t->life_c, t->lost_other)
+    HIT_SIDE(14, 15, t->life_c, t->lost_other)
 }
 
 /* a puff where the middle was hit, and with some shots a sound */

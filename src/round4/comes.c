@@ -3,7 +3,6 @@
 #include "task.h"
 #include "enemy.h"
 #include "jointed.h"
-typedef struct { long at[3], speed[3]; } Flying;
 typedef struct { void (*routine)(Jointed *t); long at[3]; short angle[3], unknown_16; } Act;
 typedef struct { char unknown_00[8]; long a, b; } Total;
 extern Total ram_06082930;
