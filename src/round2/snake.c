@@ -174,18 +174,18 @@ int hit_06094124(Snake *t)
 }
 void place_0609438E(Snake *t)
 {
-    int i, last = PARTS - 1;
+    int i;
 
     t->drawn[0][1] -= 1280;
     add_target(t, t->drawn[0], &t->head_can_be_shot, 0, t->drawn[0]);
     PART(0, 2560)
-    for (i = 1; i < last; i++) {
+    for (i = 1; i < PARTS - 1; i++) {
         t->drawn[i][1] -= 1280;
         PART(i, 2560)
     }
-    t->drawn[last][1] -= 1280;
-    PART(last, 2048)
-    add_target(t, t->drawn[last], &t->tail_can_be_shot, 0, t->drawn[last]);
+    t->drawn[PARTS - 1][1] -= 1280;
+    PART(PARTS - 1, 2048)
+    add_target(t, t->drawn[PARTS - 1], &t->tail_can_be_shot, 0, t->drawn[PARTS - 1]);
 }
 
 /* one step back to 16 */

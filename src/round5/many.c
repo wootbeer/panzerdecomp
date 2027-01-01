@@ -185,6 +185,84 @@ typedef struct {
     Body body;                          /* C4 */
     short flags, angle;                 /* 144 */
 } Small;
+/* where its parts are for the shots, and the three that can be aimed at */
+typedef struct { long at[3]; } Spot3;
+extern Spot3 ram_060C21AC[];
+extern long ram_060C2224[10], ram_0607FD10[];
+#define BODY(k) t->parts[0].body[k]
+#pragma inline(part_can_hit)
+static void part_can_hit(Body *b, int kind, int power, long *from)
+{
+    switch (kind) {
+    case 0:
+        b->place.c = 4;
+        break;
+    case 1:
+        b->place.c = 6;
+        break;
+    case 2:
+        b->place.c = 8;
+        break;
+    default:
+        b->place.c = 0;
+        break;
+    }
+    b->place.d = power;
+    if (from) {
+        b->place.at[0] = from[0];
+        b->place.at[1] = from[1];
+        b->place.at[2] = from[2];
+    } else {
+        b->place.at[0] = 0;
+        b->place.at[1] = 0;
+        b->place.at[2] = 0;
+    }
+}
+#define CAN_BE_HIT(k, v) part_can_hit(BODY(k), 3, 30, 0); \
+    BODY(k)->is_hit = 0; \
+    BODY(k)->tests = 1; \
+    if (1) set_sphere(BODY(k), v, ram_060C2224[k]);
+void place_060A23CC(Many *t)
+{
+    Matrix *m;
+    long seen[3];
+    int i;
+
+    if (t->left > 0) {
+        m = top_matrix;
+        transform_0601F2BC(ram_060C21AC[0].at, seen, m);
+        add_to_layer(BODY(0), seen);
+        CAN_BE_HIT(0, seen)
+        transform_0601F2BC(ram_060C21AC[1].at, seen, m);
+        CAN_BE_HIT(1, seen)
+        transform_0601F2BC(ram_060C21AC[2].at, seen, m);
+        CAN_BE_HIT(2, seen)
+        transform_0601F2BC(ram_060C21AC[3].at, seen, m);
+        add_to_layer(BODY(3), seen);
+        CAN_BE_HIT(3, seen)
+        transform_0601F2BC(ram_060C21AC[4].at, t->place_c, m);
+        CAN_BE_HIT(4, t->place_c)
+        add_target(t, t->place_c, &t->alive_c, 0, t->place_c);
+        transform_0601F2BC(ram_060C21AC[5].at, t->place_a, m);
+        CAN_BE_HIT(5, t->place_a)
+        add_target(t, t->place_a, &t->alive_a, 0, t->place_a);
+        transform_0601F2BC(ram_060C21AC[6].at, t->place_b, m);
+        CAN_BE_HIT(6, t->place_b)
+        add_target(t, t->place_b, &t->alive_b, 0, t->place_b);
+        transform_0601F2BC(ram_060C21AC[7].at, seen, m);
+        CAN_BE_HIT(7, seen)
+        transform_0601F2BC(ram_060C21AC[8].at, seen, m);
+        CAN_BE_HIT(8, seen)
+        transform_0601F2BC(ram_060C21AC[9].at, seen, m);
+        CAN_BE_HIT(9, seen)
+    } else {
+        t->alive_a = 2;
+        t->alive_b = 2;
+        t->alive_c = 2;
+        for (i = 0; i < 10; i++) BODY(i)->is_hit = 0;
+    }
+}
+
 void share_06023408(void *shape, long shade);
 int is_in_view(long width, long depth);
 long shade_0609C96A(long depth);

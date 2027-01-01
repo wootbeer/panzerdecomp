@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-591 routines of `main` so far: **435 have the game's code**, 320 of them also the constants in the same places. The other places depend on the
+591 routines of `main` so far: **435 have the game's code**, 321 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 Many that aren't counted as the same are right between one jump and the next and differ only in where the constants landed, and by that in the order of a
@@ -146,8 +146,8 @@ How the C of the game was written, and what it showed about its compiler: `docs/
 ## The weapons
 
 `src/weapon.inc` is the dragon's shots and its homing laser, 25 routines and 7,900 instructions. All of it is in C; **5 routines have the
-game's code** (3 of them the constants too), the others are 0.78 to 0.98 like it, most of them different in the choice of registers. DragonRay, the
-biggest (1,912 instructions), is at 0.92.
+game's code** (3 of them the constants too), the others are 0.82 to 0.99 like it, most of them different in the choice of registers. DragonRay, the
+biggest (1,912 instructions), is at 0.94.
 
 The same file is in twelve programs. In `round0`, `1`, `2`, `3`, `5`, `8` and `10` all 25 have the same instructions; in `title`,
 the three demos and `round4` the three plain shots (`DragonShot`, `dragonShot2`, `DragonShot3`) are a little different. Every program compiles the
@@ -332,7 +332,7 @@ Forms of C found with these files:
   something about its C: `draw_06094504` had 253 with a variable for the last part's number, and has 238 with the number itself.
 - `p->at[i][3] - p->at[i][0]` is the way from one point of a line to the next; with `p->at[i + 1][0]` the address goes to the stack as well.
 
-`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 129 with the game's code and 94 with the same bytes:
+`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 130 with the game's code and 95 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -344,7 +344,7 @@ Forms of C found with these files:
 | `bee.c` | the first small enemy; a place on a curve, and which way the curve goes there | 8 of 11 |
 | `puffs.c` | smoke, splashes, falling pieces, colours | 8 of 11 |
 | `large.c` | a large one with a gauge of its own | 12 of 17 |
-| `swarm.c` | what is shot at the dragon, and the small ones that come by many | 11 of 15 |
+| `swarm.c` | what is shot at the dragon, and the small ones that come by many | 12 of 15 |
 | `smoke.c` | puffs that other files add, and how they go on | 11 of 16 |
 | `divers.c` | four that come up over the water and dive at the dragon | 12 of 15 |
 | `flyers.c` | smaller ones that fly, and one that rides | 30 of 36 |
@@ -371,12 +371,12 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The third episode
 
-`ROUND3.PRG` has 353 routines, 46 of them the shared ones above. In C so far, 187 routines, 149 with the game's code and 93 with the same bytes:
+`ROUND3.PRG` has 353 routines, 46 of them the shared ones above. In C so far, 187 routines, 150 with the game's code and 93 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, and the ground, a plane that turns with the view | 3 of 3 |
-| `puffs.c` | puffs that stay with something, fly, or fall into the water | 3 of 6 |
+| `puffs.c` | puffs that stay with something, fly, or fall into the water | 4 of 6 |
 | `fires.c` | what is thrown: how it is drawn, how it burns | 9 of 12 |
 | `hull.c` | what is drawn by how far away it is; a model whose every face can be hit | 5 of 7 |
 | `bursts.c` | pictures where something was hit | 3 of 4 |
@@ -399,7 +399,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The fourth episode
 
-`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 180 routines, 128 with the game's code and 83 with the same bytes:
+`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 180 routines, 130 with the game's code and 85 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -408,8 +408,8 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 | `puffs.c` | puffs that stay with something, go along with the dragon, or fly | 3 of 5 |
 | `foe1.c` | the boss's parts: three behind it, two sides of five; how it falls apart | 22 of 23 |
 | `lead.c` | two that go before the dragon along lists, and their sound | 7 of 7 |
-| `foe2.c` | one shown simpler the further away it is, hit by its triangle | 1 of 5 |
-| `foe3.c`, `foe4.c` | five kinds that are only shot at; one that rises | 22 of 28 |
+| `foe2.c` | one shown simpler the further away it is, hit by its triangle | 2 of 5 |
+| `foe3.c`, `foe4.c` | five kinds that are only shot at; one that rises | 23 of 28 |
 | `foe5.c` | four kinds more, the last loses its sides | 21 of 26 |
 | `foe6.c` | the last kind, and what it shoots | 10 of 12 |
 | `scenery.c` | things drawn by how far away they are | 5 of 6 |
@@ -464,31 +464,31 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 
 ## The fifth episode
 
-`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 147 routines, 91 with the game's code and 55 with the same bytes:
+`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 153 routines, 93 with the game's code and 56 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, and six puffs one after the other | 3 of 3 |
 | `sea.c` | the ground, a plane that turns with the view | 3 of 3 |
 | `ruin.c` | twenty puffs that fall together | 0 of 1 |
-| `swarm.c` | small ones that fly along a curve and leave puffs behind; shades by distance | 4 of 9 |
+| `swarm.c` | small ones that fly along a curve and leave puffs behind; shades by distance | 5 of 9 |
 | `puffs.c` | puffs drawn nearer than they are, and rings where the way is broken | 2 of 4 |
 | `curves.c` | five flyers that come along curves; the large flyer: its start and its first ways | 7 of 10 |
 | `carrier.c` | the large flyer: how strong it still is, how it is drawn, what it loses | 4 of 6 |
-| `bodies.c`, `paired.c` | bodies of large ones: where they start, where they are, what can be aimed at | 0 of 2 |
+| `paired.c`, `divers.c` | a large one in two halves, one file in the game: what it does, where its bodies are, how it is hit; two that come up, fly past and dive | 2 of 7 |
 | `guns.c`, `wings.c`, `rings.c`, `sounds.c`, `sights.c` | guns that turn, wings, a ring, a sound, a mark on the screen | 3 of 6 |
 | `shells.c`, `shell2.c`, `darts.c` | a pair of guns; shells that fly at the dragon; one that bursts into eight lines | 3 of 9 |
-| `fuse.c`, `free.c` | one puff with its sound; two pairs of bodies given back | 2 of 2 |
+| `fuse.c` | one puff with its sound | 1 of 1 |
 | `ways.c` | how the small flyers go, and when they shoot | 13 of 17 |
 | `aims.c` | where the small flyers go next, along with the dragon | 2 of 4 |
 | `smoke.c`, `sparks.c` | smoke, sparks | 7 of 7 |
-| `many.c`, `shade.c` | a large one with ten bodies, and small ones that fly in a row; a shade by distance | 11 of 17 |
+| `many.c`, `shade.c` | a large one with ten bodies, and small ones that fly in a row; a shade by distance | 11 of 18 |
 | `raid.c` | what shoots twice and three times at the dragon as it goes by | 4 of 7 |
-| `drops.c` | something that comes down into the water; six shots, one every sixth picture, and what each of them does | 3 of 4 |
+| `drops.c` | something that comes down into the water; six shots, one every sixth picture, and what each of them does; the flyer they come from and how it is drawn | 4 of 6 |
 | `limbs.c` | a large one and everything on it: how it goes, its body, three pairs, two arms and two guns, how they swing and shoot, and what is drawn of each from far off | 14 of 26 |
 | `legs.c` | two ways to go, in straight legs | 1 of 2 |
 | `lost.c` | the large flyer turns round and loses a part; another way to go | 2 of 3 |
-| `hurts.c`, `tail.c`, `breaks.c` | a large one is hit; something falls off a tail; what breaks one after the other | 1 of 3 |
+| `tail.c`, `breaks.c` | something falls off a tail; what breaks one after the other | 0 of 2 |
 | `shades.c` | another shade by distance; nine shots of the dragon | 2 of 2 |
 
 - The sound macro is `if (1) { ... }` everywhere, not a bare block: its zeros are then kept apart from those around it. 22 routines came nearer,
@@ -496,8 +496,16 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 - `t->life[0] -= 6;` in one case of a `switch` and `-= 12` in another, where the field is an **array of one**, loads the offset a second time before the
   store that both share. A plain field loads it once.
 - Two places of three longs each, one worked out from the other, were one array of six in `step_060AD304`: .70 with two structs, all but the same with one.
-- Open: `exts.w r7,r0` where ours has `exts.w r7,r3 / mov r3,r0`, for a zero stored in `hit_060925CE`, `hit_06097A1A` and `hit_0609FE4E`. The game has both
-  forms, and the same C gives the second one rightly in many others.
+- `exts.w r7,r0` where ours had `exts.w r7,r3 / mov r3,r0`, for a zero stored in `hit_060925CE`, `hit_06097A1A` and `hit_0609FE4E`, was the compiler: every case of a
+  `switch` but the last stores through an ending they share, and there the value goes straight to where its copy would have gone (`PEP_OLD_MERGE` 8 in saturn-shc).
+  Five routines came right by it, two more to the byte.
+- **A constant loaded at the start and never used** is what is left of an inlined helper. `place_060A23CC` begins with `mov #8,r8`: the 8 is that of `case 2: b->place.c = 8;`
+  in `part_can_hit`, where the kind given was another. With the lines written out the routine was at .44, with the helper at .96.
+- A helper also shows in `mov #4,r5 / exts.b r5,r0` where a 4 is put into a char, as in both divers (.92 to .96).
+- A loop to 9 written as `i < last`, with `last` a local, isn't the same as `i < PARTS - 1`: the old compiler steps nothing in a loop whose limit it doesn't know
+  (`MDL_OLD_IV` 262144). `place_0609438E` went from .80 to .98 with the number.
+- In the weapons: `t->angle[0] -= n;` and not `= t->angle[0] - n`; the three sums of a trail joined by commas; `f->speed = (f->speed += -128) > 0 ? f->speed : 0;`.
+  `lockon_lock` and its brothers went from about .78 to .94, the shot's pictures from .60 to .88 and from .83 to .99.
 - The large flyer's nineteen bodies are an array of structs with one pointer each: the address of the array is worked out again for every one,
   `mov.w =00d0,r3 / add r14,r3 / mov r3,r5 / mov.l @(48,r5),r5`. An array of plain pointers doesn't do that.
 - `*(long *)((char *)top_matrix + 44)`, read through a cast, goes straight to the argument's register; `(*top_matrix)[11]` goes through r3.
@@ -555,13 +563,13 @@ like in three programs), a jump to a jump that the game keeps in the `hit_` rout
 
 ## The last episode
 
-`ROUND10.PRG` has 147 routines, 29 of them the shared ones above. In C so far, all of the other 118, 82 with the game's code and 72 with the same bytes:
+`ROUND10.PRG` has 147 routines, 29 of them the shared ones above. In C so far, all of the other 118, 83 with the game's code and 73 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode | 2 of 2 |
 | `path.c` | lines of points, as in the second episode | 2 of 6 |
-| `serpent.c` | the long ones: how they come, throw, swing, break and are drawn | 36 of 56 |
+| `serpent.c` | the long ones: how they come, throw, swing, break and are drawn | 37 of 56 |
 | `large.c` | a large one, and what it throws | 18 of 25 |
 | `smoke.c` | puffs | 9 of 14 |
 | `guards.c` | the small ones around the large one, and one drawn twice as large | 14 of 14 |

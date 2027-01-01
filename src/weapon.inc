@@ -126,12 +126,12 @@ void shot_lock_disp_1(Shot *t, int n);
 
 #define LESS(a, to, n) { \
     if (SIGNED((to) - ((a) - (n))) >= 0) (a) = (to); \
-    else (a) = (a) - (n); \
+    else (a) -= (n); \
 }
 
 #define MORE(a, to, n) { \
     if (SIGNED((to) - ((a) + (n))) <= 0) (a) = (to); \
-    else (a) = (a) + (n); \
+    else (a) += (n); \
 }
 
 #define TURN(a, to, n) { \
@@ -856,7 +856,10 @@ void lockon_lock(Shot *t)
     f->push[2] = (t->target[2] - f->at[2] - f->step[2]) * t->time / 100;
     if (t->time != 0) {
         if (t->time < 6) {
-            for (i = 0; i < 9; i++) SUM(t->trail[i], ram_0607FB7C, t->trail[i])
+            for (i = 0; i < 9; i++)
+                t->trail[i][0] = ram_0607FB7C[0] + t->trail[i][0],
+                t->trail[i][1] = ram_0607FB7C[1] + t->trail[i][1],
+                t->trail[i][2] = ram_0607FB7C[2] + t->trail[i][2];
         }
         ADD(f->step, f->push)
         if (f->step[0] > 0x1900) f->step[0] = 0x1900;
@@ -905,7 +908,10 @@ void lockon_lock_2(Shot *t)
             ADD(f->at, f->step)
         }
         if (t->time < 6) {
-            for (i = 0; i < 9; i++) SUM(t->trail[i], ram_0607FB7C, t->trail[i])
+            for (i = 0; i < 9; i++)
+                t->trail[i][0] = ram_0607FB7C[0] + t->trail[i][0],
+                t->trail[i][1] = ram_0607FB7C[1] + t->trail[i][1],
+                t->trail[i][2] = ram_0607FB7C[2] + t->trail[i][2];
         }
     }
     COPY(t->line[1], f->at)
@@ -928,8 +934,7 @@ void lockon_cancel(Shot *t)
     Flight *f = &t->flight;
     long seen[3];
 
-    f->speed += -128;
-    f->speed > 0 ? (f->speed = f->speed) : (f->speed = 0);
+    f->speed = (f->speed += -128) > 0 ? f->speed : 0;
     STEP(f)
     ADD(f->at, f->step)
     transform_0601F2BC(f->at, seen, top_matrix);
@@ -950,8 +955,7 @@ void lockon_cancel_2(Shot *t)
     Flight *f = &t->flight;
     long seen[3];
 
-    f->speed += -64;
-    f->speed > 128 ? (f->speed = f->speed) : (f->speed = 128);
+    f->speed = (f->speed += -64) > 128 ? f->speed : 128;
     STEP(f)
     ADD(f->at, f->step)
     transform_0601F2BC(f->at, seen, top_matrix);
@@ -973,8 +977,7 @@ void lockon_cancel_3(Shot *t)
     Flight *f = &t->flight;
     long seen[3];
 
-    f->speed += -32;
-    f->speed > 128 ? (f->speed = f->speed) : (f->speed = 128);
+    f->speed = (f->speed += -32) > 128 ? f->speed : 128;
     STEP(f)
     ADD(f->at, f->step)
     transform_0601F2BC(f->at, seen, top_matrix);
@@ -1081,15 +1084,16 @@ void shot_lock_disp(Shot *t, int n)
 
 void shot_lock_disp_2(Shot *t, int n)
 {
-    int i;
+    int i, many;
     long depth;
     short at[8];
 
     for (i = 8; i > 0; i--) COPY(t->trail[i], t->trail[i - 1])
     COPY(t->trail[0], t->flight.at)
     if (t->line[0][1] < 0);
-    n = n < 8 ? n : 8;
-    for (i = 0; i < n; i++) {
+    if (n < 8) many = n;
+    else many = 8;
+    for (i = 0; i < many; i++) {
         if (sub_060315C0(t->trail[i], trail2_size, at, &depth) && sub_06026AA8(at)) {
             Drawn *d = &drawn;
             Command *c;
@@ -1111,15 +1115,16 @@ void shot_lock_disp_2(Shot *t, int n)
 
 void shot_lock_disp_1(Shot *t, int n)
 {
-    int i;
+    int i, many;
     long depth;
     short at[8];
 
     for (i = 8; i > 0; i--) COPY(t->trail[i], t->trail[i - 1])
     COPY(t->trail[0], t->flight.at)
     if (t->line[0][1] < 0);
-    n = n < 8 ? n : 8;
-    for (i = 0; i < n; i++) {
+    if (n < 8) many = n;
+    else many = 8;
+    for (i = 0; i < many; i++) {
         if (sub_060315C0(t->trail[i], trail1_size, at, &depth) && sub_06026AA8(at)) {
             Drawn *d = &drawn;
             Command *c;
@@ -1215,13 +1220,13 @@ void shot_normal_disp_3(Shot *t)
 
 void shot_lock0_disp(Shot *t)
 {
-    long line[2][3];
     short at[8];
+    long line[2][3];
     long depth;
 
     transform_0601F224(t->line[0], line[0], ram_0607FBF0);
     transform_0601F224(t->line[1], line[1], ram_0607FBF0);
-    if (sub_060315C0(line[0], laser_size, at, &depth) && sub_06026AA8(at)) {
+    if (sub_060315C0((long *)line, laser_size, at, &depth) && sub_06026AA8(at)) {
         Drawn *d = &drawn;
         Command *c;
         Shades *s = --d->shades;
@@ -1241,13 +1246,13 @@ void shot_lock0_disp(Shot *t)
 
 void shot_lock0_disp_2(Shot *t)
 {
-    long line[2][3];
     short at[8];
+    long line[2][3];
     long depth;
 
     transform_0601F224(t->line[0], line[0], ram_0607FBF0);
     transform_0601F224(t->line[1], line[1], ram_0607FBF0);
-    if (sub_060315C0(line[0], laser2_size, at, &depth) && sub_06026AA8(at)) {
+    if (sub_060315C0((long *)line, laser2_size, at, &depth) && sub_06026AA8(at)) {
         Drawn *d = &drawn;
         Command *c;
         Shades *s = --d->shades;
