@@ -69,6 +69,26 @@ void lose_0609BD9C(Boss *t, int n);
             else a -= 11; \
         } else if (SIGNED(to - a - 11) <= 0) a = to; \
         else a += 11;
+/* its bodies: the first of each part carries the rest of it */
+#define HAS_BODIES \
+        new_bodies(27, t->place); \
+        for (; i >= 0; i--) { \
+            t->place[i]->place.group = 2; \
+            add_child(0, t->place[i]); \
+        } \
+        add_child(t->place[0], t->place[1]); \
+        add_child(t->place[0], t->place[2]); \
+        add_child(t->place[11], t->place[12]); \
+        add_child(t->place[11], t->place[13]); \
+        add_child(t->place[15], t->place[16]); \
+        add_child(t->place[15], t->place[17]); \
+        add_child(t->place[15], t->place[18]); \
+        add_child(t->place[19], t->place[20]); \
+        add_child(t->place[19], t->place[21]); \
+        add_child(t->place[19], t->place[22]); \
+        add_child(t->place[23], t->place[24]); \
+        add_child(t->place[23], t->place[25]); \
+        add_child(t->place[23], t->place[26]);
 #define GOES(x, z) \
         f->speed[0] = x; \
         f->speed[1] = 0; \
@@ -94,24 +114,7 @@ void step_06095430(Boss *t)
     switch (t->step) {
     case 0:
         PLAY(13, 127)
-        new_bodies(27, t->place);
-        for (; i >= 0; i--) {
-            t->place[i]->place.group = 2;
-            add_child(0, t->place[i]);
-        }
-        add_child(t->place[0], t->place[1]);
-        add_child(t->place[0], t->place[2]);
-        add_child(t->place[11], t->place[12]);
-        add_child(t->place[11], t->place[13]);
-        add_child(t->place[15], t->place[16]);
-        add_child(t->place[15], t->place[17]);
-        add_child(t->place[15], t->place[18]);
-        add_child(t->place[19], t->place[20]);
-        add_child(t->place[19], t->place[21]);
-        add_child(t->place[19], t->place[22]);
-        add_child(t->place[23], t->place[24]);
-        add_child(t->place[23], t->place[25]);
-        add_child(t->place[23], t->place[26]);
+        HAS_BODIES
         t->can_be_shot |= 1;
         t->unknown_1ea &= 254;
         init_060904F0(t);
@@ -457,6 +460,82 @@ void step_06096E40(Boss *t)
     draw_06099124(t, t->count);
     pop_matrix();
     if (++t->count >= 60) t->routine = 0;
+}
+
+/* and again from the other side, once it has lost its halves */
+void step_06096EA8(Boss *t)
+{
+    Start *start = (Start *)t->list;
+    Flight *f = (Flight *)t->at;
+    int i = 26;
+
+    switch (t->step) {
+    case 0:
+        PLAY(14, 127)
+        HAS_BODIES
+        t->can_be_shot |= 2;
+        t->unknown_1ea &= 253;
+        init_060904F0(t);
+        f->at[0] = start->at[0];
+        f->at[1] = start->at[1];
+        f->at[2] = start->at[2];
+        t->wait = 108;
+        t->step++;
+    case 1:
+        if (--t->wait == 0) t->step++;
+        break;
+    case 2:
+        GOES(711, -497)
+        LOOKS
+    case 3:
+        TURNS_AND_GOES
+    case 4:
+        GOES(213, -853)
+        LOOKS
+    case 5:
+        TURNS_AND_GOES
+    case 6:
+        GOES(355, -782)
+        LOOKS
+    case 7:
+        TURNS_AND_GOES
+    case 8:
+        f->speed[0] = 142;
+        f->speed[1] = 559;
+        f->speed[2] = -1137;
+        LOOKS
+    case 9:
+        TURNS_AND_GOES
+    case 10:
+        GOES(0, -1280)
+        LOOKS
+    case 11:
+        TURNS_AND_GOES
+    case 12:
+        GOES(177, -2062)
+        f->push[0] = 0;
+        f->push[1] = 0;
+        f->push[2] = 49;
+        angles_of(f->speed, t->way_now);
+        t->step++;
+    case 13:
+        TURNS_TO(t->aims, t->way_now[1])
+        ADD_UP(f->speed, f->push)
+        ADD_UP(f->at, f->speed)
+        if (f->at[0] > start->goal[0]) f->at[0] = start->goal[0];
+        if (f->at[2] < start->goal[2]) f->at[2] = start->goal[2];
+        break;
+    }
+    if (t->ready) {
+        free_bodies_of(27, t->place);
+        t->routine = 0;
+    }
+    hit_06091056(t, t->place);
+    push_matrix();
+    translate_top(f->at);
+    draw_0609858C(t);
+    pop_matrix();
+    show_on_radar(f->at, 0x176);
 }
 
 void step_06097B9C(Boss *t)

@@ -215,6 +215,77 @@ void step_06092024();
 void start_060916CE(Spark *p, long *at, int n);
 extern long ram_060B7A70[16][3], ram_060B7B30[16][3];
 extern Matrix ram_0607FCE0;
+void sparks_06091668(Boss *t, Body *b);
+void splash_060915F2(Boss *t, Body *b);
+/* this one was hit: it takes something from what is left, and lights up for a moment */
+#define WEAKEN(n, rest, bit, lamp) \
+    place[n]->is_hit = 0; \
+    if (t->unknown_175) { \
+        if ((rest -= place[n]->hit.d) < 0) rest = 0; \
+        if (t->unknown_1ea & bit && !lamp) lamp++; \
+    }
+#define WINK(lamp) if (lamp) lamp = (lamp + 1) & 3;
+/* here a shot does nothing */
+#define SPLASHES(n) \
+    if (place[n]->is_hit) { \
+        Body **b; \
+\
+        splash_060915F2(t, *(b = &place[n])); \
+        (*b)->is_hit = 0; \
+    }
+
+/* what the shots did: its two sides and its front lose strength, the other parts don't */
+void hit_06091056(Boss *t, Body **place)
+{
+    WINK(t->lit)
+    if (place[1]->is_hit) {
+        WEAKEN(1, t->left, 1, t->lit)
+        sparks_06091668(t, place[1]);
+        PLAY(21, 80)
+    } else if (place[2]->is_hit) {
+        WEAKEN(2, t->left, 1, t->lit)
+        sparks_06091668(t, place[2]);
+        PLAY(21, 80)
+    }
+    WINK(t->other_lit)
+    if (place[12]->is_hit) {
+        WEAKEN(12, t->right, 2, t->other_lit)
+        sparks_06091668(t, place[12]);
+        PLAY(21, 80)
+    } else if (place[13]->is_hit) {
+        WEAKEN(13, t->right, 2, t->other_lit)
+        sparks_06091668(t, place[13]);
+        PLAY(21, 80)
+    }
+    WINK(t->third_lit)
+    if (place[14]->is_hit) {
+        WEAKEN(14, t->life, 4, t->third_lit)
+        PLAY(21, 80)
+    }
+    SPLASHES(3)
+    else SPLASHES(4)
+    else SPLASHES(5)
+    else SPLASHES(6)
+    else SPLASHES(7)
+    else SPLASHES(8)
+    else SPLASHES(9)
+    else SPLASHES(10)
+    else SPLASHES(16)
+    else SPLASHES(17)
+    else SPLASHES(18)
+    else SPLASHES(20)
+    else SPLASHES(21)
+    else SPLASHES(22)
+    else SPLASHES(24)
+    else SPLASHES(25)
+    else SPLASHES(26)
+    place[0]->is_hit = 0;
+    place[11]->is_hit = 0;
+    place[15]->is_hit = 0;
+    place[19]->is_hit = 0;
+    place[23]->is_hit = 0;
+}
+
 void splash_060915F2(Boss *t, Body *b)
 {
     if (b->hit.group == 1) {

@@ -1,4 +1,4 @@
-/* 0609BF28: what the boss throws from where it has lost a part, as lists say: what, and how long until the next; three parts that are drawn along their ways; a ball of fire and what it leaves behind, and smoke */
+/* 0609BD9C: what the boss throws from where it has lost a part, as lists say: what, and how long until the next; three parts that are drawn along their ways; a ball of fire and what it leaves behind, and smoke */
 #include "collide.h"
 #include "body.h"
 typedef struct { TASK Task *parent; long at[3], speed[3], unknown_2c[8]; Moving moving; } Puff;
@@ -34,7 +34,21 @@ typedef struct { TASK Boss *parent; LIST(Throw) *list; Throw *now; short left, w
 typedef struct { TASK Task *parent; LIST(Throw) *list; Throw *now; long at[3]; short left, wait; } Throws;
 /* what is thrown */
 typedef struct { TASK Task *parent; long unknown_14[2], at[3], speed[3]; long unknown_34[12], fast; long unknown_68[33]; long turns, lasts; } Shot;
-typedef struct { TASK Task *parent; long at[3]; long unknown_20[43], unknown_cc; long unknown_d0; short unknown_d4[3], aims; long unknown_dc; short turn; } Beam;
+typedef struct { long at[3], speed[3], unknown_18[4], pull[3]; } Flight;
+typedef struct {
+    TASK
+    Task *parent;
+    Flight flight;                      /* 14 */
+    long unknown_48;
+    Body body;                          /* 4C */
+    long fast, leaves, age;             /* CC */
+    unsigned short colour;              /* D8 */
+    short aims, turn, turns_by, lasts, now, begun, wait, unknown_e8, flags;     /* DA */
+} Beam;
+typedef struct { TASK Task *parent; long film, unknown_18, at[3], speed[3]; } Remains;
+typedef struct { long sine[1024], cosine[4096]; } SineTable;
+#define SINES ((SineTable *)0x200000)->sine
+#define COSINES ((SineTable *)0x200000)->cosine
 typedef struct { TASK Task *parent; long unknown_14[8]; long *from; } With;
 void step_0601C944(Shot *t);
 void step_0601CD10(Shot *t);
@@ -58,6 +72,50 @@ void step_0609C94C(Ball *t);
         t->now++; \
         t->wait = t->now->w; \
     }
+
+void lose_0609BD9C(Boss *t, int n)
+{
+    Lost *p;
+
+    if (t->left > 0) {
+        p = (Lost *)add_task(t, lose_0609BF28);
+        PLAY(23, 127)
+        p->kind = &ram_060B8944[n];
+    }
+}
+
+void lose_0609BE08(Boss *t, int n)
+{
+    Lost *p;
+
+    if (t->right > 0) {
+        p = (Lost *)add_task(t, lose_0609C008);
+        p->kind = &ram_060B8C04[n];
+        PLAY(23, 127)
+    }
+}
+
+void lose_0609BE74(Boss *t, int n)
+{
+    Lost *p;
+
+    if (t->right > 0) {
+        p = (Lost *)add_task(t, lose_0609C182);
+        PLAY(16, 127)
+        p->kind = &ram_060B8DC4[n];
+        p->at = t->tail_at;
+    }
+}
+
+void lose_0609BED2(Lost *t, int n)
+{
+    Lost *p = (Lost *)add_task(t, lose_0609C5B0);
+
+    p->kind = &ram_060B8ED4[n];
+    p->at = (long *)t->kind;
+    p->unknown_20 = t->unknown_18;
+    p->unknown_24 = t->at;
+}
 
 void lose_0609BF28(Steps *t)
 {
@@ -140,12 +198,12 @@ void lose_0609C182(Rays *t)
         With *w = (With *)add_task(t, step_06091EC6);
 
         w->from = t->at;
-        p->unknown_cc = t->now->unknown_00;
-        p->turn = t->now->turn;
-        p->unknown_d0 = t->now->unknown_0c;
-        p->at[0] = from->tail[0];
-        p->at[1] = from->tail[1];
-        p->at[2] = from->tail[2];
+        p->fast = t->now->unknown_00;
+        p->lasts = t->now->turn;
+        p->leaves = t->now->unknown_0c;
+        p->flight.at[0] = from->tail[0];
+        p->flight.at[1] = from->tail[1];
+        p->flight.at[2] = from->tail[2];
         p->aims = from->aims + t->now->aims;
         NEXT(wait)
         break;
@@ -154,6 +212,95 @@ void lose_0609C182(Rays *t)
         t->routine = 0;
         break;
     }
+}
+
+#pragma inline(draw_ball)
+static void draw_ball(short now, unsigned short colour)
+{
+    if (colour != 0) draw_0609C810(now, colour);
+    else draw_0609C6DC(now);
+}
+
+/* a ball that gets yellower and turns; after a while it opens, and throws what its list says */
+void step_0609C290(Beam *t)
+{
+    long at[3];
+    Flight *f = &t->flight;
+
+    switch (t->step) {
+    case 0:
+        t->body.place.group = 2;
+        add_child((char)0, &t->body);
+        t->colour = 0;
+        t->unknown_e8 = 10;
+        f->speed[0] = t->fast * SINES[t->aims & 0xfff] >> 16;
+        f->speed[1] = 0;
+        f->speed[2] = (t->fast * COSINES[t->aims & 0xfff] >> 16) + ram_0607FB84[0];
+        t->wait = t->lasts;
+        t->turns_by = 204;
+        t->age = 0;
+        t->step++;
+    case 1:
+        if (--t->wait <= 16) t->step++;
+        break;
+    case 2:
+        if (--t->wait <= 0) t->step++;
+        t->colour = ((16 - t->age / 2) << 10) | ((t->age + 16) << 5) | (t->age + 16) | 0x8000;
+        t->age++;
+        break;
+    case 3:
+        t->colour = 0;
+        t->turns_by = 0;
+        if (t->flags & 4) t->flags |= 2;
+        lose_0609BED2((Lost *)t, t->leaves);
+        t->wait = 40;
+        t->begun = 1;
+        t->step++;
+    case 4:
+        if (--t->wait <= 0) t->step++;
+        break;
+    case 5:
+        t->routine = 0;
+        break;
+    }
+    if (t->body.is_hit) {
+        if (t->body.hit.group == 1) {
+            Remains *r = (Remains *)add_task(t, step_0601BCC8);
+
+            r->film = 0x233ff8;
+            r->at[0] = f->at[0];
+            r->at[1] = f->at[1];
+            r->at[2] = f->at[2];
+            r->speed[0] = f->speed[0];
+            r->speed[1] = f->speed[1];
+            r->speed[2] = f->speed[2];
+        }
+        t->routine = 0;
+    }
+    f->speed[0] += f->pull[0];
+    f->speed[1] += f->pull[1];
+    f->speed[2] += f->pull[2];
+    f->at[0] += f->speed[0];
+    f->at[1] += f->speed[1];
+    f->at[2] += f->speed[2];
+    t->turn += t->turns_by;
+    push_matrix();
+    translate_top(f->at);
+    rotate_top_y(0x800);
+    rotate_top_z(t->turn);
+    draw_ball(t->now, t->colour);
+    WHERE(at)
+    add_to_layer(&t->body, at);
+    HARMS(&t->body, 2, 17, (long *)0)
+    t->body.is_hit = 0;
+    t->body.tests = 1;
+    set_sphere(&t->body, at, 0x300);
+    add_target(t, f->at, &t->flags, 0, at);
+    pop_matrix();
+    if (t->begun) {
+        if (++t->now >= 40) t->now = 39;
+    }
+    show_on_radar(f->at, 0x176);
 }
 
 void lose_0609C5B0(Throws *t)
@@ -188,7 +335,7 @@ void lose_0609C5B0(Throws *t)
 
 void draw_0609C6BE(short now, unsigned short colour)
 {
-    if (colour) draw_0609C810(now, colour);
+    if (colour != 0) draw_0609C810(now, colour);
     else draw_0609C6DC(now);
 }
 

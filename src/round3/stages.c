@@ -1,5 +1,6 @@
 /* 06092134: what the boss of the third episode does, stage by stage: how it comes, jumps from one side of the way to the other, walks and falls */
 #include "body.h"
+#include "collide.h"
 typedef void (*BossRoutine)(Boss *);
 typedef struct { long unknown_00, unknown_04, now, whole; } Gauge;
 extern Gauge ram_06082930;
@@ -32,11 +33,17 @@ void step_0609396A(Boss *t);
 struct Lean;
 void step_06093BD4(struct Lean *t);
 void step_06091D52();
+void step_06091F82();
+void step_06095360(Boss *t);
+void step_060924C6(Boss *t);
+void init_060904F0(Boss *t);
 void step_0609410E(Boss *t);
 void step_060946D4(Boss *t);
 void step_06094B52(Boss *t);
 void step_06094CEC(Boss *t);
 int set_way_06095192(Boss *t, int way);
+void turn_06094FCA(Boss *t);
+void move_06094EE4(Boss *t, long goal, long ahead, short to_turn, short then);
 char step_060952D4(Boss *t);
 extern void (*ram_060B885C[2])(Boss *t, short n, short other, short m);
 typedef struct { TASK Task *parent; long at[3], speed[3]; } Puff;
@@ -98,6 +105,69 @@ void step_06092134(Boss *t)
             break;
         }
     }
+}
+
+/* its bodies: the first of each part carries the rest of it */
+#define HAS_BODIES \
+        new_bodies(27, t->place); \
+        for (; i >= 0; i--) { \
+            t->place[i]->place.group = 2; \
+            add_child(0, t->place[i]); \
+        } \
+        add_child(t->place[0], t->place[1]); \
+        add_child(t->place[0], t->place[2]); \
+        add_child(t->place[11], t->place[12]); \
+        add_child(t->place[11], t->place[13]); \
+        add_child(t->place[15], t->place[16]); \
+        add_child(t->place[15], t->place[17]); \
+        add_child(t->place[15], t->place[18]); \
+        add_child(t->place[19], t->place[20]); \
+        add_child(t->place[19], t->place[21]); \
+        add_child(t->place[19], t->place[22]); \
+        add_child(t->place[23], t->place[24]); \
+        add_child(t->place[23], t->place[25]); \
+        add_child(t->place[23], t->place[26]);
+
+/* it is there: its bodies, and what goes on beside it from now on */
+void step_060921C2(Boss *t)
+{
+    long *list = t->list;
+    int i = 26;
+
+    switch (t->step) {
+    case 0:
+        HAS_BODIES
+        close_06091730(t);
+        close_0609174C(t);
+        close_06091768(t);
+        t->unknown_1ea &= 254;
+        t->unknown_1ea &= 253;
+        t->unknown_1ea &= 251;
+        t->unknown_175 = 0;
+        init_060904F0(t);
+        add_task(t, step_06095360);
+        add_task(t, step_06091F82);
+        t->count = 0;
+        t->at[0] = list[0];
+        t->at[1] = list[1];
+        t->at[2] = list[2];
+        t->by[2] = ram_0607FB84[0];
+        t->step++;
+        break;
+    case 1:
+        t->at[0] += t->by[0];
+        t->at[1] += t->by[1];
+        t->at[2] += t->by[2];
+        break;
+    }
+    hit_06091056(t, t->place);
+    push_matrix();
+    translate_top(t->at);
+    draw_06098D14(t, t->count, 0);
+    pop_matrix();
+    show_on_radar(t->at, 375);
+    if (t->count == 80) PLAY(15, 127)
+    if (++t->count >= 100) go_on(t, step_060924C6);
 }
 
 void step_060924C6(Boss *t)
@@ -1053,6 +1123,232 @@ void step_0609448C(Boss *t)
     show_on_radar(t->at, 375);
     if (t->left <= 0 && t->still) go_on(t, step_06094B52);
     if (t->right <= 0 && t->stays) go_on(t, step_06094CEC);
+}
+
+/* with both halves: it jumps to and fro across the way, and throws something more every fourth time */
+void step_060946D4(Boss *t)
+{
+    Motion *m = (Motion *)t->at;
+
+    switch (t->step) {
+    case 0:
+        if (++t->times >= 4) {
+            t->times = 0;
+            if (t->unknown_1df <= 2) t->unknown_1df++;
+        }
+        t->wait = 72;
+        m->speed[0] = 0;
+        m->speed[2] = 0;
+        set_way_06095144(t, 3);
+        move_06094ED0(t, -0x1400, -0xb400, 2);
+        t->step++;
+    case 1:
+        fly_06094F00(t);
+        if (t->wait == 2) {
+            PLAY(18, 127);
+            set_way_06095144(t, 2);
+            t->unknown_1e7[1] = 3;
+        }
+        break;
+    case 2:
+        t->wait = 144;
+        m->speed[0] = 0;
+        m->speed[2] = 0;
+        t->turning = 102;
+        move_06094EE4(t, 0, 0x3c00, 0, 4);
+        t->step++;
+    case 3:
+        turn_06094FCA(t);
+        if (t->wait == 2) {
+            PLAY(18, 127);
+            set_way_06095144(t, 2);
+            t->unknown_1e7[1] = 2;
+        }
+        break;
+    case 4:
+        t->wait = 180;
+        m->speed[0] = 0;
+        m->speed[2] = 0;
+        t->turning = 102;
+        move_06094EE4(t, 0x3c00, 0x7800, 0x800, 6);
+        t->age = 0;
+        t->step++;
+    case 5:
+        turn_06094FCA(t);
+        if (t->age == 18) set_way_06095192(t, 2);
+        else if (t->age == 31) lose_0609BE08(t, t->unknown_1df);
+        else if (t->age == 61) set_way_06095192(t, 1);
+        if (t->wait == 2) {
+            PLAY(18, 127);
+            set_way_06095144(t, 4);
+            t->unknown_1e7[1] = 2;
+            set_way_06095192(t, 2);
+        }
+        break;
+    case 6:
+        t->wait = 144;
+        m->speed[0] = 0;
+        m->speed[2] = 0;
+        move_06094ED0(t, -0x3c00, 0x5000, 8);
+        t->age = 0;
+        t->step++;
+    case 7:
+        fly_06094F00(t);
+        if (t->age == 13) lose_0609BE74(t, t->unknown_1df);
+        else if (t->age == 55) set_way_06095192(t, 1);
+        if (t->wait == 2) {
+            PLAY(18, 127);
+            set_way_06095144(t, 3);
+            t->unknown_1e7[1] = 2;
+        }
+        break;
+    case 8:
+        t->wait = 108;
+        m->speed[0] = 0;
+        m->speed[2] = 0;
+        move_06094ED0(t, 0x1400, -0x6700, 0);
+        t->step++;
+    case 9:
+        fly_06094F00(t);
+        if (t->wait == 2) {
+            PLAY(18, 127);
+            set_way_06095144(t, 3);
+            t->unknown_1e7[1] = 2;
+        }
+        break;
+    }
+    t->by[0] += t->pull[0];
+    t->by[1] += t->pull[1];
+    t->by[2] += t->pull[2];
+    t->at[0] += t->by[0];
+    t->at[1] += t->by[1];
+    t->at[2] += t->by[2];
+    if (m->at[1] < 0x500) m->at[1] = 0x500;
+    hit_06091056(t, t->place);
+    push_matrix();
+    translate_top(t->at);
+    rotate_top_y(t->aims);
+    ram_060B885C[t->half](t, t->count, t->other_half, t->other_count);
+    pop_matrix();
+    step_060951C6(t);
+    step_060952D4(t);
+    t->age++;
+    show_on_radar(t->at, 375);
+    if (t->left <= 0 && t->still) go_on(t, step_06094B52);
+    if (t->right <= 0 && t->stays) go_on(t, step_06094CEC);
+    if (t->left <= 0) close_06091730(t);
+    if (t->right <= 0) close_0609174C(t);
+}
+
+/* the left half is lost */
+void step_06094B52(Boss *t)
+{
+    Motion *m = (Motion *)t->at;
+
+    switch (t->step) {
+    case 0: {
+        Boss *half;
+
+        m->speed[2] = ram_0607FB84[0];
+        t->step++;
+        close_06091730(t);
+        half = (Boss *)add_task(t, step_06096660);
+        half->begun = 1;
+        half->left = t->left;
+        half->right = t->right;
+        half->at[0] = m->at[0];
+        half->at[1] = m->at[1];
+        half->at[2] = m->at[2];
+        half->aims = t->aims;
+        half->other_half = t->other_half;
+        half->other_count = t->other_count;
+        break;
+    }
+    case 1:
+        break;
+    }
+    t->by[0] += t->pull[0];
+    t->by[1] += t->pull[1];
+    t->by[2] += t->pull[2];
+    t->at[0] += t->by[0];
+    t->at[1] += t->by[1];
+    t->at[2] += t->by[2];
+    if (m->at[1] < 0x500) m->at[1] = 0x500;
+    if (t->unknown_1e7[1] == 1) {
+        go_on(t, step_06097E62);
+        t->step = 2;
+    } else if (t->unknown_1e7[1] == 2) {
+        go_on(t, step_060980FC);
+        t->step = 4;
+    } else if (t->unknown_1e7[1] == 3) {
+        go_on(t, step_06097E62);
+        t->step = 2;
+        set_way_06095144(t, 3);
+    }
+    hit_06091056(t, t->place);
+    push_matrix();
+    translate_top(t->at);
+    ram_060B8864[t->half](t, t->count);
+    pop_matrix();
+    step_060951C6(t);
+    show_on_radar(t->at, 375);
+    if (t->right <= 0) close_0609174C(t);
+}
+
+/* the right half is lost */
+void step_06094CEC(Boss *t)
+{
+    Motion *m = (Motion *)t->at;
+
+    switch (t->step) {
+    case 0: {
+        Boss *half;
+
+        m->unknown_28[1] = 0;
+        m->speed[1] = 0;
+        m->speed[2] = ram_0607FB84[0];
+        t->at[0] += t->by[0];
+        t->at[1] += t->by[1];
+        t->at[2] += t->by[2];
+        t->count = 0;
+        t->step++;
+        close_0609174C(t);
+        half = (Boss *)add_task(t, step_06097D10);
+        half->begun = 1;
+        half->left = t->left;
+        half->right = t->right;
+        half->at[0] = m->at[0];
+        half->at[1] = m->at[1];
+        half->at[2] = m->at[2];
+        half->aims = t->aims;
+        break;
+    }
+    case 1:
+        if (t->other_half == 1) set_way_06095192(t, 2);
+        t->at[0] += t->by[0];
+        t->at[1] += t->by[1];
+        t->at[2] += t->by[2];
+        break;
+    }
+    hit_06091056(t, t->place);
+    push_matrix();
+    translate_top(t->at);
+    rotate_top_y(t->aims);
+    see_06098BAA(t, t->count, t->other_half, t->other_count);
+    pop_matrix();
+    if (++t->count >= 200) {
+        t->count = 199;
+        if (t->other_count == 0 && t->other_half == 0) {
+            if (m->at[2] < ram_0607FB78[0]) {
+                go_on(t, step_06096840)
+            } else {
+                go_on(t, step_060969E8)
+            }
+        }
+    }
+    step_060952D4(t);
+    show_on_radar(t->at, 375);
+    if (t->left <= 0) close_06091730(t);
 }
 
 void move_06094ED0(Boss *t, long goal, long ahead, char then)

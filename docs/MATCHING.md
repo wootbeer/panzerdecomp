@@ -371,21 +371,22 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The third episode
 
-`ROUND3.PRG` has 350 routines, 46 of them the shared ones above. In C so far, 188 routines, 152 with the game's code and 97 with the same bytes:
+`ROUND3.PRG` has 350 routines, 46 of them the shared ones above. In C so far, 204 routines, 157 with the game's code and 110 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, and the ground, a plane that turns with the view | 3 of 3 |
 | `puffs.c` | puffs that stay with something, fly, or fall into the water | 4 of 6 |
-| `fires.c` | what is thrown: how it is drawn, how it burns | 9 of 12 |
+| `fires.c` | what is thrown: how it is drawn, how it burns | 11 of 17 |
 | `hull.c` | what is drawn by how far away it is; a model whose every face can be hit | 5 of 7 |
 | `bursts.c` | pictures where something was hit | 3 of 4 |
-| `body.c`, `parts.c` | the boss, drawn part by part as tables say, picture by picture | 59 of 69 |
+| `body.c`, `parts.c` | the boss, drawn part by part as tables say, picture by picture | 57 of 65 |
 | `stages.c` | what the boss does, stage by stage: how it comes and jumps from one side of the way to the other | 26 of 33 |
-| `falls.c` | how the boss comes, how it loses its halves, and goes on without them | 10 of 11 |
+| `falls.c` | how the boss comes, how it loses its halves, and goes on without them | 10 of 12 |
 | `come.c` | what the boss throws up when it comes | 6 of 8 |
-| `hits.c` | where the boss can be hit, its eyes, and what flies off it | 20 of 25 |
+| `hits.c` | where the boss can be hit, its eyes, and what flies off it | 20 of 26 |
 | `small.c` | a shot, a splash, and what stands along the way until it is hit | 7 of 10 |
+| `foes.c` | a foe that goes around in a rectangle, or past the dragon, as its list says | 3 of 9 |
 
 - The boss's routines show where files end: `falls.c` calls `go_06095352` by `jsr` though it is near, so it is a file of its own, while in `body.c`
   the calls are `bsr`.
@@ -395,6 +396,10 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 - Turning to an angle has its assignment inside the comparison: `((left = (to - t->aims + t->turning) & 0xfff) >= 0x800 ? left - 0x1000 : left)`.
 
 - A struct of a single `short` is copied through its address, `mov r2,r3 / add #2,r3 / mov.w @r2,r1 / mov.w r1,@r3`; a plain `short` goes through r0.
+- The two longest routines, `step_06095430` and `step_06096EA8`, kept all their variables on the stack; they showed how the compiler counts for such routines where constants go.
+- `lose_0609BED2` is called by `bsr` from the beam `step_0609C290`, so the four routines that start the boss's lists are in `fires.c`. With them gone from `parts.c` its last routine came right to the byte.
+- `add_child((char)0, …)`: the 0 then isn't the one that the routine keeps in a register for its other zeros. So it probably was `NULL`.
+- A colour that is made of `t->age` three times reads the field three times in C; with the age in a local the sum is made in another order.
 - A last case that ends `if (--t->wait <= 0) { …; break; }`, with the `break` inside, jumps past the lone jump at the end; with it behind, to that jump.
 
 ## The fourth episode
@@ -464,7 +469,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 
 ## The fifth episode
 
-`ROUND5.PRG` has 209 routines, 33 of them the shared ones above. In C so far, 177 routines, 97 with the game's code and 58 with the same bytes:
+`ROUND5.PRG` has 209 routines, 33 of them the shared ones above. In C so far, 178 routines, 97 with the game's code and 59 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -472,7 +477,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `sea.c` | the ground, a plane that turns with the view | 3 of 3 |
 | `ruin.c` | twenty puffs that fall together | 0 of 1 |
 | `swarm.c` | small ones that fly along a curve and leave puffs behind; shades by distance | 5 of 9 |
-| `puffs.c` | puffs drawn nearer than they are, and rings where the way is broken | 2 of 4 |
+| `puffs.c` | puffs drawn nearer than they are, and rings where the way is broken | 2 of 5 |
 | `curves.c` | five flyers that come along curves; the large flyer: its start, its first ways, and its four turns round the dragon while it loses its three guns | 7 of 11 |
 | `carrier.c` | the large flyer: how strong it still is, how it is drawn, what it loses | 4 of 6 |
 | `paired.c`, `divers.c` | a large one in two halves, one file in the game: what it does, where its bodies are, how it is hit; one that flies along its way, one that flies past, one that goes half round to either side, and two that dive | 2 of 10 |
