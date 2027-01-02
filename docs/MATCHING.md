@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-591 routines of `main` so far: **435 have the game's code**, 321 of them also the constants in the same places. The other places depend on the
+592 routines of `main` so far: **435 have the game's code**, 321 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 Many that aren't counted as the same are right between one jump and the next and differ only in where the constants landed, and by that in the order of a
@@ -38,7 +38,7 @@ few instructions. Their C is done: they come right by themselves when a rule of 
 | `state.c` | what something does, and what it does next | 10 of 11 |
 | `puff.c` | small tasks: moving pictures that go by themselves | 6 of 9 |
 | `round.c` | odds and ends of a round | 6 of 8 |
-| `area.c` | the area of a flat shape | 0 of 3 |
+| `area.c` | how large all that is drawn is, whole and on the screen: a shape cut off at the four sides, and its area | 0 of 4 |
 | `rider.c` | drawing the dragon and its rider, in each way of moving | 18 of 21 |
 | `burst.c` | what bursts | 4 of 7 |
 | `start.c` | the start of the game | 1 of 2 |
@@ -332,12 +332,12 @@ Forms of C found with these files:
   something about its C: `draw_06094504` had 253 with a variable for the last part's number, and has 238 with the number itself.
 - `p->at[i][3] - p->at[i][0]` is the way from one point of a line to the next; with `p->at[i + 1][0]` the address goes to the stack as well.
 
-`ROUND2.PRG` has 209 routines, 29 of them the shared ones above. In C so far, 185 routines, 130 with the game's code and 95 with the same bytes:
+`ROUND2.PRG` has 209 routines, 29 of them the shared ones above. In C so far, 185 routines, 131 with the game's code and 96 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, its water and sky | 3 of 4 |
-| `hummer.c` | a haze over the sea; the last small enemy, which can be heard while it is there | 10 of 14 |
+| `hummer.c` | a haze over the sea; the last small enemy, which can be heard while it is there | 11 of 14 |
 | `worm.c` | two worms, one of ten parts and one of five: what they throw, and how they break | 20 of 35 |
 | `path.c` | lines of points, such as a worm: each point follows the one before it, and waves run along | 3 of 7 |
 | `snake.c` | a long worm whose two ends open | 1 of 4 |
@@ -636,8 +636,20 @@ About a third are near copies of routines of the second episode with other numbe
 
 ## The Sega logo
 
-`SEGALOGO.PRG` has three logos and shows one of them. In C so far, 1 routine, to the byte: `start.c`, which picks the logo. The three logos and a
-short one are left.
+`SEGALOGO.PRG` has three logos and shows one of them. In C, 5 routines, all there are, 1 with the same bytes:
+
+| File | What | The same code |
+|---|---|---|
+| `start.c` | which logo is shown | 1 of 1 |
+| `logos.c` | the three logos; the first two are one routine (`src/logo.inc`). With four buttons held while it turns, the logo stays and can be looked at from all sides | 0 of 3 |
+| `words.c` | the words below it | 0 of 1 |
+
+- `registers->bgon |= 1; changed = 1;` as two statements takes the game's registers, and so does `registers->bgon = registers->bgon & ~16, changed = 1;` as one.
+  With a comma after `|=` or two statements after a plain `=` another register is chosen first. It settled `show_0609E004` of the second episode.
+- In `words.c` the four priorities are stored from a `short` that holds the number.
+- Open in the logos: which of two addresses used as often gets a register (`rotate_top_x` in the game), `turn_light(l->x, l->y)` whose second number the game
+  reads through an address of its own, and the last store of two cases, which the game shares.
+- `clip_06007070` of `area.c` copies corners as `mov.l @(12,r15),r3 / add #2,r3`: a corner is two structures of one short each, not two shorts.
 
 ## What the Xbox shows
 

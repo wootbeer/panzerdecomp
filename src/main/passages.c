@@ -930,8 +930,7 @@ void ask_to_continue(Results *t)
         (&files)->unknown_01 = 16;
         f->unknown_02 = 0;
         ram_06027ED0(ram_06048020);
-        registers->shown = registers->shown & ~16;
-        changed = 1;
+        registers->shown = registers->shown & ~16, changed = 1;
         registers->shown_from = registers->shown_from & 0x7fffffff, changed = 1;
         *(unsigned short *)0x25e00000 = 0x8000;
         registers->shown_from = registers->shown_from & 0xfff80000;

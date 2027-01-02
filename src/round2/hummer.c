@@ -62,8 +62,8 @@ void step_0609DF30(Haze *t)
 void show_0609E004(Task *t)
 {
     registers->ccctl = registers->ccctl & ~0x100, changed = 1;
-    registers->bgon |= 1, changed = 1;
-    registers->bgon |= 2, changed = 1;
+    registers->bgon |= 1; changed = 1;
+    registers->bgon |= 2; changed = 1;
     t->routine = 0;
 }
 

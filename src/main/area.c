@@ -1,13 +1,14 @@
-/* 06006F44, 0600763E */
+/* 06006F44 */
 #include "drawing.h"
 /* corners are pairs of x and y */
 typedef struct { short x, y; } Corner;
+typedef struct { short n; } Pair[2];        /* each copied as a structure of its own */
 typedef struct { short x0, y0, x1, y1, x2, y2; } Triangle;
 
 extern long text_x, text_y;
 extern char ram_0603E840[], ram_0603E854[], ram_0603E864[];
 void print_060274F4(char *s, ...);
-void clip_06007070(int n, Corner *from, int *count, Corner *to);
+int clip_06007070(int n, Pair *from, int *count, Pair *to);
 int area_of_shape(int n, Corner *corners);
 int abs(int n);
 int area();
@@ -26,7 +27,7 @@ void show_areas(void)
     print_060274F4(ram_0603E840, c);
     while ((c->control & 0x8000) == 0) {
         if ((c->control & 15) == 2) {
-            clip_06007070(4, (Corner *)&c->xa, &n, corners);
+            clip_06007070(4, (Pair *)&c->xa, &n, (Pair *)corners);
             whole += area_of_shape(4, (Corner *)&c->xa);
             seen += area_of_shape(n, corners);
             count++;
@@ -54,6 +55,119 @@ void show_areas(void)
     text_x = 10;
     text_y = 13;
     print_060274F4(ram_0603E864, seen, count);
+}
+
+/* 06007070: cuts what is outside the screen off a shape, one side after the other: is the number of corners the same? */
+int clip_06007070(int n, Pair *from, int *count, Pair *to)
+{
+    Pair work[8];
+    int i, next, out;
+
+    *count = n;
+    out = 0;
+    for (i = 0; i < *count; i++) {
+        work[i][0] = from[i][0];
+        work[i][1] = from[i][1];
+    }
+    for (i = 0, next = 1; i < *count; i++, next = (i + 1) % *count) {
+        if (work[i][0].n <= 160) {
+            if (work[next][0].n <= 160) {
+                to[out][0] = work[i][0];
+                to[out][1] = work[i][1];
+            } else {
+                to[out][0] = work[i][0];
+                to[out][1] = work[i][1];
+                out++;
+                to[out][0].n = 160;
+                to[out][1].n = (work[next][1].n - work[i][1].n) * (160 - work[i][0].n) / (work[next][0].n - work[i][0].n) + work[i][1].n;
+            }
+            out++;
+        } else if (work[next][0].n > 160) ;
+        else {
+            to[out][0].n = 160;
+            to[out][1].n = (work[next][1].n - work[i][1].n) * (160 - work[i][0].n) / (work[next][0].n - work[i][0].n) + work[i][1].n;
+            out++;
+        }
+    }
+    *count = out;
+    out = 0;
+    for (i = 0; i < *count; i++) {
+        work[i][0] = to[i][0];
+        work[i][1] = to[i][1];
+    }
+    for (i = 0, next = 1; i < *count; i++, next = (i + 1) % *count) {
+        if (work[i][0].n >= -160) {
+            if (work[next][0].n >= -160) {
+                to[out][0] = work[i][0];
+                to[out][1] = work[i][1];
+            } else {
+                to[out][0] = work[i][0];
+                to[out][1] = work[i][1];
+                out++;
+                to[out][0].n = -160;
+                to[out][1].n = (work[next][1].n - work[i][1].n) * (-160 - work[i][0].n) / (work[next][0].n - work[i][0].n) + work[i][1].n;
+            }
+            out++;
+        } else if (work[next][0].n < -160) ;
+        else {
+            to[out][0].n = -160;
+            to[out][1].n = (work[next][1].n - work[i][1].n) * (-160 - work[i][0].n) / (work[next][0].n - work[i][0].n) + work[i][1].n;
+            out++;
+        }
+    }
+    *count = out;
+    out = 0;
+    for (i = 0; i < *count; i++) {
+        work[i][0] = to[i][0];
+        work[i][1] = to[i][1];
+    }
+    for (i = 0, next = 1; i < *count; i++, next = (i + 1) % *count) {
+        if (work[i][1].n <= 112) {
+            if (work[next][1].n <= 112) {
+                to[out][0] = work[i][0];
+                to[out][1] = work[i][1];
+            } else {
+                to[out][0] = work[i][0];
+                to[out][1] = work[i][1];
+                out++;
+                to[out][0].n = (work[next][0].n - work[i][0].n) * (112 - work[i][1].n) / (work[next][1].n - work[i][1].n) + work[i][0].n;
+                to[out][1].n = 112;
+            }
+            out++;
+        } else if (work[next][1].n > 112) ;
+        else {
+            to[out][1].n = 112;
+            to[out][0].n = (work[next][0].n - work[i][0].n) * (112 - work[i][1].n) / (work[next][1].n - work[i][1].n) + work[i][0].n;
+            out++;
+        }
+    }
+    *count = out;
+    out = 0;
+    for (i = 0; i < *count; i++) {
+        work[i][0] = to[i][0];
+        work[i][1] = to[i][1];
+    }
+    for (i = 0, next = 1; i < *count; i++, next = (i + 1) % *count) {
+        if (work[i][1].n >= -112) {
+            if (work[next][1].n >= -112) {
+                to[out][0] = work[i][0];
+                to[out][1] = work[i][1];
+            } else {
+                to[out][0] = work[i][0];
+                to[out][1] = work[i][1];
+                out++;
+                to[out][1].n = -112;
+                to[out][0].n = (work[next][0].n - work[i][0].n) * (-112 - work[i][1].n) / (work[next][1].n - work[i][1].n) + work[i][0].n;
+            }
+            out++;
+        } else if (work[next][1].n < -112) ;
+        else {
+            to[out][1].n = -112;
+            to[out][0].n = (work[next][0].n - work[i][0].n) * (-112 - work[i][1].n) / (work[next][1].n - work[i][1].n) + work[i][0].n;
+            out++;
+        }
+    }
+    return (*count = out) == n;
 }
 
 /* of a shape without dents, as a fan of triangles */
