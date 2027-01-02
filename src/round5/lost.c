@@ -1,4 +1,4 @@
-/* 06094EDE: the large flyer turns round, and it loses its three guns; they fall into the sea as one piece */
+/* 06094EDE: the large flyer turns round, and it loses its three guns; they fall into the sea as one piece; and how it ends */
 #include "collide.h"
 #include "task.h"
 #include "enemy.h"
@@ -183,4 +183,107 @@ void step_060982A2(Lost *t)
     rotate_top_x(t->turns[0]);
     draw_06096AE0(t);
     pop_matrix();
+}
+
+/* how the large flyer ends: it's brought to a place ahead of the dragon, falls along a curve, and is gone in the sea */
+typedef struct { long at[3], speed[3]; } Flight;
+typedef struct { TASK Task *parent; long unknown_14, at[3], unknown_24[65]; short turns[3]; } Dropper;
+typedef struct { TASK Task *parent; long at[3]; } Smoke;
+extern long ram_06084BD8, ram_060B6DF0[], ram_060B6E08[];
+void set_06011412(short how, void *a, long b, char *from);
+void step_06096988(Task *t), step_06093548(Dropper *t), step_06093868(Task *t), step_06093A26(Task *t), step_0609262C(Task *t), step_060927C0(Task *t);
+void step_0609BE30(Smoke *t);
+void draw_0609690C(Carrier *t);
+#define PLACES(a) ((long *)(a))[t->picture]
+#define TURNS(a) ((short *)(a))[t->picture]
+#define ON_THE_CURVE \
+    f->at[0] = ram_0607CF48.at[0] + PLACES(0x28a1ac); \
+    f->at[1] = ram_0607CF48.at[1] + PLACES(0x28a7f0); \
+    f->at[2] = ram_0607CF48.at[2] + PLACES(0x28ae34);
+void step_06095E68(Carrier *t)
+{
+    Flight *f = (Flight *)t->at;
+
+    switch (t->part) {
+    case 0:
+        t->part++;
+        STOP_PLAYING(27)
+        PLAY(29, 127)
+        PLAY(32, 127)
+    case 1:
+        COPY(f->at, t->ends_at)
+        t->picture = 0;
+        t->part++;
+    case 2:
+        f->speed[0] = (ram_0607CF48.at[0] - f->at[0]) / (75 - t->picture);
+        f->speed[1] = (ram_0607CF48.at[1] - f->at[1]) / (75 - t->picture);
+        f->speed[2] = (ram_0607CF48.at[2] - f->at[2] - 0x10e00) / (75 - t->picture) + ram_0607FB84[0];
+        ADD(f->at, f->speed)
+        if (t->hit[3]) t->hit[3] = (t->hit[3] + 1) & 1;
+        push_matrix();
+        translate_top_by(f->at[0], f->at[1], f->at[2]);
+        rotate_top_z(TURNS(0x28a0fc));
+        rotate_top_y(TURNS(0x28a066));
+        rotate_top_x(TURNS(0x289fd0));
+        draw_060967BC(t);
+        pop_matrix();
+        if (++t->picture == 75) t->part++;
+        break;
+    case 3: {
+        Dropper *p;
+
+        t->picture = 0;
+        PLAY(28, 127)
+        add_task(t, step_06096988);
+        p = (Dropper *)add_task(t, step_06093548);
+        COPY(p->at, f->at)
+        p->turns[0] = t->turns[0];
+        p->turns[1] = t->turns[1];
+        p->turns[2] = t->turns[2];
+        add_task(t, step_06093868);
+        add_task(t, step_06093A26);
+        add_task(t, step_0609262C);
+        add_task(t, step_060927C0);
+        t->part++;
+    }
+    case 4:
+        if (t->picture == 139) set_06011412(5, ram_060B6DF0, 10, 0);
+        else if (t->picture == 209) set_06011412(5, ram_060B6E08, 10, 0);
+        ON_THE_CURVE
+        t->turns[0] = TURNS(0x28b478);
+        t->turns[1] = TURNS(0x28b79a);
+        t->turns[2] = TURNS(0x28babc);
+        push_matrix();
+        translate_top_by(f->at[0], f->at[1], f->at[2]);
+        rotate_top_z(t->turns[2]);
+        rotate_top_y(t->turns[1]);
+        rotate_top_x(t->turns[0]);
+        draw_0609690C(t);
+        pop_matrix();
+        if (++t->picture == 390) t->part++;
+        break;
+    case 5: {
+        Smoke *p = (Smoke *)add_task(t, step_0609BE30);
+
+        COPY(p->at, f->at)
+        t->part++;
+    }
+    case 6: {
+        Spark *p;
+
+        ON_THE_CURVE
+        p = (Spark *)add_task(t, step_0609C3D6);
+        COPY(p->at, f->at)
+        if (++t->picture == 401) t->part++;
+        break;
+    }
+    case 7:
+        free_bodies_of(19, (Body **)t->parts);
+        PLAY(33, 127)
+        t->routine = 0;
+        STOP_PLAYING(32)
+        if (t->until > 0) ram_06082940->gone++;
+        ram_06084BD8 = 1;
+        break;
+    }
 }

@@ -464,7 +464,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 
 ## The fifth episode
 
-`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 153 routines, 93 with the game's code and 56 with the same bytes:
+`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 159 routines, 94 with the game's code and 56 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -475,19 +475,20 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `puffs.c` | puffs drawn nearer than they are, and rings where the way is broken | 2 of 4 |
 | `curves.c` | five flyers that come along curves; the large flyer: its start and its first ways | 7 of 10 |
 | `carrier.c` | the large flyer: how strong it still is, how it is drawn, what it loses | 4 of 6 |
-| `paired.c`, `divers.c` | a large one in two halves, one file in the game: what it does, where its bodies are, how it is hit; two that come up, fly past and dive | 2 of 7 |
+| `paired.c`, `divers.c` | a large one in two halves, one file in the game: what it does, where its bodies are, how it is hit; one that flies along its way, one that flies past, and two that dive | 2 of 9 |
 | `guns.c`, `wings.c`, `rings.c`, `sounds.c`, `sights.c` | guns that turn, wings, a ring, a sound, a mark on the screen | 3 of 6 |
 | `shells.c`, `shell2.c`, `darts.c` | a pair of guns; shells that fly at the dragon; one that bursts into eight lines | 3 of 9 |
 | `fuse.c` | one puff with its sound | 1 of 1 |
 | `ways.c` | how the small flyers go, and when they shoot | 13 of 17 |
-| `aims.c` | where the small flyers go next, along with the dragon | 2 of 4 |
+| `aims.c` | two that fly round the dragon, one from either side, and send another; where the small flyers go next | 3 of 6 |
 | `smoke.c`, `sparks.c` | smoke, sparks | 7 of 7 |
 | `many.c`, `shade.c` | a large one with ten bodies, and small ones that fly in a row; a shade by distance | 11 of 18 |
 | `raid.c` | what shoots twice and three times at the dragon as it goes by | 4 of 7 |
 | `drops.c` | something that comes down into the water; six shots, one every sixth picture, and what each of them does; the flyer they come from and how it is drawn | 4 of 6 |
 | `limbs.c` | a large one and everything on it: how it goes, its body, three pairs, two arms and two guns, how they swing and shoot, and what is drawn of each from far off | 14 of 26 |
 | `legs.c` | two ways to go, in straight legs | 1 of 2 |
-| `lost.c` | the large flyer turns round and loses a part; another way to go | 2 of 3 |
+| `lost.c` | the large flyer turns round and loses a part; how it ends; another way to go | 2 of 4 |
+| `beast.c` | how the large one of four parts is hit | 0 of 1 |
 | `tail.c`, `breaks.c` | something falls off a tail; what breaks one after the other | 0 of 2 |
 | `shades.c` | another shade by distance; nine shots of the dragon | 2 of 2 |
 
@@ -502,6 +503,9 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 - **A constant loaded at the start and never used** is what is left of an inlined helper. `place_060A23CC` begins with `mov #8,r8`: the 8 is that of `case 2: b->place.c = 8;`
   in `part_can_hit`, where the kind given was another. With the lines written out the routine was at .44, with the helper at .96.
 - A helper also shows in `mov #4,r5 / exts.b r5,r0` where a 4 is put into a char, as in both divers (.92 to .96).
+- **Three copies of an address before a call**, `mov r13,r6 / mov r13,r5 / mov r13,r4 / mov.l r13,@r15`, are an inlined helper that takes a place as a struct `{ long x, y, z; }` and hands
+  on its three parts. With `long at[3]` there's one copy. `step_0609AE06` and `step_0609B410`, the same flight from either side, came from .89 to all but the same and the same.
+- `step_0609A804` keeps 85 and 32 in registers through its `switch` and not 16 and -5, which are used as often: ours takes the other two. Without them it's .97, so that choice is all that's open.
 - A loop to 9 written as `i < last`, with `last` a local, isn't the same as `i < PARTS - 1`: the old compiler steps nothing in a loop whose limit it doesn't know
   (`MDL_OLD_IV` 262144). `place_0609438E` went from .80 to .98 with the number.
 - In the weapons: `t->angle[0] -= n;` and not `= t->angle[0] - n`; the three sums of a trail joined by commas; `f->speed = (f->speed += -128) > 0 ? f->speed : 0;`.
