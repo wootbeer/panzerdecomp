@@ -125,3 +125,72 @@ int clip_06026AA8(short (*p)[2])
     if (out == 0) return 1;
     return 0;
 }
+
+/* 06026BBC: a line, with what is too near or outside the picture cut off. 0: nothing is left */
+typedef struct { long x, y, z; } Place;
+long fixed_mul(long a, long b);
+long fixed_div(long a, long b);
+long fixed_mul_div(long a, long b, long c);
+
+/* one side: the end beyond it is brought to where the line from a to b meets it. SIDE is + or - */
+#define CUT(u, v, SIDE, WIDTH) \
+    if (SIDE a##u > az) { \
+        old = a##u; \
+        a##u = fixed_div(fixed_mul(az, b##u - a##u) - fixed_mul(a##u, bz - az), az + ((WIDTH) - bz)); \
+        if (b##u - old) a##v = fixed_mul_div(b##v - a##v, a##u - old, b##u - old) + a##v; \
+        else a##v = fixed_mul_div(b##v - a##v, SIDE a##u - az, bz - az) + a##v; \
+        az = SIDE a##u; \
+    } else if (SIDE b##u > bz) { \
+        old = b##u; \
+        b##u = fixed_div(fixed_mul(az, b##u - a##u) - fixed_mul(a##u, bz - az), az + ((WIDTH) - bz)); \
+        if (old - a##u) b##v = fixed_mul_div(b##v - a##v, b##u - a##u, old - a##u) + a##v; \
+        else b##v = fixed_mul_div(b##v - a##v, SIDE b##u - az, bz - az) + a##v; \
+        bz = SIDE b##u; \
+    }
+
+int clip_06026BBC(long line[2][3], long seen[2][3])
+{
+    long bz, by, bx, az, ay, ax;
+    long old;
+
+    if (line[0][2] < 896 && line[1][2] < 896) return 0;
+    if (line[0][2] < 896) {
+        old = fixed_div(896 - line[0][2], line[1][2] - line[0][2]);
+        az = 896;
+        ax = fixed_mul(line[1][0] - line[0][0], old) + line[0][0];
+        ay = fixed_mul(line[1][1] - line[0][1], old) + line[0][1];
+        bx = line[1][0];
+        by = line[1][1];
+        bz = line[1][2];
+    } else if (line[1][2] < 896) {
+        ax = line[0][0];
+        ay = line[0][1];
+        az = line[0][2];
+        old = fixed_div(896 - line[0][2], line[1][2] - line[0][2]);
+        bz = 896;
+        bx = fixed_mul(line[1][0] - line[0][0], old) + line[0][0];
+        by = fixed_mul(line[1][1] - line[0][1], old) + line[0][1];
+    } else {
+        ax = line[0][0];
+        ay = line[0][1];
+        az = line[0][2];
+        bx = line[1][0];
+        by = line[1][1];
+        bz = line[1][2];
+    }
+    if (ax > az && bx > bz) return 0;
+    CUT(x, y, +, bx - ax)
+    if (-ax > az && -bx > bz) return 0;
+    CUT(x, y, -, ax - bx)
+    if (ay > az && by > bz) return 0;
+    CUT(y, x, +, by - ay)
+    if (-ay > az && -by > bz) return 0;
+    CUT(y, x, -, ay - by)
+    seen[0][0] = ax;
+    seen[0][1] = ay;
+    seen[0][2] = az;
+    seen[1][0] = bx;
+    seen[1][1] = by;
+    seen[1][2] = bz;
+    return 1;
+}

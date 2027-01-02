@@ -9,8 +9,8 @@ You need your own copy of the game.
 | Step | |
 |---|---|
 | All 14 programs build back to the original, byte for byte, from assembly | done |
-| The game's routines in C | 2,123 written, 8 to go, which are long: by instructions 93% is written |
-| The C compiles to the same code as the game's | 1,543 of 2,123 (72%), 1,144 of them the same bytes too |
+| The game's routines in C | 2,127 written, 5 to go, which are long: by instructions 94% is written |
+| The C compiles to the same code as the game's | 1,545 of 2,127 (72%), 1,145 of them the same bytes too |
 | Names | started: Sega's libraries by their real names, the hidden codes and the dragon's weapons; most others say what they do, and where they are |
 | Port | after the matching C |
 
@@ -18,14 +18,14 @@ As of 2 January 2027:
 
 | Program | Written in C | Same code | Same bytes | Still to write |
 |---|--:|--:|--:|--:|
-| The game's own engine (`main`) | 593 | 435 | 323 | 7 |
+| The game's own engine (`main`) | 597 | 435 | 323 | 4 |
 | Title and options | 20 | 16 | 14 | 0 |
 | Episode 0, the hidden training course | 27 | 18 | 9 | 0 |
 | Episode 1 | 240 | 186 | 125 | 0 |
 | Episode 2 | 185 | 131 | 96 | 0 |
 | Episode 3 | 320 | 243 | 183 | 0 |
 | Episode 4 | 181 | 132 | 88 | 1 |
-| Episode 5 | 182 | 100 | 59 | 0 |
+| Episode 5 | 182 | 102 | 60 | 0 |
 | Episode 6 | 153 | 129 | 113 | 0 |
 | Last episode | 118 | 83 | 73 | 0 |
 | Demo 1 | 17 | 13 | 11 | 0 |
@@ -33,7 +33,7 @@ As of 2 January 2027:
 | Demo 8 | 15 | 14 | 13 | 0 |
 | Sega logo | 5 | 1 | 1 | 0 |
 | The dragon's weapons, the same in 12 programs | 29 | 8 | 6 | 0 |
-| **Together** | **2,123** | **1,543** | **1,144** | **8** |
+| **Together** | **2,127** | **1,545** | **1,145** | **5** |
 
 *Same code* means the same instructions, constants and jumps as the game's; *same bytes* means that the constants between them are in the same places as well.
 Still to write leaves out what stays as it is: Sega's libraries, and what was assembly to begin with. Few are left, but they are long: the two largest in `main` have

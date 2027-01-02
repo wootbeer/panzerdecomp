@@ -127,6 +127,7 @@
 06006F44 show_areas
 06007070 clip_06007070
 06026AA8 clip_06026AA8
+06026BBC clip_06026BBC         ; a line, with what is too near or outside the picture cut off
 06027C40 put_number
 060104AC make_way_matrices
 0600FBC2 move_eye
@@ -477,6 +478,7 @@
 06024E8E mul_matrix
 06024F14 copy_matrix
 # the dragon and its rider (src/main/rider.c)
+060122F4 draw_060122F4         ; the dragon that flies by itself: its parts are turned one by one
 060129EA draw_060129EA
 06012B24 draw_06012B24
 06012C48 draw_06012C48
@@ -1930,3 +1932,5 @@
 06095520 laser2_pictures
 06095528 laser2_size
 06095530 laser2_shades
+06007880 begin_06007880
+06007FFE step_06007FFE

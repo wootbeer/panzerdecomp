@@ -1,5 +1,191 @@
-/* 060129EA: the dragon and its rider, a routine for each way that it moves; then who sits on it */
+/* 06011DBC: what something is doing, and what it is to do next. */
 #include "task.h"
+
+typedef struct {
+    short flags;                        /* 00: 2: what it was doing is done */
+    short wanted, now;                  /* 02 */
+    short unknown_06[3];
+    short time;                         /* 0C */
+} State;
+#define IS_STATE_DONE(s) ((s)->flags & 2 ? 1 : 0)
+typedef struct { long a[12]; } Twelve;
+extern struct Settings {
+    short how, flags;
+    void *a, *second;                   /* 04 */
+    long b;                             /* 0C */
+    Twelve first;                       /* 10 */
+} ram_0607FB0C;
+typedef struct Settings Settings;
+typedef struct {
+    short flags, usual, now, unknown_06, mode;
+} Choice;
+extern long ram_06082358;
+extern struct { long unknown_00[6], a, b; } ram_06081FD8;
+struct Keys { long unknown_00[6], a, b; };
+
+typedef struct { short flags, next, now, unknown_06, moment, speed, time; } Staged;
+typedef struct {
+    short length;
+    void *what;                         /* 04 */
+    void (*start)(Task *t);             /* 08 */
+    void (*then)(Staged *s);            /* 0C */
+} Stage;
+void *next_06013EFC(Task *t, Stage *stages, Staged *s);
+
+void change_state(State *s)
+{
+    if (s->now != s->wanted) {
+        s->now = s->wanted;
+        s->wanted = 0;
+        s->time = 0;
+    }
+}
+
+/* only to a higher one */
+void raise_state(State *s)
+{
+    if (s->now < s->wanted) {
+        s->now = s->wanted;
+        s->wanted = 0;
+        s->time = 0;
+    }
+}
+
+void change_state_when_done(State *s)
+{
+    if (IS_STATE_DONE(s)) {
+        s->now = s->wanted;
+        s->wanted = 0;
+    }
+}
+
+void raise_state_or_when_done(State *s)
+{
+    if (s->now < s->wanted) {
+        s->now = s->wanted;
+        s->wanted = 0;
+        s->time = 0;
+    }
+    if (IS_STATE_DONE(s)) {
+        s->now = s->wanted;
+        s->wanted = 0;
+    }
+}
+
+void next_state_when_done(State *s)
+{
+    if (IS_STATE_DONE(s)) s->now++;
+}
+
+void end_state_when_done(State *s)
+{
+    if (IS_STATE_DONE(s)) {
+        s->now = 0;
+        s->wanted = 0;
+    }
+}
+
+void nothing_06011E8A(void)
+{
+}
+
+void nothing_06011E8E(void)
+{
+}
+
+/* 06011E92: the rider bends towards how it is to sit, step by step: nine turns twice */
+typedef struct { short a[9]; } Nine;
+typedef struct {
+    char unknown_00[30];
+    short leaning;                      /* 1E: 1, 2: up or down; 4, 8: to a side */
+    char unknown_20[98];
+    short staged[42];                   /* 82 */
+    Nine up;                            /* D6 */
+    Nine aside;                         /* E8 */
+    short now;                          /* FA */
+} Leaning;
+extern Nine ram_06040BC4, ram_06040BD6, ram_06040BE8, ram_06040BFA, ram_06040C0C;
+extern short ram_0607FB9A;
+extern char ram_06044EB4[];
+typedef struct { void (*of[4])(Task *t); } Routines;
+extern Routines ram_06044FB4;
+void lean_rider(Task *t)
+{
+    Leaning *w = (Leaning *)((char *)t + 28);
+    Routines routines;
+    Nine to;
+    int i;
+    short *p;
+
+    routines = ram_06044FB4;
+    if (ram_0607FB9A < 256) {
+        for (i = 8; i >= 0; i--) to.a[i] = ram_06040C0C.a[i];
+    } else {
+        for (p = &to.a[8]; p >= to.a; p--) *p = 0;
+    }
+    if (w->leaning & 1) {
+        for (i = 8; i >= 0; i--) to.a[i] += ram_06040BC4.a[i];
+    } else if (w->leaning & 2) {
+        for (i = 8; i >= 0; i--) to.a[i] -= ram_06040BC4.a[i];
+    }
+    i = 8;
+    do {
+        if (w->up.a[i] > to.a[i]) {
+            if (w->up.a[i] - to.a[i] < ram_06040BE8.a[i]) w->up.a[i] = to.a[i];
+            else w->up.a[i] -= ram_06040BE8.a[i];
+        } else {
+            if (to.a[i] - w->up.a[i] < ram_06040BE8.a[i]) w->up.a[i] = to.a[i];
+            else w->up.a[i] += ram_06040BE8.a[i];
+        }
+    } while (--i >= 0);
+    if (w->leaning & 8) {
+        for (i = 8; i >= 0; i--) to.a[i] = ram_06040BD6.a[i];
+    } else if (w->leaning & 4) {
+        for (i = 8; i >= 0; i--) to.a[i] = -ram_06040BD6.a[i];
+    } else {
+        for (p = &to.a[8]; p >= to.a; p--) *p = 0;
+    }
+    i = 8;
+    do {
+        if (w->aside.a[i] > to.a[i]) {
+            if (w->aside.a[i] - to.a[i] < ram_06040BFA.a[i]) w->aside.a[i] = to.a[i];
+            else w->aside.a[i] -= ram_06040BFA.a[i];
+        } else {
+            if (to.a[i] - w->aside.a[i] < ram_06040BFA.a[i]) w->aside.a[i] = to.a[i];
+            else w->aside.a[i] += ram_06040BFA.a[i];
+        }
+    } while (--i >= 0);
+    if (w->now < 14) next_06013EFC(t, ram_06044EB4, w->staged);
+    else routines.of[w->now - 14](t);
+}
+
+void choose_0601226C(Choice *c)
+{
+    long held;
+    struct Keys *k;
+
+    if (c->mode == 4) {
+        held = ram_06082358;
+        k = (struct Keys *)&ram_06081FD8;
+        if (k->a & held | k->b & held) c->now++;
+    }
+    if (c->flags & 2 ? 1 : 0) c->now = c->usual;
+}
+
+void choose_060122BC(Choice *c)
+{
+    long held;
+    struct Keys *k;
+
+    if (c->mode == 8) {
+        held = ram_06082358;
+        k = (struct Keys *)&ram_06081FD8;
+        if (k->a & held | k->b & held) c->now++;
+    }
+    if (c->flags & 2 ? 1 : 0) c->now = c->usual;
+}
+
+/* 060122F4: the dragon and its rider, a routine for each way that it moves; then who sits on it */
 
 typedef struct {
     long *x, *y, *z;                    /* for each part: where it is and how it's turned, a value for each moment */
@@ -20,19 +206,12 @@ typedef struct {
     short unknown_8e[22];
     short a, b, c, unknown_c0, e, f, g; /* BA */
     short unknown_c8, next, rider, unknown_ce, rider_now, unknown_d2[2];        /* C8 */
-    short bend[9], turn[8];             /* D6 */
-    short unknown_f8, form;             /* F8 */
+    short bend[9], turn[9];             /* D6 */
+    short form;                         /* FA */
     short unknown_fc[47];
     Turn aim;                           /* 15A */
 } Dragon;
 
-typedef struct { short flags, next, now, unknown_06, moment, speed, time; } Staged;
-typedef struct {
-    short length;
-    void *what;                         /* 04 */
-    void (*start)(Task *t);             /* 08 */
-    void (*then)(Staged *s);            /* 0C */
-} Stage;
 typedef struct {
     short unknown_00[126];
     unsigned short colours[15];         /* FC */
@@ -66,6 +245,202 @@ void draw_0602374C(Bone *bone, Move **move, short now, Part **parts, long ***pla
 int ram_06026980(int far, int near);
 int share_06023388(Model *m);
 void draw_06013C0C(Task *t);
+
+/* how the dragon flies by itself: its parts are turned one by one */
+typedef struct {
+    long *y;                            /* 00 */
+    short *turn_x;                      /* 04 */
+    short *tail_b, *left, *tail_a, *right;              /* 08 */
+    short *neck[6];                     /* 18 */
+    short *turn_y, *turn_z;             /* 30 */
+} Flown;
+typedef struct { short *x, *y, *z, *tip; } Wing;
+typedef struct { short *a, *b, *c, *d, *e, *f; } Neck;
+typedef struct {
+    short how, unknown_02[4], rise;     /* 00 */
+    short unknown_0c[59];
+    Staged all, trunk, left, right, neck;               /* 82 */
+    short unknown_c8[7];
+    short bend[9], turn[9];             /* D6 */
+    short form;                         /* FA */
+} Flying;
+extern Stage ram_06044A10[], ram_06044A30[], ram_06044A70[], ram_06044AB0[];
+extern Model **ram_06044DA0[];
+extern short ram_0607FB9A, ram_0607FB9C, ram_0607FB08;
+extern long ram_0608237C;
+typedef long Matrix[12];
+extern Matrix *top_matrix;
+void set_colours_06013FD8(Task *t);
+#define KEEP_PLACE(at) { \
+    Matrix *m = top_matrix; \
+\
+    *LONGS(t, at) = (*m)[9]; \
+    *LONGS(t, at + 4) = (*m)[10]; \
+    *LONGS(t, at + 8) = (*m)[11]; \
+}
+
+void draw_060122F4(Task *t)
+{
+    Flying *d = (Flying *)((char *)t + 28);
+    Flown *body;
+    Wing *left, *right;
+    Neck *neck;
+    Model **models;
+
+    if (ram_0607FB9A < 256) {
+        d->all.speed = 1024;
+        d->trunk.next = 0;
+        d->left.next = 2;
+        d->right.next = 2;
+    } else {
+        d->all.speed = d->rise + 1020;
+        d->all.speed >>= 2;
+        d->all.speed += 512;
+        if (d->rise < -765) {
+            d->trunk.next = 0;
+            d->left.next = 1;
+            d->right.next = 1;
+        } else {
+            d->trunk.next = 0;
+            d->left.next = 0;
+            d->right.next = 0;
+        }
+    }
+    if (ram_0607FB08 > ram_0607FB9C / 4) ;
+    else {
+        if (ram_0607FB08 > ram_0607FB9C / 8) {
+            if (d->trunk.now != 1) {
+                d->trunk.next = 1;
+                d->left.next = 3;
+                d->right.next = 3;
+            } else {
+                d->all.speed = 256;
+            }
+        } else {
+            if (d->trunk.now == 1) d->all.speed = 256;
+            d->trunk.next = 1;
+            d->left.next = 3;
+            d->right.next = 3;
+        }
+    }
+    if (ram_0608237C && ((char *)t)[0x173] != 0 && d->how != 10 && d->how != 12) {
+        d->all.next = 8;
+        d->all.flags |= 1;
+    }
+    d->trunk.flags = d->all.flags;
+    d->left.flags = d->all.flags;
+    d->right.flags = d->all.flags;
+    d->trunk.moment = d->all.moment;
+    d->left.moment = d->all.moment;
+    d->right.moment = d->all.moment;
+    ram_06044A10[d->trunk.now].then(&d->trunk);
+    ram_06044A30[d->left.now].then(&d->left);
+    ram_06044A70[d->right.now].then(&d->right);
+    body = ram_06044A10[d->trunk.now].what;
+    left = ram_06044A30[d->left.now].what;
+    right = ram_06044A70[d->right.now].what;
+    neck = next_06013EFC(t, ram_06044AB0, &d->neck);
+    set_colours_06013FD8(t);
+    push_matrix();
+    models = ram_06044DA0[d->form], mul_top(ram_0607FBF0);
+    translate_top_y(body->y[d->trunk.moment]);
+    rotate_top_x(body->turn_x[d->trunk.moment]);
+    rotate_top_x(d->bend[2]);
+    rotate_top_y(body->turn_y[d->trunk.moment]);
+    rotate_top_y(d->turn[2]);
+    rotate_top_z(body->turn_z[d->trunk.moment]);
+    share_06023388(models[0]);
+    KEEP_PLACE(84)
+    push_matrix();
+    translate_top_by(-2, 10, 366);
+    rotate_top_y(neck->a[d->neck.moment]);
+    rotate_top_y(d->turn[3]);
+    rotate_top_x(body->neck[0][d->trunk.moment]);
+    rotate_top_x(d->bend[3]);
+    share_06023388(models[1]);
+    translate_top_by(0, 45, 164);
+    rotate_top_y(neck->b[d->neck.moment]);
+    rotate_top_y(d->turn[4]);
+    rotate_top_x(body->neck[1][d->trunk.moment]);
+    rotate_top_x(d->bend[4]);
+    share_06023388(models[2]);
+    translate_top_by(0, -9, 158);
+    rotate_top_y(neck->c[d->neck.moment]);
+    rotate_top_y(d->turn[5]);
+    rotate_top_x(body->neck[2][d->trunk.moment]);
+    rotate_top_x(d->bend[5]);
+    share_06023388(models[3]);
+    translate_top_by(0, -6, 152);
+    rotate_top_y(neck->d[d->neck.moment]);
+    rotate_top_y(d->turn[6]);
+    rotate_top_x(body->neck[3][d->trunk.moment]);
+    rotate_top_x(d->bend[6]);
+    share_06023388(models[4]);
+    translate_top_by(0, 1, 153);
+    rotate_top_y(neck->e[d->neck.moment]);
+    rotate_top_y(d->turn[7]);
+    rotate_top_x(body->neck[4][d->trunk.moment]);
+    rotate_top_x(d->bend[7]);
+    share_06023388(models[5]);
+    translate_top_by(0, -7, 152);
+    rotate_top_y(neck->f[d->neck.moment]);
+    rotate_top_y(d->turn[8]);
+    rotate_top_x(body->neck[5][d->trunk.moment]);
+    rotate_top_x(d->bend[8]);
+    share_06023388(models[6]);
+    pop_matrix();
+    push_matrix();
+    translate_top_by(-4, 17, -27);
+    rotate_top_y(d->turn[1]);
+    rotate_top_x(body->tail_a[d->trunk.moment]);
+    rotate_top_x(d->bend[1]);
+    share_06023388(models[7]);
+    translate_top_by(4, 23, -234);
+    rotate_top_y(d->turn[0]);
+    rotate_top_x(body->tail_b[d->trunk.moment]);
+    rotate_top_x(d->bend[0]);
+    share_06023388(models[8]);
+    translate_top_by(0, -171, -245);
+    KEEP_PLACE(120)
+    pop_matrix();
+    push_matrix();
+    translate_top_by(-71, 20, 112);
+    rotate_top_z(left->z[d->left.moment]);
+    rotate_top_y(left->y[d->left.moment]);
+    rotate_top_x(left->x[d->left.moment]);
+    share_06023388(models[9]);
+    translate_top_by(-341, 0, 0);
+    rotate_top_z(left->tip[d->left.moment]);
+    KEEP_PLACE(108)
+    share_06023388(models[10]);
+    pop_matrix();
+    push_matrix();
+    translate_top_by(61, 20, 112);
+    rotate_top_z(right->z[d->right.moment]);
+    rotate_top_y(right->y[d->right.moment]);
+    rotate_top_x(right->x[d->right.moment]);
+    share_06023388(models[11]);
+    translate_top_by(341, 0, 0);
+    rotate_top_z(right->tip[d->right.moment]);
+    KEEP_PLACE(96)
+    share_06023388(models[12]);
+    pop_matrix();
+    push_matrix();
+    translate_top_by(-104, -56, 243);
+    rotate_top_x(body->left[d->trunk.moment]);
+    share_06023388(models[13]);
+    pop_matrix();
+    push_matrix();
+    translate_top_by(104, -56, 243);
+    rotate_top_x(body->right[d->trunk.moment]);
+    share_06023388(models[14]);
+    pop_matrix();
+    push_matrix();
+    translate_top_by(0, 100, 76);
+    draw_06013C0C(t);
+    pop_matrix();
+    pop_matrix();
+}
 
 void draw_060129EA(Task *t)
 {
@@ -768,8 +1143,6 @@ void set_0601400E(Task *t)
 }
 
 /* 06014068: who rides, for the episodes in which nobody steers: sits, or turns when hit or when asked to */
-typedef long Matrix[12];
-extern Matrix *top_matrix;
 extern long ram_0607FC20[];
 extern Move *ram_06045084[];
 extern long ram_06045094[];

@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-593 routines of `main` so far: **435 have the game's code**, 323 of them also the constants in the same places. The other places depend on the
+597 routines of `main` so far: **435 have the game's code**, 323 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 Many that aren't counted as the same are right between one jump and the next and differ only in where the constants landed, and by that in the order of a
@@ -35,12 +35,12 @@ few instructions. Their C is done: they come right by themselves when a rule of 
 | `input.c` | the controllers: what the buttons mean, repeats, taps, long presses | 10 of 16 |
 | `text.c` | text on a scroll plane | 8 of 14 |
 | `files.c` | reading files, the queue of them, and the disc's music | 5 of 7 |
-| `state.c` | what something does, and what it does next | 10 of 11 |
 | `puff.c` | small tasks: moving pictures that go by themselves | 6 of 9 |
-| `round.c` | odds and ends of a round | 5 of 6 |
+| `dragon.c` | the dragon's own task: how it begins in each episode, and what it does each time | 3 of 5 |
+| `round.c` | odds and ends of a round | 2 of 3 |
 | `way.c` | the way through an episode, place after place | 1 of 3 |
 | `area.c` | how large all that is drawn is, whole and on the screen: a shape cut off at the four sides, and its area | 0 of 4 |
-| `rider.c` | drawing the dragon and its rider, in each way of moving | 18 of 21 |
+| `rider.c` | what something does and what it does next; drawing the dragon and its rider, in each way of moving | 29 of 33 |
 | `burst.c` | what bursts | 4 of 7 |
 | `start.c` | the start of the game | 1 of 2 |
 | `unpack.c` | unpacking | 3 of 3 |
@@ -66,7 +66,7 @@ few instructions. Their C is done: they come right by themselves when a rule of 
 | `steer.c` | the nearest of four directions; how the dragon leans and turns its nose as the pad is pushed; rolling | 6 of 9 |
 | `passages.c` | from one part of the game to the next: the title, a round from start to end, what comes after | 7 of 14 |
 | `frame.c` | what is done at the end and the start of each picture | 2 of 3 |
-| `project.c` | a point through the matrix, and to the screen; clipping | 5 of 6 |
+| `project.c` | a point through the matrix, and to the screen; clipping | 5 of 7 |
 | `shown.c` | a thing in its place, turned | 3 of 3 |
 | `sight.c` | how far the dragon may go from the way, its wings; the eye's place; the sight, and firing | 3 of 7 |
 
@@ -497,7 +497,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `shells.c`, `shell2.c`, `darts.c` | a pair of guns; shells that fly at the dragon; one that bursts into eight lines; a large one with ten bodies, and small ones that fly in a row; two flights that come ahead | 13 of 28 |
 | `fuse.c` | one puff with its sound | 1 of 1 |
 | `ways.c` | how the small flyers go, and when they shoot | 13 of 17 |
-| `aims.c` | two that fly round the dragon, one from either side, and send another; one that goes along before it from turn to turn; where the small flyers go next | 3 of 7 |
+| `aims.c` | two that fly round the dragon, one from either side, and send another; one that goes along before it from turn to turn; where the small flyers go next | 4 of 7 |
 | `pieces.c` | what falls off the large flyer's tail and comes at the dragon: a large piece that shoots back, and two that swing about their way | 1 of 3 |
 | `hull.c` | the flyer with the doors: what it does, how it is drawn and what can be hit | 0 of 2 |
 | `bombs.c` | a moving picture that flies straight on and can be shot (`src/bomb.inc`); two of the large ones have the same routine, each in its own file | 2 of 2 |
@@ -509,7 +509,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `limbs.c` | rows of scenery that stand upright on the ground, twice; a large one and everything on it, and the four rows it is drawn with: how it goes, its body, three pairs, two arms and two guns, how they swing and shoot, and what is drawn of each from far off | 14 of 28 |
 | `legs.c` | two ways to go, in straight legs | 1 of 2 |
 | `lost.c` | the large flyer turns round and loses a part; the last stage before it ends, when its ring turns five times over; how it ends; another way to go | 2 of 4 |
-| `beast.c` | the large one of four parts and six limbs: what it does, how it is hit, how each limb is drawn and smokes, and the nineteen legs of its flight | 0 of 4 |
+| `beast.c` | the large one of four parts and six limbs: what it does, how it is hit, how each limb is drawn and smokes, and the nineteen legs of its flight | 1 of 4 |
 | `turner.c` | one that turns towards the dragon by three speeds, and its six shots at a time | 1 of 2 |
 | `tail.c`, `breaks.c` | something falls off a tail; what breaks one after the other | 0 of 2 |
 | `shades.c` | another shade by distance; nine shots of the dragon | 2 of 2 |
@@ -663,6 +663,17 @@ are macros, with local pointers of their own; and `draw_0601D34A` has a local va
 
 - A routine that calls a near neighbour with `jsr` instead of `bsr` is in another file: so `step_060117D4` isn't in the file of `draw_06011D48`.
 - An array of two points is `short seen[2][2]`, handed over as `seen[0], seen[1]`: `draw_sight` went from 0.67 to 0.94 with that alone.
+- `draw_060122F4`, the dragon that flies by itself, begins its constants with two that only the two routines before it use (`choose_0601226C`, `choose_060122BC`). So they are in one file,
+  and what was `state.c` here is now the beginning of `rider.c`. That gave `draw_060129EA` its bytes.
+- In it `models = table[n], mul_top(m);` is one statement with a comma: as two, `mul_top`'s address goes to r3 and not r2. Six pointers in a struct (`neck->b[i]`) and the same six as
+  an array (`neck[1][i]`) aren't the same either: only the struct gives `mov.w =00c2,r4 / add r14,r4 / mov.w @r4,r4`. Its code is right to the last instruction; what differs is where
+  three blocks of constants stand (the open question on constants in the middle of a statement, in saturn-shc's `docs/RULES.md`).
+- `clip_06026BBC`, a line cut off at the five sides of the picture, is .94: 805 instructions, all on the stack. It gave two rules for routines that are too big to be optimised (sums of longs
+  stay as they're written; the then-branch of an `if` loads again what its condition had), and the first of them gave `step_060A4E7E` of the fifth episode all its 1,627 instructions to the byte.
+- `begin_06007880`, the dragon at the start of an episode, was one routine with the next in the disassembly: it ends in a `bra` to `step_06007FFE`, a call like any other to begin with.
+  The three numbers of a turn are an array there (`head[3]`): each is `mov r14,r3 / add #122,r3`, where a named field would be `mov #122,r0`. Its C is right but for the order of some registers (.96), **yet it
+  counts .32**: our C uses its variables 278 times, the compiler doesn't optimise a routine with more than 250, and the game's is optimised. `MDL_USES=300` shows the .96. That the limit is
+  250 stands (`fly_0609BE68` has 252 and isn't optimised), so theirs was written with fewer uses. Tried and wrong: an inline routine for three numbers (214 uses, other code), a loop, a struct copied whole (a call).
 - `invert_060204A0` works out the opposite of a matrix, leaves it on the stack, and nothing calls it.
 
 ## The other versions

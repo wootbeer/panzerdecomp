@@ -2,6 +2,7 @@
 [main]
 06004000        # the disc's first file is loaded here and started
 06032C24        # _quick_strcmp, assembly: strcmp goes on into it with two registers saved already
+06007FFE        # the routine before it ends in a jump to it: the dragon's first step follows its start
 
 [round0]
 06091114        # follows another routine's constants; jumped to from step_06090FAC
