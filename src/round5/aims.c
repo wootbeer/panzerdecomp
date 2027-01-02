@@ -363,6 +363,160 @@ void send_0609BAD0(Mover *t, long *by)
     p->speed[2] = v[2];
 }
 
+/* it goes along before the dragon from side to side, from one turn into the next, and sends three */
+void aim_0609DF8C(Motion *m, long far, short a, short by);
+void send_0609E01C(Mover *t, long *by);
+typedef struct { Three at, speed; long round; } Turning;
+#define DOWN(k, to, by) if (t->turns[k] - (to) < t->by) t->turns[k] = to; else t->turns[k] -= t->by;
+#define UP(k, to, by) if (-t->turns[k] + (to) < t->by) t->turns[k] = to; else t->turns[k] += t->by;
+void step_0609D870(Circler *t)
+{
+    Turning *f = (Turning *)&t->flight;
+    long at[3];
+    long *seen = at;
+
+    switch (t->step) {
+    case 0:
+        ram_06082940->shown++;
+        f->at.x = t->from[0] + ram_0607FB70[0];
+        f->at.y = t->from[1];
+        f->at.z = t->from[2] + ram_0607FB70[2];
+        t->body.place.group = 2;
+        add_child((char)0, &t->body);
+        t->step++;
+    case 1:
+        t->time = 36;
+        f->round = 0x44a;
+        f->speed.y = 0;
+        t->turns[1] = 0x400;
+        t->turn_y = 0x400 / (t->time - 1);
+        t->turn_z = 102;
+        t->step++;
+    case 2:
+        aim_0609DF8C((Motion *)f, 0x6400, t->turns[1], t->turn_y);
+        DOWN(1, 0, turn_y)
+        UP(2, 0x400, turn_z)
+        WAITS
+        break;
+    case 3:
+        PLAY(13, 127)
+        t->time = 109;
+        f->round = 0x1db;
+        t->turn_y = 0x400 / (t->time - 1);
+        t->turn_z = 0;
+        t->step++;
+    case 4:
+        aim_0609DF8C((Motion *)f, 0x8200, t->turns[1], t->turn_y);
+        DOWN(1, -0x400, turn_y)
+        if (--t->time == 0) t->step++;
+        else if (t->time == 60) {
+            send_0609E01C((Mover *)t, t->from + 3);
+            PLAY(15, 127)
+        } else if (t->time == 80) {
+            send_0609E01C((Mover *)t, t->from + 6);
+            PLAY(15, 127)
+        }
+        break;
+    case 5:
+        t->time = 16;
+        f->speed.x = -0x437;
+        f->speed.z = ram_0607FB7C[2];
+        t->turn_y = 0;
+        t->turn_z = 102;
+        t->step++;
+    case 6:
+        DOWN(2, 0, turn_z)
+        WAITS
+        break;
+    case 7:
+        t->time = 20;
+        f->round = 0x323;
+        f->speed.y = 0;
+        t->turn_y = 0x800 / (t->time - 1);
+        t->turn_z = 102;
+        t->step++;
+    case 8:
+        aim_0609DF8C((Motion *)f, 0x1400, t->turns[1], t->turn_y);
+        DOWN(1, -0xc00, turn_y)
+        UP(2, 0x400, turn_z)
+        WAITS
+        break;
+    case 9:
+        t->time = 127;
+        f->speed.x = 0x190;
+        f->speed.z = ram_0607FB7C[2];
+        t->turn_y = 0;
+        t->turn_z = 102;
+        t->step++;
+    case 10:
+        DOWN(2, 0, turn_z)
+        WAITS
+        break;
+    case 11:
+        PLAY(13, 127)
+        t->time = 91;
+        f->round = 0x266;
+        f->speed.y = 0;
+        t->turns[1] = 0x400;
+        t->turn_y = 0x400 / (t->time - 1);
+        t->turn_z = 102;
+        send_0609E01C((Mover *)t, t->from + 9);
+        PLAY(15, 127)
+        t->step++;
+    case 12:
+        aim_0609DF8C((Motion *)f, 0x8c00, t->turns[1], t->turn_y);
+        DOWN(1, 0, turn_y)
+        UP(2, 0x400, turn_z)
+        WAITS
+        break;
+    case 13:
+        t->routine = 0;
+        break;
+    }
+    f->at.x += f->speed.x; f->at.y += f->speed.y; f->at.z += f->speed.z;
+    if (t->body.is_hit == 0) {
+        push_matrix();
+        translate_by(&f->at);
+        rotate_top_y(t->turns[1]);
+        rotate_top_z(t->turns[2]);
+        {
+            Matrix *m = top_matrix;
+
+            seen[0] = (*m)[9];
+            seen[1] = (*m)[10];
+            seen[2] = (*m)[11];
+        }
+        add_to_layer(&t->body, seen);
+        can_hit(&t->body, 0, 0, 0);
+        t->body.is_hit = 0;
+        t->body.tests = 1;
+        set_sphere(&t->body, seen, 0x780);
+        if (t->flags & 4) {
+            if (++t->aimed_at > 8) {
+                t->flags &= ~4;
+                t->aimed_at = 0;
+            }
+        }
+        add_target(t, (long *)&f->at, &t->flags, 0, seen);
+        if (is_in_view(*(long *)0x29a680, *(long *)0x29a67c)) {
+            if (seen[2] > 0x3c00) share_06023208((void *)0x29a804);
+            else share_06023208((void *)0x29a654);
+        }
+        pop_matrix();
+        show_on_radar((long *)&f->at, 0x176);
+    } else {
+        Smoke *p = (Smoke *)add_task(t, step_0601B678);
+
+        COPY3(p->at, f->at)
+        COPY3(p->speed, f->speed)
+        p = (Smoke *)add_task(t, break_0601B748);
+        COPY3(p->at, f->at)
+        PLAY(14, 127)
+        ram_06082940->gone++;
+        t->routine = 0;
+    }
+}
+
 void step_0609E0B0(Mover *t);
 
 void aim_0609DF8C(Motion *m, long far, short a, short by)

@@ -464,7 +464,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 
 ## The fifth episode
 
-`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 159 routines, 94 with the game's code and 56 with the same bytes:
+`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 164 routines, 94 with the game's code and 56 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -475,12 +475,14 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `puffs.c` | puffs drawn nearer than they are, and rings where the way is broken | 2 of 4 |
 | `curves.c` | five flyers that come along curves; the large flyer: its start and its first ways | 7 of 10 |
 | `carrier.c` | the large flyer: how strong it still is, how it is drawn, what it loses | 4 of 6 |
-| `paired.c`, `divers.c` | a large one in two halves, one file in the game: what it does, where its bodies are, how it is hit; one that flies along its way, one that flies past, and two that dive | 2 of 9 |
+| `paired.c`, `divers.c` | a large one in two halves, one file in the game: what it does, where its bodies are, how it is hit; one that flies along its way, one that flies past, one that goes half round to either side, and two that dive | 2 of 10 |
 | `guns.c`, `wings.c`, `rings.c`, `sounds.c`, `sights.c` | guns that turn, wings, a ring, a sound, a mark on the screen | 3 of 6 |
 | `shells.c`, `shell2.c`, `darts.c` | a pair of guns; shells that fly at the dragon; one that bursts into eight lines | 3 of 9 |
 | `fuse.c` | one puff with its sound | 1 of 1 |
 | `ways.c` | how the small flyers go, and when they shoot | 13 of 17 |
-| `aims.c` | two that fly round the dragon, one from either side, and send another; where the small flyers go next | 3 of 6 |
+| `aims.c` | two that fly round the dragon, one from either side, and send another; one that goes along before it from turn to turn; where the small flyers go next | 3 of 7 |
+| `pieces.c` | what falls off the large flyer's tail and comes at the dragon: a large piece, and one that swings about its way | 0 of 2 |
+| `hull.c` | the flyer with the doors: how it is drawn and what can be hit | 0 of 1 |
 | `smoke.c`, `sparks.c` | smoke, sparks | 7 of 7 |
 | `many.c`, `shade.c` | a large one with ten bodies, and small ones that fly in a row; a shade by distance | 11 of 18 |
 | `raid.c` | what shoots twice and three times at the dragon as it goes by | 4 of 7 |

@@ -493,3 +493,176 @@ void step_0609D480(Diver *t)
         break;
     }
 }
+
+/* it comes up from behind, goes half round to one side and back, and goes on ahead, and shoots now and then */
+typedef struct { long at[3]; short round; long way, rise; short first_wait, wait, shots; } Loop;
+typedef struct { long at[3], speed[3], far; short turn[2], by[3]; long push[3]; } Looped;
+typedef struct {
+    TASK
+    Task *parent;
+    Loop *loop;                         /* 14 */
+    long stage, time;
+    Looped flight;                      /* 20 */
+    long unknown_54;
+    short angle[4];                     /* 58 */
+    Body body;                          /* 60 */
+    short picture, wait, shots;         /* E0 */
+    long away, unknown_ec;              /* E8 */
+    short flags;                        /* F0 */
+} Looper;
+typedef struct { TASK long unknown_10[3], at[3], unknown_28[15], size; } Shell;
+extern short ram_060C1E84[], ram_060C1E88[];
+void step_0601C352(Shell *t);
+void draw_0609CA46(void *a, void *b, short picture, long c, long d);
+#define SINES ((struct { long sine[1024], cosine[4096]; } *)0x200000)
+#define SINE(a) SINES->sine[(a) & 0xfff]
+#define COSINE(a) SINES->cosine[(a) & 0xfff]
+#define ROUND(op) \
+    if (--t->time <= 0) t->stage++; \
+    f->turn[0] += f->by[1]; \
+    f->turn[1] += f->by[2]; \
+    f->speed[1] = fixed_mul(f->far, SINE(f->turn[0])); \
+    flat = fixed_mul(f->far, COSINE(f->turn[0])); \
+    f->speed[0] = fixed_mul(flat, SINE(f->turn[1])); \
+    f->speed[2] = fixed_mul(flat, COSINE(f->turn[1])); \
+    ADD(f->at, f->speed) \
+    f->at[1] += loop->rise; \
+    f->at[2] += ram_0607FB84[0]; \
+    t->angle[1] = f->turn[1]; \
+    t->angle[2] op f->by[2]; \
+    break;
+void step_0609E37C(Looper *t)
+{
+    Loop *loop = t->loop;
+    Looped *f = &t->flight;
+    long seen[6];
+    long flat;
+
+    switch (t->step) {
+    case 0:
+        ram_06082940->shown++;
+        COPY(f->at, loop->at)
+        t->angle[0] = 0;
+        t->angle[1] = -0x800;
+        t->angle[2] = 0;
+        t->body.place.group = 2;
+        add_child((char)0, &t->body);
+        t->stage = 0;
+        t->picture = 0;
+        t->shots = loop->shots;
+        t->wait = loop->first_wait;
+        t->away = 0;
+        t->step++;
+    case 1:
+        if (ram_0607CF48.number == loop->round) {
+            t->routine = 0;
+            return;
+        }
+        if (t->body.is_hit == 0) {
+            if (t->shots > 0) {
+                if (--t->wait <= 0) {
+                    Shell *p;
+
+                    PLAY(15, 127)
+                    p = (Shell *)add_task(t, step_0601C352);
+                    p->size = 0x200;
+                    COPY(p->at, f->at)
+                    t->shots--;
+                    t->wait = loop->wait;
+                }
+            }
+            switch (t->stage) {
+            case 0:
+                f->speed[0] = 0;
+                f->speed[1] = 0;
+                f->speed[2] = ram_0607FB84[0] - 811;
+                f->push[0] = 0;
+                f->push[1] = 0;
+                f->push[2] = 5;
+                t->time = 88;
+                t->stage++;
+            case 1:
+                if (--t->time <= 0) t->stage++;
+                ADD(f->speed, f->push)
+                ADD(f->at, f->speed)
+                break;
+            case 2:
+                f->far = 0x160;
+                f->turn[0] = 0;
+                f->turn[1] = -0x800;
+                f->by[0] = 0;
+                f->by[1] = 0;
+                f->by[2] = ram_060C1E88[loop->way];
+                t->time = 40;
+                t->stage++;
+            case 3:
+                ROUND(-=)
+            case 4:
+                f->far = 0x160;
+                f->turn[0] = 0;
+                f->turn[1] = ram_060C1E84[loop->way];
+                f->by[0] = 0;
+                f->by[1] = 0;
+                f->by[2] = ram_060C1E88[loop->way];
+                t->time = 40;
+                t->stage++;
+            case 5:
+                ROUND(+=)
+            case 6:
+                t->angle[1] = 0;
+                f->speed[0] = 0;
+                f->speed[1] = 0;
+                f->speed[2] = ram_0607FB84[0] + 0x160;
+                f->push[0] = 0;
+                f->push[1] = 0;
+                f->push[2] = 5;
+                t->time = 88;
+                t->stage++;
+            case 7:
+                if (--t->time <= 0) t->routine = 0;
+                ADD(f->speed, f->push)
+                ADD(f->at, f->speed)
+                break;
+            }
+            HEARD(t, f)
+            push_matrix();
+            translate_top(f->at);
+            rotate_top_y(t->angle[1]);
+            rotate_top_z(t->angle[2]);
+            {
+                Matrix *m = top_matrix;
+
+                seen[0] = (*m)[9];
+                seen[1] = (*m)[10];
+                seen[2] = (*m)[11];
+            }
+            add_to_layer(&t->body, seen);
+            part_can_hit(&t->body, 0, 30, 0);
+            t->body.is_hit = 0;
+            t->body.tests = 1;
+            set_sphere(&t->body, seen, 0x780);
+            add_target(t, f->at, &t->flags, 0, seen);
+            if (seen[2] < 0x3c00) draw_0609CA46((void *)0x29b160, (void *)0x29b504, t->picture, 0, 0);
+            else if (is_in_view(*(long *)0x29b17c, *(long *)0x29b178)) share_06023408((void *)0x29b450, shade_0609C96A(DEPTH));
+            pop_matrix();
+            if (t->stage > 1) show_on_radar(f->at, 0x176);
+            if (++t->picture >= 20) t->picture = 0;
+        } else {
+            ram_06082940->gone++;
+            t->step = 2;
+        }
+        break;
+    case 2: {
+        Smoke *p = (Smoke *)add_task(t, step_0601B678);
+
+        COPY(p->at, f->at)
+        p = (Smoke *)add_task(t, break_0601B748);
+        COPY(p->at, f->at)
+        PLAY(14, 127)
+        t->routine = 0;
+        break;
+    }
+    case 3:
+        break;
+    }
+}
