@@ -242,9 +242,9 @@ void step_0609530C(Carrier *t)
         Flash *p = (Flash *)add_task(t, step_0601D070);
         long *at = t->parts[6].body->touched;
 
-        p->to[0] = at[0] + -0x500;
-        p->to[1] = at[1] + -0x500;
-        p->to[2] = at[2] + -0x500;
+        p->to[0] = -0x500 + at[0];
+        p->to[1] = -0x500 + at[1];
+        p->to[2] = -0x500 + at[2];
         p = (Flash *)add_task(t, step_0601D070);
         p->to[0] = at[0];
         p->to[1] = at[1];
@@ -252,7 +252,7 @@ void step_0609530C(Carrier *t)
         p = (Flash *)add_task(t, step_0601D070);
         p->to[0] = at[0] + 0x500;
         p->to[1] = at[1] + 0x500;
-        p->to[2] = at[2] + -0x500;
+        p->to[2] = -0x500 + at[2];
         if (!t->hit_d) t->hit_d++;
         {
             short by = t->parts[6].body->hit.c == 0 ? 6 : 30;
@@ -281,7 +281,7 @@ void step_0609530C(Carrier *t)
     t->ends_at[0] = ram_060B6A70[t->sway_x] * 2 + t->at[0];
     t->ends_at[1] = t->at[1] + ram_060B6C60[t->sway_y];
     t->ends_at[2] = t->at[2];
-    t->size = t->growing + t->size;
+    t->size += t->growing;
     push_matrix();
     translate_by((Three *)t->ends_at);
     rotate_top_y(t->turns[1]);

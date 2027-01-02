@@ -464,7 +464,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 
 ## The fifth episode
 
-`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 172 routines, 96 with the game's code and 58 with the same bytes:
+`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 174 routines, 96 with the game's code and 58 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -491,7 +491,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `limbs.c` | rows of scenery that stand upright on the ground, twice; a large one and everything on it, and the four rows it is drawn with: how it goes, its body, three pairs, two arms and two guns, how they swing and shoot, and what is drawn of each from far off | 14 of 28 |
 | `legs.c` | two ways to go, in straight legs | 1 of 2 |
 | `lost.c` | the large flyer turns round and loses a part; the last stage before it ends, when its ring turns five times over; how it ends; another way to go | 2 of 4 |
-| `beast.c` | the large one of four parts and six limbs: what it does and how it is hit | 0 of 2 |
+| `beast.c` | the large one of four parts and six limbs: what it does, how it is hit, how each limb is drawn and smokes, and the nineteen legs of its flight | 0 of 4 |
 | `turner.c` | one that turns towards the dragon by three speeds, and its six shots at a time | 1 of 2 |
 | `tail.c`, `breaks.c` | something falls off a tail; what breaks one after the other | 0 of 2 |
 | `shades.c` | another shade by distance; nine shots of the dragon | 2 of 2 |
@@ -519,6 +519,9 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
   -12 of a table of up to 255 bytes is an unsigned char: 244. It's **a fault of the compiler that went out with the game**: the third of the four rows in `step_060ADDCA` and in `step_060AD5C0`
   is never drawn, though its places and pictures are on the disc. The rebuilt compiler makes the same mistake now (`MDL_OLD_TEST` in saturn-shc). A port has to choose: leave the row out as the game
   does, or draw it as it was meant.
+- `step_060A4E7E` (1,627 instructions) and `draw_060A3A4C` (2,024) keep everything on the stack because they have too many uses to be optimised. A helper there has to be a macro with a local of its own,
+  and the copies of three longs stand in blocks (`if (1) { ... }`), without which ours stays just below the limit. What's left of the first is one sum, `x + 0x8c00`, fifteen times over: the game adds the
+  number to the value and ours the value to the number.
 - Long scripts come right at once when every step is written plainly: `step_06094628` (948 instructions) and `step_0609530C` (1,258) were at .94 and .98 the first time. What took the
   first from .94 to .98: three fields and not an array for what is hit, and the kind read into an `int` before it is compared twice.
 - A sine whose table lies in a register or on the stack while the cosine's address is loaded anew is `*(long *)((char *)((Table *)0x200000)->at + ((a & 0xfff) << 2))` beside
