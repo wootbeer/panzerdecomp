@@ -217,7 +217,7 @@ extern Round ram_060C229C[], ram_060C22DC[], ram_060C231C[], ram_060C235C[];
 extern long ram_0607FD10[];
 void share_06023408(void *shape, long shade);
 int is_in_view(long width, long depth);
-long shade_0609C96A(long depth), shade_060A64CE(long depth);
+short shade_0609C96A(long depth), shade_060A64CE(long depth);
 #define PUTS_BALL(part, ball) \
     if (1) { \
         Body *b; \
@@ -250,19 +250,19 @@ long shade_0609C96A(long depth), shade_060A64CE(long depth);
     PUTS_BALL(t->limbs[n][0], balls[0]) \
     for (i = 1; i < 4; i++) { \
         transform_0601F2BC(balls[i].at, (long *)&seen, m); \
-        PUTS_BALL((*(t->limbs[n] + i)), balls[i]) \
+        PUTS_BALL(((Body **)(t->limbs + n))[i], balls[i]) \
     } \
     if (1) { \
     t->seen[n][0] = seen.x; \
     t->seen[n][1] = seen.y; \
     t->seen[n][2] = seen.z; \
     } \
-    add_target(t, t->seen[n], &t->flags_of[n], 0, (long *)&seen); \
+    add_target(t, (long *)(t->seen + n), &t->flags_of[n], 0, (long *)&seen); \
     if (is_in_view(NUMBER(form + 20), NUMBER(form + 16))) { \
         FAR \
         if (t->is_broken[n] != 1 && t->life[0] < least) { \
-            Seen to; \
             Smoke *p; \
+            Seen to; \
 \
             transform_0601F224((long *)&seen, (long *)&to, ram_0607FD10); \
             p = (Smoke *)add_task(t, step_0609BE30); \

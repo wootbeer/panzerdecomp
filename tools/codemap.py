@@ -31,6 +31,19 @@ def writes_n(i):
     return i.text.endswith(f',r{i.n}') and not i.text.startswith(('cmp', 'tst')) or i.text == f'movt r{i.n}'
 
 
+def stacked(i, depth):
+    """How much is on the stack after instruction i"""
+    if depth is None:
+        return None
+    if i.text.endswith(',@-r15'):
+        return depth + 4
+    if '@r15+,' in i.text:
+        return depth - 4
+    if i.text.endswith(',r15'):
+        return depth - int(i.text.split('#')[1].split(',')[0]) if i.text.startswith('add #') else None
+    return depth
+
+
 class CodeMap:
     def __init__(self, m):
         self.m = m
@@ -49,10 +62,10 @@ class CodeMap:
     def walk(self, start):
         m = self.m
         ins, labels, pools, tables, calls, refs = {}, set(), {}, {}, set(), set()
-        todo = [start]
+        todo = [(start, 0)]
         slots = set()                      # seen only as a delay slot: a branch may go to it as well
         while todo:
-            pc = todo.pop()
+            pc, depth = todo.pop()         # depth: how much is on the stack since the routine began; None where that can't be told
             delay = None                   # the instruction before, if this is its delay slot
             held = {}                      # registers that hold a constant: what a jsr or jmp goes to
             while True:
@@ -71,18 +84,19 @@ class CodeMap:
                 if i is None or i.kind in ('trapa', 'rte') and delay is not None:
                     return None
                 ins[pc] = i
+                depth = stacked(i, depth)
                 if i.kind in ('bra', 'bt', 'bts'):
                     if delay is not None or not m.has(i.target):
                         return None
                     labels.add(i.target)
-                    todo.append(i.target)
+                    todo.append((i.target, depth))
                 elif i.kind == 'bsr':
                     if not m.has(i.target):
                         return None
                     calls.add(i.target)
-                elif i.kind == 'jmp' and i.n in held and m.has(held[i.n]) and self.far_branch(pc, i.n):
+                elif i.kind == 'jmp' and i.n in held and m.has(held[i.n]) and (self.far_branch(pc, i.n) or self.far_jump(pc, depth)):
                     labels.add(held[i.n])
-                    todo.append(held[i.n])
+                    todo.append((held[i.n], depth))
                 elif i.kind in ('jsr', 'jmp') and i.n in held:
                     calls.add(held[i.n])
                 elif i.kind in ('pcw', 'pcl', 'mova'):
@@ -103,7 +117,7 @@ class CodeMap:
                         if t:
                             tables[i.target] = t
                             labels.update(t[0])
-                            todo.extend(t[0])
+                            todo.extend((x, depth) for x in t[0])
                 if i.kind != 'pcl' and i.n in held and i.kind not in ('jsr', 'jmp') and writes_n(i):
                     del held[i.n]
                 if delay is not None:
@@ -130,6 +144,11 @@ class CodeMap:
                     return None
                 used[b] = 't'
         return ins, labels, pools, tables, calls, refs
+
+    def far_jump(self, pc, depth):
+        """SHC's jump to a place too far for bra, inside the routine: what the routine put on the stack is still there"""
+        slot = sh2.decode(self.m.half(pc + 2), pc + 2)
+        return depth is not None and slot is not None and stacked(slot, depth) not in (None, 0)
 
     def far_branch(self, pc, n):
         """GCC's branch to a place too far for bra, inside the routine: mov.l rN,@-r15 / mov.l PLACE,rN / jmp @rN / mov.l @r15+,rN"""

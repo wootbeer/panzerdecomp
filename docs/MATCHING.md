@@ -223,7 +223,7 @@ instruction that is earlier or later.
 
 ## The first episode
 
-`ROUND1.PRG` has 244 routines besides the weapons. All are in C, 188 of them with the game's code and 127 also with the constants in the same places:
+`ROUND1.PRG` has 243 routines besides the weapons. All are in C, 188 of them with the game's code and 127 also with the constants in the same places:
 
 | File | What | Same code |
 |---|---|---|
@@ -332,7 +332,7 @@ Forms of C found with these files:
   something about its C: `draw_06094504` had 253 with a variable for the last part's number, and has 238 with the number itself.
 - `p->at[i][3] - p->at[i][0]` is the way from one point of a line to the next; with `p->at[i + 1][0]` the address goes to the stack as well.
 
-`ROUND2.PRG` has 210 routines, 29 of them the shared ones above. In C so far, 185 routines, 130 with the game's code and 95 with the same bytes:
+`ROUND2.PRG` has 209 routines, 29 of them the shared ones above. In C so far, 185 routines, 130 with the game's code and 95 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -371,7 +371,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The third episode
 
-`ROUND3.PRG` has 353 routines, 46 of them the shared ones above. In C so far, 187 routines, 150 with the game's code and 93 with the same bytes:
+`ROUND3.PRG` has 350 routines, 46 of them the shared ones above. In C so far, 188 routines, 152 with the game's code and 97 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -382,7 +382,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 | `bursts.c` | pictures where something was hit | 3 of 4 |
 | `body.c`, `parts.c` | the boss, drawn part by part as tables say, picture by picture | 59 of 69 |
 | `stages.c` | what the boss does, stage by stage: how it comes and jumps from one side of the way to the other | 26 of 33 |
-| `falls.c` | how the boss loses its halves, and goes on without them | 8 of 10 |
+| `falls.c` | how the boss comes, how it loses its halves, and goes on without them | 10 of 11 |
 | `come.c` | what the boss throws up when it comes | 6 of 8 |
 | `hits.c` | where the boss can be hit, its eyes, and what flies off it | 20 of 25 |
 | `small.c` | a shot, a splash, and what stands along the way until it is hit | 7 of 10 |
@@ -399,7 +399,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The fourth episode
 
-`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 180 routines, 131 with the game's code and 86 with the same bytes:
+`ROUND4.PRG` has 215 routines, 30 of them the shared ones above. In C so far, 180 routines, 131 with the game's code and 86 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -464,7 +464,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 
 ## The fifth episode
 
-`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 174 routines, 96 with the game's code and 58 with the same bytes:
+`ROUND5.PRG` has 209 routines, 33 of them the shared ones above. In C so far, 177 routines, 97 with the game's code and 58 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -477,14 +477,14 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `carrier.c` | the large flyer: how strong it still is, how it is drawn, what it loses | 4 of 6 |
 | `paired.c`, `divers.c` | a large one in two halves, one file in the game: what it does, where its bodies are, how it is hit; one that flies along its way, one that flies past, one that goes half round to either side, and two that dive | 2 of 10 |
 | `guns.c`, `wings.c`, `rings.c`, `sounds.c`, `sights.c` | guns that turn, wings, a ring, a sound, a mark on the screen | 3 of 6 |
-| `shells.c`, `shell2.c`, `darts.c` | a pair of guns; shells that fly at the dragon; one that bursts into eight lines | 3 of 9 |
+| `shells.c`, `shell2.c`, `darts.c` | a pair of guns; shells that fly at the dragon; one that bursts into eight lines; a large one with ten bodies, and small ones that fly in a row; two flights that come ahead | 13 of 28 |
 | `fuse.c` | one puff with its sound | 1 of 1 |
 | `ways.c` | how the small flyers go, and when they shoot | 13 of 17 |
 | `aims.c` | two that fly round the dragon, one from either side, and send another; one that goes along before it from turn to turn; where the small flyers go next | 3 of 7 |
-| `pieces.c` | what falls off the large flyer's tail and comes at the dragon: a large piece, and one that swings about its way | 0 of 2 |
+| `pieces.c` | what falls off the large flyer's tail and comes at the dragon: a large piece that shoots back, and two that swing about their way | 1 of 3 |
 | `hull.c` | the flyer with the doors: how it is drawn and what can be hit | 0 of 1 |
 | `smoke.c`, `sparks.c` | smoke, sparks | 7 of 7 |
-| `many.c`, `shade.c` | a large one with ten bodies, and small ones that fly in a row; a shade by distance | 11 of 18 |
+| `shade.c` | a shade by distance | 1 of 1 |
 | `raid.c` | what shoots twice and three times at the dragon as it goes by | 4 of 7 |
 | `drops.c` | something that comes down into the water; six shots, one every sixth picture, and what each of them does; the flyer they come from and how it is drawn | 4 of 6 |
 | `blasts.c` | the large explosion, a script of fifty steps | 1 of 1 |
@@ -496,6 +496,9 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `tail.c`, `breaks.c` | something falls off a tail; what breaks one after the other | 0 of 2 |
 | `shades.c` | another shade by distance; nine shots of the dragon | 2 of 2 |
 
+- Jumps through a register can stay inside a routine: where a `switch` is over 4 KB away from its table the compiler writes `mov.l =table,r3 / jmp @r3`. The disassembler took these for
+  calls at a routine's end and split 27 routines that way; it now looks at whether the stack frame is still there. The long ones are whole again (`step_0609FDB4`, `step_060905B0`, `step_06095430`).
+- In a routine with more than 250 uses nothing is inlined, so what stands in its code several times over was a macro there (`step_060905B0`, 1,780 instructions).
 - The sound macro is `if (1) { ... }` everywhere, not a bare block: its zeros are then kept apart from those around it. 22 routines came nearer,
   four of them all the way.
 - `t->life[0] -= 6;` in one case of a `switch` and `-= 12` in another, where the field is an **array of one**, loads the offset a second time before the

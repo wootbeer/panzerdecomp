@@ -1,5 +1,6 @@
 /* 060964F2: how the boss of the third episode loses its halves, and goes on without them */
 #include "body.h"
+#include "collide.h"
 typedef void (*BossRoutine)(Boss *);
 typedef struct { long unknown_00, unknown_04, now, whole; } Gauge;
 extern Gauge ram_06082930;
@@ -29,6 +30,7 @@ void step_0609360C(Boss *t);
 void step_06093838(Boss *t);
 void step_06093A6E(Boss *t);
 void step_06095430(Boss *t);
+void init_060904F0(Boss *t);
 void step_060964F2(Boss *t);
 void step_06096840(Boss *t);
 void step_060969E8(Boss *t);
@@ -54,6 +56,137 @@ void go_06095352(Boss *t, BossRoutine routine);
 #define SHOW_IT(shape) { \
     long *move = 0, parts = 0, places = 0, depths = 0; \
     draw_0602374C((void *)shape, &move, 0, &parts, &places, &depths); \
+}
+
+typedef struct { long at[3], goal[3]; } Start;
+typedef struct { long at[3], speed[3], unknown_18[4], push[3]; } Flight;
+void lose_0609BD9C(Boss *t, int n);
+#define SIGNED(a) (((a) & 0xfff) >= 0x800 ? ((a) & 0xfff) - 0x1000 : ((a) & 0xfff))
+/* an angle goes to another by 11 at a time, the shorter way */
+#define TURNS_TO(a, to) \
+        if (SIGNED(to - a) < 0) { \
+            if (SIGNED(to - a + 11) >= 0) a = to; \
+            else a -= 11; \
+        } else if (SIGNED(to - a - 11) <= 0) a = to; \
+        else a += 11;
+#define GOES(x, z) \
+        f->speed[0] = x; \
+        f->speed[1] = 0; \
+        f->speed[2] = z;
+#define LOOKS \
+        angles_of(f->speed, t->way_now); \
+        t->wait = 36; \
+        t->step++;
+#define TURNS_AND_GOES \
+        TURNS_TO(t->aims, t->way_now[1]) \
+        ADD_UP(f->at, f->speed) \
+        if (--t->wait == 0) t->step++; \
+        break;
+#define ADD_UP(to, v) { (to)[0] += (v)[0]; (to)[1] += (v)[1]; (to)[2] += (v)[2]; }
+
+/* the boss comes, with its 27 bodies: seven stretches ahead and to the sides, then slower and slower up to its place */
+void step_06095430(Boss *t)
+{
+    Start *start = (Start *)t->list;
+    Flight *f = (Flight *)t->at;
+    int i = 26;
+
+    switch (t->step) {
+    case 0:
+        PLAY(13, 127)
+        new_bodies(27, t->place);
+        for (; i >= 0; i--) {
+            t->place[i]->place.group = 2;
+            add_child(0, t->place[i]);
+        }
+        add_child(t->place[0], t->place[1]);
+        add_child(t->place[0], t->place[2]);
+        add_child(t->place[11], t->place[12]);
+        add_child(t->place[11], t->place[13]);
+        add_child(t->place[15], t->place[16]);
+        add_child(t->place[15], t->place[17]);
+        add_child(t->place[15], t->place[18]);
+        add_child(t->place[19], t->place[20]);
+        add_child(t->place[19], t->place[21]);
+        add_child(t->place[19], t->place[22]);
+        add_child(t->place[23], t->place[24]);
+        add_child(t->place[23], t->place[25]);
+        add_child(t->place[23], t->place[26]);
+        t->can_be_shot |= 1;
+        t->unknown_1ea &= 254;
+        init_060904F0(t);
+        f->at[0] = start->at[0];
+        f->at[1] = start->at[1];
+        f->at[2] = start->at[2];
+        GOES(-497, -711)
+        angles_of(f->speed, &t->unknown_c4);
+        t->wait = 36;
+        t->step++;
+    case 1:
+        ADD_UP(f->at, f->speed)
+        if (--t->wait == 0) t->step++;
+        break;
+    case 2:
+        GOES(0, -711)
+        LOOKS
+    case 3:
+        TURNS_AND_GOES
+    case 4:
+        GOES(-355, -853)
+        LOOKS
+    case 5:
+        TURNS_AND_GOES
+    case 6:
+        lose_0609BD9C(t, 0);
+        GOES(426, -711)
+        LOOKS
+    case 7:
+        TURNS_AND_GOES
+    case 8:
+        GOES(142, -711)
+        LOOKS
+    case 9:
+        TURNS_AND_GOES
+    case 10:
+        GOES(-284, -853)
+        LOOKS
+    case 11:
+        TURNS_AND_GOES
+    case 12:
+        GOES(-284, -640)
+        LOOKS
+    case 13:
+        TURNS_AND_GOES
+    case 14:
+        GOES(-142, -711)
+        LOOKS
+    case 15:
+        TURNS_AND_GOES
+    case 16:
+        GOES(-213, -1315)
+        f->push[0] = 0;
+        f->push[1] = 0;
+        f->push[2] = 28;
+        angles_of(f->speed, t->way_now);
+        t->step++;
+    case 17:
+        TURNS_TO(t->aims, t->way_now[1])
+        ADD_UP(f->speed, f->push)
+        ADD_UP(f->at, f->speed)
+        if (f->at[0] < start->goal[0]) f->at[0] = start->goal[0];
+        if (f->at[2] < start->goal[2]) f->at[2] = start->goal[2];
+        break;
+    }
+    if (t->ready) {
+        t->routine = 0;
+        free_bodies_of(27, t->place);
+    }
+    hit_06091056(t, t->place);
+    push_matrix();
+    translate_top(f->at);
+    draw_06098524(t, 0);
+    pop_matrix();
+    show_on_radar(f->at, 0x176);
 }
 
 void step_060964F2(Boss *t)

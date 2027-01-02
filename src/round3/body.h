@@ -13,7 +13,7 @@ typedef struct Boss {
     long unknown_54;
     struct Body *place[27];     /* 58: what can be hit, part by part */
     short unknown_c4, aims;     /* C4 */
-    short unknown_c8[5];
+    short unknown_c8, way_now[3], unknown_d0;    /* CA: an angle each */
     short turning;              /* D2 */
     short unknown_d4, age;
     long low[3];                /* D8 */
