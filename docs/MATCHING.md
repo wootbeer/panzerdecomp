@@ -399,7 +399,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The fourth episode
 
-`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 180 routines, 130 with the game's code and 85 with the same bytes:
+`ROUND4.PRG` has 222 routines, 30 of them the shared ones above. In C so far, 180 routines, 131 with the game's code and 86 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
