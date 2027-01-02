@@ -371,7 +371,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The third episode
 
-`ROUND3.PRG` has 350 routines, 46 of them the shared ones above. In C so far, 277 routines, 213 with the game's code and 159 with the same bytes:
+`ROUND3.PRG` has 350 routines, 46 of them the shared ones above. In C so far, 311 routines, 241 with the game's code and 181 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -386,7 +386,8 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 | `falls.c` | how the boss comes, how it loses its halves, and goes on without them | 10 of 12 |
 | `come.c` | what the boss throws up when it comes | 6 of 8 |
 | `hits.c` | where the boss can be hit, its eyes, and what flies off it | 20 of 26 |
-| `small.c` | a shot, a splash, and what stands along the way until it is hit | 7 of 10 |
+| `small.c` | how a large one shoots by a list of orders, and whom it sends out; a splash, what stands along the way until it is hit, one with eight places to aim at, lines of light | 19 of 27 |
+| `paths.c` | how those that it sends go: seventeen ways, stage by stage; some go round it, and then round the dragon | 16 of 17 |
 | `foes.c` | the first foes: one that goes around in a rectangle, ones that go past the dragon as their list says, ones that fly in, shoot and bend away, pairs that circle each other | 57 of 68 |
 
 - The boss's routines show where files end: `falls.c` calls `go_06095352` by `jsr` though it is near, so it is a file of its own, while in `body.c`

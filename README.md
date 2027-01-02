@@ -9,9 +9,35 @@ You need your own copy of the game.
 | Step | |
 |---|---|
 | All 14 programs build back to the original, byte for byte, from assembly | done |
-| Names | 235 of 2934 routines: Sega's libraries, by their real names, and the hidden codes |
-| Matching C | started: 435 of the 591 routines written so far in `main` are the same, and the dragon's weapons (25 routines, the same file in 12 programs) are in C, 5 of them the same; in `src/`, see [docs/MATCHING.md](docs/MATCHING.md) |
+| The game's routines in C | 2,102 written, 32 to go, which are long: by instructions 90% is written |
+| The C compiles to the same code as the game's | 1,535 of 2,102 (73%), 1,136 of them the same bytes too |
+| Names | started: Sega's libraries by their real names, the hidden codes and the dragon's weapons; most others say what they do, and where they are |
 | Port | after the matching C |
+
+As of 2 January 2027:
+
+| Program | Written in C | Same code | Same bytes | Still to write |
+|---|--:|--:|--:|--:|
+| The game's own engine (`main`) | 591 | 435 | 321 | 10 |
+| Title and options | 20 | 16 | 14 | 0 |
+| Episode 0, the hidden training course | 27 | 18 | 9 | 0 |
+| Episode 1 | 240 | 186 | 125 | 0 |
+| Episode 2 | 185 | 130 | 95 | 0 |
+| Episode 3 | 311 | 241 | 181 | 11 |
+| Episode 4 | 180 | 131 | 86 | 2 |
+| Episode 5 | 178 | 97 | 59 | 4 |
+| Episode 6 | 153 | 129 | 113 | 0 |
+| Last episode | 118 | 83 | 73 | 0 |
+| Demo 1 | 17 | 13 | 11 | 0 |
+| Demo 5 | 38 | 34 | 30 | 0 |
+| Demo 8 | 15 | 14 | 13 | 0 |
+| Sega logo | 0 | 0 | 0 | 5 |
+| The dragon's weapons, the same in 12 programs | 29 | 8 | 6 | 0 |
+| **Together** | **2,102** | **1,535** | **1,136** | **32** |
+
+*Same code* means the same instructions, constants and jumps as the game's; *same bytes* means that the constants between them are in the same places as well.
+Still to write leaves out what stays as it is: Sega's libraries, and what was assembly to begin with. Few are left, but they are long: the two largest in `main` have
+over 5,000 instructions each. See [docs/MATCHING.md](docs/MATCHING.md).
 
 ## Game Files
 A disc image as `.chd`, `.bin` or `.iso`, in `gamefiles/`.
