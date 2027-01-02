@@ -408,6 +408,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 - A last case that ends `if (--t->wait <= 0) { …; break; }`, with the `break` inside, jumps past the lone jump at the end; with it behind, to that jump.
 - The large one is drawn three times over, whole, torn and from other shapes; `draw_060A9804` and `draw_060AA804` are the same 692 instructions with other addresses.
   In its loop over the seven places, `if (1) { …->is_hit = 0; …->tests = 1; }` as a block of its own gives the game's way of finding the place anew; without the block a running offset is kept instead.
+  That holds for these loops alone: tried in 17 other files it made nothing better but one routine by a hundredth, and five that matched stopped matching.
 - Where as many calls go to `push_matrix` as to `pop_matrix` and only one of them can stay in a register, the game keeps `pop_matrix`, ours `push_matrix` (the large one's
   three drawers, `draw_0609B61C`, `draw_0609B3FC`). In the two short ones the game's choice comes out as soon as `n` lives to the end of the routine; what kept it alive isn't known.
 
