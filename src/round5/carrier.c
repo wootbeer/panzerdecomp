@@ -57,7 +57,7 @@ void step_060963A4(Watch *t)
     push_matrix(); \
     move; \
     rotate_top_y(angle); \
-    if (t->hit[n]) shade = ram_060B6E50[t->hit[n] - 1]; \
+    if (t->n) shade = ram_060B6E50[t->n - 1]; \
     else shade = shade_060933F2(DEPTH, t->n_left); \
     share_06023408((void *)shape, shade); \
     pop_matrix();
@@ -72,7 +72,7 @@ void draw_06096470(Carrier *t)
     share_06023408((void *)0x28fe1c, shade);
     share_06023408((void *)0x28fe2c, shade);
     share_06023408((void *)0x28fe3c, shade);
-    if (t->hit[3]) shade = ram_060B6E50[t->hit[3] - 1];
+    if (t->hit_d) shade = ram_060B6E50[t->hit_d - 1];
     share_06023408(*(void **)t->others, shade);
     push_matrix();
     translate_top_by(0xf66, -0x414e, -0x28e5);
@@ -83,9 +83,9 @@ void draw_06096470(Carrier *t)
     scale_top_z(0x100c4);
     share_06023408((void *)0x28fe8c, size_0609330A(DEPTH));
     pop_matrix();
-    GUN(1, translate_top_by(-0x380, 0x1c8d, -0x2b13), t->gun_turns[0], 0x28fe5c, left_b)
-    GUN(2, translate_top_y(0x106a); translate_top_z(-0x2413), t->gun_turns[2], 0x28fe6c, left_c)
-    GUN(0, translate_top_y(0x27b0); translate_top_z(-0x2493), t->gun_turns[1], 0x28fe7c, left_a)
+    GUN(hit_b, translate_top_by(-0x380, 0x1c8d, -0x2b13), t->gun_turns[0], 0x28fe5c, left_b)
+    GUN(hit_c, translate_top_y(0x106a); translate_top_z(-0x2413), t->gun_turns[2], 0x28fe6c, left_c)
+    GUN(hit_a, translate_top_y(0x27b0); translate_top_z(-0x2493), t->gun_turns[1], 0x28fe7c, left_a)
     push_matrix();
     translate_top_by(-0x800, -0x2dc2, 0x1ba4);
     rotate_top_y(t->top_turn);
@@ -127,7 +127,7 @@ void draw_060967BC(Carrier *t)
     share_06023408((void *)0x28fe1c, shade);
     share_06023408((void *)0x28fe2c, shade);
     share_06023408((void *)0x28fe3c, shade);
-    if (t->hit[3]) shade = ram_060B6E50[t->hit[3] - 1];
+    if (t->hit_d) shade = ram_060B6E50[t->hit_d - 1];
     share_06023408(*(void **)t->others, shade);
     push_matrix();
     translate_top_by(0xf66, -0x414e, -0x28e5);

@@ -1,4 +1,4 @@
-/* 060ADDCA: rows of things that stand upright on the ground; a large one and its parts: itself and its body, three pairs that move along with it, two arms and two guns, each of three bodies; how the whole goes; what is
+/* 060AD5C0: rows of things that stand upright on the ground, twice; a large one and its parts: itself and its body, three pairs that move along with it, two arms and two guns, each of three bodies; how the whole goes; what is
    drawn of each from far off; how arms and guns swing, and when the guns shoot (one file in the game) */
 #include "collide.h"
 #include "task.h"
@@ -121,15 +121,15 @@ typedef struct { short unknown_00[2], size[2]; unsigned short picture; } Sign;
 extern Spot ram_060C33B8[11], ram_060C343C[27], ram_060C3580[14], ram_060C3628[55];
 extern Sign ram_060C38BC[11], ram_060C392A[27], ram_060C3A38[14], ram_060C3AC4[55];
 /* a row of them: the further off it is the darker they are */
-#define FIRST_ROW(spots, signs, many, further) { \
+#define FIRST_ROW(spots, signs, many, further, deep) { \
     short colour; \
     Sign *s; \
 \
     seen[2] = ram_0607FB70[2] - t->at[2] + further; \
     if (seen[2] < 0) seen[2] = -seen[2]; \
-    if (seen[2] > 0x25800) colour = 0x300; \
-    else if (seen[2] > 0x19000) colour = 0x200; \
-    else if (seen[2] > 0x12c00) colour = 0x100; \
+    if (seen[2] > 0x3e800) colour = 0x300; \
+    else if (seen[2] > 0x32000) colour = 0x200; \
+    else if (seen[2] > 0x25800) colour = 0x100; \
     else colour = 0; \
     for (i = many - 1, s = &signs[many - 1]; i > -1; s--, i--) { \
         at[0] = t->at[0] + spots[i].by[0]; \
@@ -160,7 +160,7 @@ extern Sign ram_060C38BC[11], ram_060C392A[27], ram_060C3A38[14], ram_060C3AC4[5
             { \
                 Entry *e = d->next; \
 \
-                e->depth = (seen[2] + 0x6400) >> 4; \
+                e->depth = (seen[2] + deep) >> 4; \
                 e->first = d->last; \
                 e->last = d->last; \
                 d->next++; \
@@ -169,7 +169,8 @@ extern Sign ram_060C38BC[11], ram_060C392A[27], ram_060C3A38[14], ram_060C3AC4[5
         } \
     } \
 }
-#define ROW(spots, signs, many, further) { \
+
+#define ROW(spots, signs, many, further, deep) { \
     short colour; \
 \
     seen[2] = ram_0607FB70[2] - t->at[2] + further; \
@@ -207,7 +208,7 @@ extern Sign ram_060C38BC[11], ram_060C392A[27], ram_060C3A38[14], ram_060C3AC4[5
             { \
                 Entry *e = d->next; \
 \
-                e->depth = (seen[2] + 0x6400) >> 4; \
+                e->depth = (seen[2] + deep) >> 4; \
                 e->first = d->last; \
                 e->last = d->last; \
                 d->next++; \
@@ -215,6 +216,48 @@ extern Sign ram_060C38BC[11], ram_060C392A[27], ram_060C3A38[14], ram_060C3AC4[5
             } \
         } \
     } \
+}
+
+typedef struct { long at[3], until; } LongStart;
+extern Spot ram_060C2A84[11], ram_060C2B08[27], ram_060C2C4C[14], ram_060C2CF4[55];
+extern Sign ram_060C2F88[11], ram_060C2FF6[27], ram_060C3104[14], ram_060C3190[55];
+void step_060AD5C0(Rows *t)
+{
+    long *m = top_matrix;
+    LongStart *start = (LongStart *)t->start;
+    int i;
+    long unused[17], at[3], seen[3];
+    short corner[4][2];
+
+    switch (t->step) {
+    case 0:
+        t->at[0] = start->at[0] + ram_0607CF48.at[0];
+        t->at[1] = start->at[1];
+        t->at[2] = start->at[2] + ram_0607CF48.at[2];
+        t->until = start->until + ram_0607CF48.at[2];
+        t->step++;
+    case 1:
+        if (ram_0607CF48.at[2] < t->until) t->routine = 0;
+        at[0] = -0x20000;
+        at[1] = 0;
+        at[2] = t->at[2] + -0x20000;
+        if (!transform_near(at, seen, m)) {
+            at[0] = 0x20000;
+            at[2] = t->at[2] + -0x20000;
+            if (!transform_near(at, seen, m)) {
+                at[2] = t->at[2];
+                if (!transform_near(at, seen, m)) {
+                    at[0] = -0x20000;
+                    if (!transform_near(at, seen, m)) return;
+                }
+            }
+        }
+        FIRST_ROW(ram_060C2A84, ram_060C2F88, 11, 0x1c000, 0x1f400)
+        ROW(ram_060C2B08, ram_060C2FF6, 27, 0x14800, 0x1f400)
+        ROW(ram_060C2C4C, ram_060C3104, 14, 0xc000, 0x1f400)
+        ROW(ram_060C2CF4, ram_060C3190, 55, 0x4000, 0x1f400)
+        break;
+    }
 }
 
 void step_060ADDCA(Rows *t)
@@ -246,10 +289,10 @@ void step_060ADDCA(Rows *t)
                 }
             }
         }
-        FIRST_ROW(ram_060C33B8, ram_060C38BC, 11, 0x1c000)
-        ROW(ram_060C343C, ram_060C392A, 27, 0x14800)
-        ROW(ram_060C3580, ram_060C3A38, 14, 0xc000)
-        ROW(ram_060C3628, ram_060C3AC4, 55, 0x4000)
+        FIRST_ROW(ram_060C33B8, ram_060C38BC, 11, 0x1c000, 0x6400)
+        ROW(ram_060C343C, ram_060C392A, 27, 0x14800, 0x6400)
+        ROW(ram_060C3580, ram_060C3A38, 14, 0xc000, 0x6400)
+        ROW(ram_060C3628, ram_060C3AC4, 55, 0x4000, 0x6400)
         break;
     }
 }

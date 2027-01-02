@@ -135,6 +135,171 @@ void lose_06095184(Carrier *t)
     pop_matrix();
 }
 
+typedef struct { TASK Task *parent; char unknown_14[84]; long to[3]; } Flash;
+typedef struct { TASK Task *parent; long unknown_14, at[3], unknown_24[65]; short turns[3]; } Piece;
+typedef struct { long x, y, z; } Three;
+extern void (*ram_060B6A40[])(Piece *t);
+extern void *ram_060B6E20[], *ram_060B6E48[];
+extern long ram_060B6A70[124], ram_060B6C60[92];
+void step_0601D070(Flash *t);
+void add_060904C8(Carrier *t, int left);
+void see_060925C4(Carrier *t);
+#pragma inline(translate_by)
+static void translate_by(Three *v) { translate_top_by(v->x, v->y, v->z); }
+#define WAITS \
+        if (--t->wait == 0) t->part++; \
+        break;
+#define TO(a, by, end) \
+        if (end - a < by) a = end; \
+        else a += by;
+#define RING_TURNS(n, end) \
+    case n: \
+        t->wait = 14; \
+        t->speed[2] = ram_0607FB7C[2]; \
+        PLAY(24, 127) \
+        t->top_turning = 63; \
+        FIRST_TIME \
+        t->part++; \
+    case n + 1: \
+        TO(t->top_turn, t->top_turning, end) \
+        WAITS \
+    case n + 2: \
+        t->wait = 6; \
+        STOP_PLAYING(24) \
+        t->top_turning = 0; \
+        t->part++; \
+    case n + 3: \
+        WAITS
+#define DROPS(n, side) \
+    case n: \
+        t->wait = 7; \
+        add_060904C8(t, side); \
+        t->shapes++; \
+        t->part++; \
+    case n + 1: \
+        WAITS
+#define MOVES(n, x, z) \
+    case n: \
+        t->wait = 27; \
+        t->speed[0] = x; \
+        t->speed[2] = z; \
+        t->part++; \
+    case n + 1: \
+        WAITS
+
+/* its ring turns and drops something, five times over, and it sways; it can be hit in the middle, and pieces come off */
+void step_0609530C(Carrier *t)
+{
+    switch (t->part) {
+    case 0:
+        t->unknown_12e = 0;
+        t->turning = 0;
+        t->kind = 10;
+        t->picture = 0;
+        t->part++;
+    case 1:
+        PLAY(26, 127)
+        t->wait = 27;
+        t->speed[0] = 0;
+        t->speed[1] = 0;
+        t->growing = 0x8000 / t->wait;
+        t->shapes = ram_060B6E20;
+        t->top_turn = 0;
+        t->part++;
+    case 2:
+        t->speed[2] = ram_0607FB7C[2] + -0x412;
+        WAITS
+#define FIRST_TIME t->growing = 0;
+    RING_TURNS(3, 0x333)
+#undef FIRST_TIME
+#define FIRST_TIME
+    DROPS(7, 1)
+    MOVES(9, 189, ram_0607FB7C[2] + 0x58e)
+    RING_TURNS(11, 0x666)
+    DROPS(15, 0)
+    MOVES(17, -379, ram_0607FB7C[2] + -379)
+    RING_TURNS(19, 0x999)
+    DROPS(23, 0)
+    MOVES(25, 189, ram_0607FB7C[2] + -0x412)
+    RING_TURNS(27, 0xccc)
+    DROPS(31, 1)
+    MOVES(33, 0, ram_0607FB7C[2] + 0x412)
+    RING_TURNS(35, 0x1000)
+    DROPS(39, 0)
+    case 41:
+        t->wait = 27;
+        t->growing = -0x8000 / t->wait;
+        t->part++;
+    case 42:
+        if (--t->wait == 0) {
+            t->part = 1;
+            t->kind--;
+        }
+        break;
+    }
+    if (t->hit_d) t->hit_d = t->hit_d + 1 & 1;
+    if (t->parts[6].body->is_hit) {
+        Flash *p = (Flash *)add_task(t, step_0601D070);
+        long *at = t->parts[6].body->touched;
+
+        p->to[0] = at[0] + -0x500;
+        p->to[1] = at[1] + -0x500;
+        p->to[2] = at[2] + -0x500;
+        p = (Flash *)add_task(t, step_0601D070);
+        p->to[0] = at[0];
+        p->to[1] = at[1];
+        p->to[2] = at[2];
+        p = (Flash *)add_task(t, step_0601D070);
+        p->to[0] = at[0] + 0x500;
+        p->to[1] = at[1] + 0x500;
+        p->to[2] = at[2] + -0x500;
+        if (!t->hit_d) t->hit_d++;
+        {
+            short by = t->parts[6].body->hit.c == 0 ? 6 : 30;
+
+            PLAY(18, 127)
+            if ((t->until -= by) <= *t->list) {
+                Piece *p = (Piece *)add_task(t, ram_060B6A40[t->picture++]);
+
+                p->at[0] = t->at[0];
+                p->at[1] = t->at[1];
+                p->at[2] = t->at[2];
+                p->turns[0] = t->turns[0];
+                p->turns[1] = t->turns[1];
+                if (*++t->others == ram_060B6E48[0]) {
+                    ram_0607CF48.flags |= 1;
+                    ram_0607CF48.life = 206;
+                    t->step++;
+                    t->part = 0;
+                } else t->list++;
+            }
+        }
+    }
+    t->at[0] += t->speed[0];
+    t->at[1] += t->speed[1];
+    t->at[2] += t->speed[2];
+    t->ends_at[0] = ram_060B6A70[t->sway_x] * 2 + t->at[0];
+    t->ends_at[1] = t->at[1] + ram_060B6C60[t->sway_y];
+    t->ends_at[2] = t->at[2];
+    t->size = t->growing + t->size;
+    push_matrix();
+    translate_by((Three *)t->ends_at);
+    rotate_top_y(t->turns[1]);
+    rotate_top_x(t->turns[0]);
+    draw_060967BC(t);
+    see_060925C4(t);
+    place_060922B8(t);
+    pop_matrix();
+    if (!t->kind) {
+        t->step++;
+        t->part = 0;
+        ram_0607CF48.flags |= 1;
+        ram_0607CF48.life = 206;
+    }
+    if (++t->sway_x >= 124) t->sway_x = 0;
+    if (++t->sway_y >= 92) t->sway_y = 0;
+}
+
 void step_060982A2(Lost *t)
 {
     switch (t->step) {

@@ -238,7 +238,8 @@ void step_06094170(Flyer *t)
 
 /* 060941A0: the large flyer that comes at the start: how it begins, and the first ways it goes */
 #include "carrier.h"
-extern long ram_060B6E20[], ram_060B6E3C[], ram_060B5AB8[];
+extern void *ram_060B6E20[], *ram_060B6E3C[];
+extern long ram_060B5AB8[];
 extern short ram_060B6A68[];
 void draw_060966E8(Carrier *t);
 void draw_06096470(Carrier *t);
@@ -357,6 +358,196 @@ void step_060944FC(Carrier *t)
     translate_top_by(t->at[0], t->at[1], t->at[2]);
     rotate_top_y(t->turns[1]);
     draw_06096470(t);
+    place_060922B8(t);
+    pop_matrix();
+}
+
+struct Turner { TASK Task *parent; short unknown_14[4], x_now, unknown_1e[2], y_now, unknown_24[2], z_now, unknown_2a; char is_still; };
+typedef struct { TASK Task *parent; long unknown_14[14]; void *list; } Helper;
+typedef struct { long x, y, z; } Three;
+typedef struct { Three at, speed; } Flight;
+extern long ram_060C1DB0[], ram_060C1DEC[], ram_060C1E28[], ram_060BCF2C[], ram_060BCF50[], ram_060BCF74[], ram_060BCF98[];
+void *add_task_before(void *t, void *routine);
+void aim_06093278(Flight *f, int a, int b);
+void step_06096BE0(struct Turner *t);
+void step_0609D870(Helper *t), step_0609AE06(Helper *t), step_0609B410(Helper *t), step_060AC340(Task *t);
+void aim_060924D6(Carrier *t);
+#pragma inline(translate_by)
+static void translate_by(Three *v) { translate_top_by(v->x, v->y, v->z); }
+#define STAYS \
+        f->speed.x = 0; \
+        f->speed.y = 0; \
+        f->speed.z = ram_0607FB7C[2];
+#define AIM() aim_06093278(f, t->angle, t->angle + t->angle_step);
+#define WAITS \
+        if (--t->wait == 0) t->part++; \
+        break;
+#define TO(a, by, end) \
+        if (end - a < by) a = end; \
+        else a += by;
+#define HELPER(routine, of) { \
+            Helper *p = (Helper *)add_task(t, routine); \
+\
+            p->list = of; \
+        }
+#define BLINKS(shows) if (shows) shows = shows + 1 & 1;
+#define GUN(n, left, shows, others) \
+    if (t->parts[n].body->is_hit) { \
+        if (t->turner->is_still && left) { \
+            if (!shows) shows++; \
+            add_06098188(t, t->parts[n].body->touched); \
+            { \
+                short by = t->parts[n].body->hit.c == 0 ? 6 : 30; \
+\
+                if ((left -= by) <= 0) { \
+                    PLAY(14, 127) \
+                    left = 0; \
+                    t->guns &= others; \
+                } \
+            } \
+        } else splash_06098258(t, t->parts[n].body->touched); \
+    }
+
+/* it goes round in four turns, sends its helpers out, and loses its three guns; when all are gone, or after the fifth round, the next step follows */
+void step_06094628(Carrier *t)
+{
+    Flight *f = (Flight *)t->at;
+
+    switch (t->part) {
+    case 0:
+        t->turner = (struct Turner *)add_task_before(t, step_06096BE0);
+        t->kind = 5;
+        STAYS
+        t->guns = 7;
+        t->part++;
+        break;
+    case 1:
+        t->wait = 35;
+        STAYS
+        if (t->kind == 0 || t->guns == 0) {
+            t->left_a = 0;
+            t->left_b = 0;
+            t->left_c = 0;
+            t->step++;
+            t->part = 0;
+            ram_0607CF48.flags |= 1;
+            ram_0607CF48.life = 156;
+            t->turner->routine = 0;
+            break;
+        }
+        t->part++;
+    case 2:
+        WAITS
+    case 3:
+        t->wait = 146;
+        t->angle_step = 0x400 / (t->wait - 1);
+        t->part++;
+    case 4:
+        AIM()
+        TO(t->angle, t->angle_step, 0x400)
+        TO(t->turns[1], t->angle_step, 0xc00)
+        if (--t->wait == 0) {
+            t->part++;
+            break;
+        }
+        if (t->wait == 109) {
+            int kind = t->kind;
+
+            if (kind == 2 || kind == 4) {
+                HELPER(step_0609D870, ram_060C1DB0)
+                HELPER(step_0609D870, ram_060C1DEC)
+                HELPER(step_0609D870, ram_060C1E28)
+            }
+        }
+        break;
+    case 5:
+        t->wait = 36;
+        STAYS
+        if (t->guns == 0 && t->kind != 3 && t->kind != 1 || t->kind == 2) add_task(t, step_060AC340);
+        t->part++;
+    case 6:
+        WAITS
+    case 7:
+        t->wait = 146;
+        t->turning = 0xc00 / (t->wait - 1);
+        t->part++;
+    case 8:
+        AIM()
+        TO(t->angle, t->angle_step, 0x800)
+        TO(t->turns[1], t->turning, 0x1800)
+        if (--t->wait == 0) {
+            t->part++;
+            break;
+        }
+        if (t->wait == 36) {
+            int kind = t->kind;
+
+            if (kind == 3 || kind == 1 && t->guns == 0) {
+                HELPER(step_0609AE06, ram_060BCF2C)
+                HELPER(step_0609AE06, ram_060BCF50)
+                HELPER(step_0609B410, ram_060BCF74)
+                HELPER(step_0609B410, ram_060BCF98)
+            }
+        }
+        break;
+    case 9:
+        t->wait = 36;
+        STAYS
+        t->part++;
+    case 10:
+        WAITS
+    case 11:
+        t->wait = 146;
+        t->part++;
+    case 12:
+        AIM()
+        TO(t->angle, t->angle_step, 0xc00)
+        TO(t->turns[1], t->turning, 0x2400)
+        if (--t->wait == 0) {
+            t->turns[1] = 0x400;
+            t->part++;
+        }
+        break;
+    case 13:
+        t->wait = 36;
+        STAYS
+        t->part++;
+    case 14:
+        WAITS
+    case 15:
+        t->wait = 146;
+        t->part++;
+    case 16:
+        AIM()
+        TO(t->angle, t->angle_step, 0x1000)
+        TO(t->turns[1], t->angle_step, 0x800)
+        if (--t->wait == 0) {
+            t->angle = 0;
+            t->part++;
+            t->kind--;
+        }
+        break;
+    case 17:
+        t->part = 1;
+        break;
+    }
+    BLINKS(t->hit_a)
+    BLINKS(t->hit_b)
+    BLINKS(t->hit_c)
+    GUN(18, t->left_a, t->hit_a, 3)
+    GUN(16, t->left_b, t->hit_b, 5)
+    GUN(14, t->left_c, t->hit_c, 6)
+    t->gun_turns[1] = t->turner->x_now;
+    t->gun_turns[0] = t->turner->y_now;
+    t->gun_turns[2] = t->turner->z_now;
+    f->at.x += f->speed.x;
+    f->at.y += f->speed.y;
+    f->at.z += f->speed.z;
+    push_matrix();
+    translate_by(&f->at);
+    rotate_top_y(t->turns[1]);
+    draw_06096470(t);
+    aim_060924D6(t);
     place_060922B8(t);
     pop_matrix();
 }

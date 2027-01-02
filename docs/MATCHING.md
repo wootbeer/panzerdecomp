@@ -464,7 +464,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 
 ## The fifth episode
 
-`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 168 routines, 95 with the game's code and 57 with the same bytes:
+`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 172 routines, 96 with the game's code and 58 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -473,7 +473,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `ruin.c` | twenty puffs that fall together | 0 of 1 |
 | `swarm.c` | small ones that fly along a curve and leave puffs behind; shades by distance | 5 of 9 |
 | `puffs.c` | puffs drawn nearer than they are, and rings where the way is broken | 2 of 4 |
-| `curves.c` | five flyers that come along curves; the large flyer: its start and its first ways | 7 of 10 |
+| `curves.c` | five flyers that come along curves; the large flyer: its start, its first ways, and its four turns round the dragon while it loses its three guns | 7 of 11 |
 | `carrier.c` | the large flyer: how strong it still is, how it is drawn, what it loses | 4 of 6 |
 | `paired.c`, `divers.c` | a large one in two halves, one file in the game: what it does, where its bodies are, how it is hit; one that flies along its way, one that flies past, one that goes half round to either side, and two that dive | 2 of 10 |
 | `guns.c`, `wings.c`, `rings.c`, `sounds.c`, `sights.c` | guns that turn, wings, a ring, a sound, a mark on the screen | 3 of 6 |
@@ -487,9 +487,10 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `many.c`, `shade.c` | a large one with ten bodies, and small ones that fly in a row; a shade by distance | 11 of 18 |
 | `raid.c` | what shoots twice and three times at the dragon as it goes by | 4 of 7 |
 | `drops.c` | something that comes down into the water; six shots, one every sixth picture, and what each of them does; the flyer they come from and how it is drawn | 4 of 6 |
-| `limbs.c` | a large one and everything on it, and the four rows it is drawn with: how it goes, its body, three pairs, two arms and two guns, how they swing and shoot, and what is drawn of each from far off | 14 of 27 |
+| `blasts.c` | the large explosion, a script of fifty steps | 1 of 1 |
+| `limbs.c` | rows of scenery that stand upright on the ground, twice; a large one and everything on it, and the four rows it is drawn with: how it goes, its body, three pairs, two arms and two guns, how they swing and shoot, and what is drawn of each from far off | 14 of 28 |
 | `legs.c` | two ways to go, in straight legs | 1 of 2 |
-| `lost.c` | the large flyer turns round and loses a part; how it ends; another way to go | 2 of 4 |
+| `lost.c` | the large flyer turns round and loses a part; the last stage before it ends, when its ring turns five times over; how it ends; another way to go | 2 of 4 |
 | `beast.c` | the large one of four parts and six limbs: what it does and how it is hit | 0 of 2 |
 | `turner.c` | one that turns towards the dragon by three speeds, and its six shots at a time | 1 of 2 |
 | `tail.c`, `breaks.c` | something falls off a tail; what breaks one after the other | 0 of 2 |
@@ -515,7 +516,11 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
   It isn't a rule for every copy: put into `COPY`, `ADD` and `FROM` themselves it cost ten routines their match. Besides this one only `go_06090934` and its twin `go_060996CC`
   (.58 to .65) and the second difference in `step_0601B890` (.96 to .98) want it.
 - A loop that ends at `table + 0xF4`, above where it starts, and so never runs: `for (i = 13; i > -1; i--)` over `extern Spot t[14]`. The limit is the address of `t[-1]`, and the offset
-  -12 of a table of up to 255 bytes is an unsigned char: 244. The game's third row in `step_060ADDCA` is never drawn because of it.
+  -12 of a table of up to 255 bytes is an unsigned char: 244. It's **a fault of the compiler that went out with the game**: the third of the four rows in `step_060ADDCA` and in `step_060AD5C0`
+  is never drawn, though its places and pictures are on the disc. The rebuilt compiler makes the same mistake now (`MDL_OLD_TEST` in saturn-shc). A port has to choose: leave the row out as the game
+  does, or draw it as it was meant.
+- Long scripts come right at once when every step is written plainly: `step_06094628` (948 instructions) and `step_0609530C` (1,258) were at .94 and .98 the first time. What took the
+  first from .94 to .98: three fields and not an array for what is hit, and the kind read into an `int` before it is compared twice.
 - A sine whose table lies in a register or on the stack while the cosine's address is loaded anew is `*(long *)((char *)((Table *)0x200000)->at + ((a & 0xfff) << 2))` beside
   `*(long *)(((a & 0xfff) << 2) + 0x201000)`: `aim_0609BA48` and `aim_0609DF8C` went from .71 to .88 with it. It makes `step_0609E37C` worse, which loads both each time.
 - `{ short *up = &angle[0]; *up = -*up; }` is `mov r11,r2 / mov.l r2,@r15 / mov r2,r1 / mov.w @r2,r3 / neg r3,r3 / mov.w r3,@r1`; `angle[0] = -angle[0]` is three instructions shorter
