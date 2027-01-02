@@ -371,7 +371,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The third episode
 
-`ROUND3.PRG` has 350 routines, 46 of them the shared ones above. In C so far, 311 routines, 241 with the game's code and 181 with the same bytes:
+`ROUND3.PRG` has 350 routines, 46 of them the shared ones above. In C so far, 320 routines, 243 with the game's code and 183 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -381,12 +381,12 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 | `hull.c` | what is drawn by how far away it is; things in a row beside the way, each of which puts up the next; a model whose every face can be hit | 5 of 8 |
 | `bursts.c` | two sprays, pictures where something was hit, and a burst of fourteen that flies on | 3 of 7 |
 | `guards.c` | one to three foes that stand together, and the balls that they throw | 2 of 10 |
-| `body.c`, `parts.c` | the boss, drawn part by part as tables say, picture by picture | 57 of 65 |
+| `body.c`, `parts.c` | the boss, drawn part by part as tables say, picture by picture | 58 of 68 |
 | `stages.c` | what the boss does, stage by stage: how it comes and jumps from one side of the way to the other | 26 of 33 |
 | `falls.c` | how the boss comes, how it loses its halves, and goes on without them | 10 of 12 |
 | `come.c` | what the boss throws up when it comes | 6 of 8 |
 | `hits.c` | where the boss can be hit, its eyes, and what flies off it | 20 of 26 |
-| `small.c` | how a large one shoots by a list of orders, and whom it sends out; a splash, what stands along the way until it is hit, one with eight places to aim at, lines of light | 19 of 27 |
+| `small.c` | a large one: how it comes, leg by leg, is shot to pieces, falls and sinks, is drawn in thirteen pieces and can be hit in seven places, shoots by a list of orders, and sends others out; a splash, what stands along the way until it is hit, one with eight places to aim at, lines of light | 20 of 33 |
 | `paths.c` | how those that it sends go: seventeen ways, stage by stage; some go round it, and then round the dragon | 16 of 17 |
 | `foes.c` | the first foes: one that goes around in a rectangle, ones that go past the dragon as their list says, ones that fly in, shoot and bend away, pairs that circle each other | 57 of 68 |
 
@@ -406,6 +406,10 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 - `if (a) { if (b) … }` and `if (a && b) …` aren't the same: with `&&` a pointer that both read is loaded once, nested it is loaded again (`step_060A3D44`).
 - A `break` in the middle of a routine can't be judged by the likeness alone: without it seven routines came out more alike, but their jumps showed that the game has it. Only the last one of a `switch` is free.
 - A last case that ends `if (--t->wait <= 0) { …; break; }`, with the `break` inside, jumps past the lone jump at the end; with it behind, to that jump.
+- The large one is drawn three times over, whole, torn and from other shapes; `draw_060A9804` and `draw_060AA804` are the same 692 instructions with other addresses.
+  In its loop over the seven places, `if (1) { …->is_hit = 0; …->tests = 1; }` as a block of its own gives the game's way of finding the place anew; without the block a running offset is kept instead.
+- Where as many calls go to `push_matrix` as to `pop_matrix` and only one of them can stay in a register, the game keeps `pop_matrix`, ours `push_matrix` (the large one's
+  three drawers, `draw_0609B61C`, `draw_0609B3FC`). In the two short ones the game's choice comes out as soon as `n` lives to the end of the routine; what kept it alive isn't known.
 
 ## The fourth episode
 

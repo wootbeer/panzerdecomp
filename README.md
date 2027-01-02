@@ -9,8 +9,8 @@ You need your own copy of the game.
 | Step | |
 |---|---|
 | All 14 programs build back to the original, byte for byte, from assembly | done |
-| The game's routines in C | 2,102 written, 32 to go, which are long: by instructions 90% is written |
-| The C compiles to the same code as the game's | 1,535 of 2,102 (73%), 1,136 of them the same bytes too |
+| The game's routines in C | 2,111 written, 21 to go, which are long: by instructions 91% is written |
+| The C compiles to the same code as the game's | 1,537 of 2,111 (72%), 1,138 of them the same bytes too |
 | Names | started: Sega's libraries by their real names, the hidden codes and the dragon's weapons; most others say what they do, and where they are |
 | Port | after the matching C |
 
@@ -23,7 +23,7 @@ As of 2 January 2027:
 | Episode 0, the hidden training course | 27 | 18 | 9 | 0 |
 | Episode 1 | 240 | 186 | 125 | 0 |
 | Episode 2 | 185 | 130 | 95 | 0 |
-| Episode 3 | 311 | 241 | 181 | 11 |
+| Episode 3 | 320 | 243 | 183 | 0 |
 | Episode 4 | 180 | 131 | 86 | 2 |
 | Episode 5 | 178 | 97 | 59 | 4 |
 | Episode 6 | 153 | 129 | 113 | 0 |
@@ -33,7 +33,7 @@ As of 2 January 2027:
 | Demo 8 | 15 | 14 | 13 | 0 |
 | Sega logo | 0 | 0 | 0 | 5 |
 | The dragon's weapons, the same in 12 programs | 29 | 8 | 6 | 0 |
-| **Together** | **2,102** | **1,535** | **1,136** | **32** |
+| **Together** | **2,111** | **1,537** | **1,138** | **21** |
 
 *Same code* means the same instructions, constants and jumps as the game's; *same bytes* means that the constants between them are in the same places as well.
 Still to write leaves out what stays as it is: Sega's libraries, and what was assembly to begin with. Few are left, but they are long: the two largest in `main` have

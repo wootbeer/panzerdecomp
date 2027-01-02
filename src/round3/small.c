@@ -15,13 +15,24 @@ typedef struct {
     Moving moving;              /* 4C */
 } Splash;
 struct Order;
+struct Large;
+typedef struct {
+    long at[3];
+    short angle[3], when;       /* 0C */
+    void (*draw)(struct Large *t);      /* 14 */
+    void (*act)(struct Large *t);
+    struct Order *orders;       /* 1C */
+    short until;
+} Coming;
 typedef struct Large {
     TaskRoutine routine;
     Task *next;
     void *memory;
     char unknown_0c, step, unknown_0e[2];
     Task *parent;
-    long unknown_14[2], turn;   /* 1C */
+    Coming *from;               /* 14 */
+    long leg;                   /* 18: of its way */
+    long left;                  /* 1C: how long that goes on; an angle where it sways */
     struct Order *orders;       /* 20 */
     long phase;                 /* 24 */
     long wait;                  /* 28 */
@@ -29,11 +40,24 @@ typedef struct Large {
     long count, between;        /* 30 */
     long place[3];              /* 38 */
     long speed[3];              /* 44 */
-    char unknown_50[92];
-    long seen[3];               /* AC */
-    char unknown_b8[109];
-    char is_on;                 /* 125 */
-    char unknown_126[14], unknown_134;
+    long unknown_50[4];
+    long pull[3];               /* 60: what is added to the speed */
+    long unknown_6c;
+    short angle[3], unknown_76; /* 70 */
+    Body *part[7];              /* 78: what can be hit */
+    long mouth[3];              /* 94: where that is */
+    long unknown_a0[3];
+    long seen[3];               /* AC: where its shots come from */
+    long places[7][3];          /* B8 */
+    short can_be_shot[7], unknown_11a;  /* 10C */
+    long age;                   /* 11C */
+    short picture, life;        /* 120 */
+    char unknown_124, is_on;
+    short open;                 /* 126: how far its mouth is */
+    long is_torn;               /* 128 */
+    short torn_picture, unknown_12e;
+    long counted;               /* 130: 1 while it lives, 2 when it is shot */
+    char targets;               /* 134: how many of its places can be aimed at */
 } Large;
 typedef struct Order { long wait; void (*shoot)(Large *t); long count, between; } Order;
 typedef struct {
@@ -165,6 +189,217 @@ void draw_shaded_line(Flat *p, long depth, unsigned short colour, Shades *shades
     } \
     *on++ = now_;
 
+typedef struct { long unknown_00[6], deep, wide; void *shape; long unknown_24[2]; } Piece;
+typedef struct { long at[3], radius; } Ball;
+typedef struct { TASK Task *parent; long at[3], speed[3]; } Parted;
+extern long ram_0607FB7C[3];
+extern Ball ram_060C3000[7], ram_060C30EC[7], ram_060C31D8[7];
+extern long ram_060C3070[10], ram_060C315C[10], ram_060C3248[10];        /* which of them are aimed at */
+extern long ram_060C3098[3], ram_060C3184[3], ram_060C3270[3];
+extern short ram_060C30A4[2][18], ram_060C3190[2][18], ram_060C327C[2][18];
+#define TURNS(a) ((short *)(a))
+#define WHERE(at) { \
+    Matrix *m = top_matrix; \
+    (at)[0] = (*m)[9]; \
+    (at)[1] = (*m)[10]; \
+    (at)[2] = (*m)[11]; \
+}
+#define PIECE(shape_, n) \
+    if (is_in_view(((Piece *)shape_)[n].wide, ((Piece *)shape_)[n].deep)) share_06023208(((Piece *)shape_)[n].shape);
+#define PART_HARMS(n) \
+    { \
+        Body *b = t->part[n]; \
+\
+        b->place.c = 6; \
+        b->place.d = 30; \
+        if (by) { \
+            long *from = by; \
+\
+            b->place.at[0] = from[0]; \
+            b->place.at[1] = from[1]; \
+            b->place.at[2] = from[2]; \
+        } else { \
+            b->place.at[0] = 0; \
+            b->place.at[1] = 0; \
+            b->place.at[2] = 0; \
+        } \
+    } \
+    if (1) { \
+        t->part[n]->is_hit = 0; \
+        t->part[n]->tests = 1; \
+    }
+#define FROM_LARGE \
+    p->at[0] = m->at[0]; \
+    p->at[1] = m->at[1]; \
+    p->at[2] = m->at[2];
+#define GO \
+    m->at[0] += m->speed[0]; \
+    m->at[1] += m->speed[1]; \
+    m->at[2] += m->speed[2];
+#define SPEED \
+    m->speed[0] += m->pull[0]; \
+    m->speed[1] += m->pull[1]; \
+    m->speed[2] += m->pull[2];
+/* one leg of its way: so long, so fast */
+#define LEG(n, wait_, x, y, z) \
+    case n: \
+        t->left = wait_; \
+        m->speed[0] = x; \
+        y \
+        m->speed[2] = z; \
+        t->leg++; \
+    case n + 1: \
+        if (--t->left <= 0) t->leg++;
+#define LEVEL m->speed[1] = 0;
+#define TORN(z, y, x) \
+    rotate_top_z(TURNS(z)[t->torn_picture]); \
+    rotate_top_y(TURNS(y)[t->torn_picture]); \
+    rotate_top_x(TURNS(x)[t->torn_picture]);
+#define WHERE_SHOTS(from) \
+    transform_0601F2BC(from, at, top_matrix); \
+    transform_0601F224(at, t->seen, ram_0607FD10);
+#define WHERE_MOUTH \
+    WHERE(at) \
+    transform_0601F224(at, t->mouth, ram_0607FD10);
+/* it can be hit, and aimed at, in seven places */
+#define HIT_PLACES(balls, aims) \
+    m = top_matrix; \
+    transform_0601F2BC(balls[0].at, at, m); \
+    add_to_layer(t->part[0], at); \
+    PART_HARMS(0) \
+    set_sphere(t->part[0], at, balls[0].radius); \
+    for (i = 1; i < 7; i++) { \
+        transform_0601F2BC(balls[i].at, at, m); \
+        PART_HARMS(i) \
+        set_sphere(t->part[i], at, balls[i].radius); \
+        transform_0601F224(at, t->places[i], ram_0607FD10); \
+    } \
+    for (i = 0; i < t->targets; i++) { \
+        transform_0601F2BC(balls[aims[i]].at, at, m); \
+        add_target(t, t->places[aims[i]], &t->can_be_shot[aims[i]], 0, at); \
+    }
+#define AHEAD(shape) \
+    push_matrix(); \
+    translate_top_x(-2000); \
+    translate_top_y(6763); \
+    translate_top_z(TURNS(0x2c29f8)[t->picture]); \
+    rotate_top_z(130); \
+    PIECE(shape, 1) \
+    pop_matrix(); \
+    push_matrix(); \
+    translate_top_x(-1398); \
+    translate_top_y(7895); \
+    translate_top_z(241); \
+    rotate_top_z(TURNS(0x2c2a34)[t->picture]); \
+    PIECE(shape, 2) \
+    pop_matrix(); \
+    push_matrix(); \
+    translate_top_x(2000); \
+    translate_top_y(6763); \
+    translate_top_z(241); \
+    rotate_top_z(TURNS(0x2c2ae8)[t->picture]); \
+    PIECE(shape, 3) \
+    pop_matrix(); \
+    push_matrix(); \
+    translate_top_x(1398); \
+    translate_top_y(7895); \
+    translate_top_z(241); \
+    rotate_top_z(TURNS(0x2c2b24)[t->picture]); \
+    PIECE(shape, 4) \
+    pop_matrix();
+#define MOUTH(shape, turns) \
+    if (t->is_on == 1) { \
+        if (t->open < 17) t->open++; \
+    } else { \
+        if (t->open > 0) t->open--; \
+    } \
+    push_matrix(); \
+    translate_top_x(-756); \
+    translate_top_y(-914); \
+    rotate_top_z(((short *)turns)[t->open]); \
+    PIECE(shape, 10) \
+    pop_matrix(); \
+    push_matrix(); \
+    translate_top_x(756); \
+    translate_top_y(-914); \
+    rotate_top_z(((short *)turns + t->open)[18]); \
+    PIECE(shape, 11) \
+    pop_matrix(); \
+    pop_matrix();
+#define BEHIND(shape) \
+    push_matrix(); \
+    translate_top_x(-4154); \
+    translate_top_y(3141); \
+    translate_top_z(-3157); \
+    rotate_top_y(TURNS(0x2c2a70)[t->picture]); \
+    PIECE(shape, 5) \
+    pop_matrix(); \
+    push_matrix(); \
+    translate_top_x(-2885); \
+    translate_top_y(4758); \
+    translate_top_z(-3157); \
+    rotate_top_y(TURNS(0x2c2aac)[t->picture]); \
+    PIECE(shape, 6) \
+    pop_matrix(); \
+    push_matrix(); \
+    translate_top_x(2885); \
+    translate_top_y(4758); \
+    translate_top_z(-3157); \
+    rotate_top_y(TURNS(0x2c2b60)[t->picture]); \
+    PIECE(shape, 7) \
+    pop_matrix(); \
+    push_matrix(); \
+    translate_top_x(4154); \
+    translate_top_y(3141); \
+    translate_top_z(-3157); \
+    rotate_top_y(TURNS(0x2c2b9c)[t->picture]); \
+    PIECE(shape, 8) \
+    pop_matrix();
+#define DRAW_LARGE(shape, balls, aims, shots, turns) { \
+    Course *c = (Course *)t->place; \
+    Matrix *m; \
+    long at[3]; \
+    long by[3]; \
+    int i; \
+\
+    by[0] = c->speed[0] - ram_0607FB7C[0]; \
+    by[1] = c->speed[1] - ram_0607FB7C[1]; \
+    by[2] = c->speed[2] - ram_0607FB7C[2]; \
+    rotate_top_y(t->angle[1]); \
+    PIECE(shape, 0) \
+    HIT_PLACES(balls, aims) \
+    AHEAD(shape) \
+    push_matrix(); \
+    translate_top_y(-1179); \
+    translate_top_z(321); \
+    WHERE_SHOTS(shots) \
+    PIECE(shape, 12) \
+    pop_matrix(); \
+    push_matrix(); \
+    translate_top_y(-3032); \
+    translate_top_z(-375); \
+    WHERE_MOUTH \
+    PIECE(shape, 9) \
+    MOUTH(shape, turns) \
+    BEHIND(shape) \
+}
+int is_in_view(long wide, long deep);
+void share_06023208(void *shape);
+void translate_top_x(long x);
+void translate_top_y(long y);
+void translate_top_z(long z);
+void rotate_top_x(short angle);
+void rotate_top_y(short angle);
+void rotate_top_z(short angle);
+extern Matrix ram_0607FD10, ram_0607FCE0;
+void transform_0601F224(long *v, long *to, Matrix m);
+void step_0609CE48(Task *t);
+void step_0609D0F4(Task *t);
+void step_0609CDB0(Task *t);
+void step_0609D3B6(Task *t);
+void step_060AB606(Falling *t);
+void step_060AAEEC(Large *t);
+
 /* the sounds that go on as long as something does */
 void step_060A8B08(Hums *t)
 {
@@ -185,11 +420,337 @@ void step_060A8B08(Hums *t)
     }
 }
 
+/* the large one itself: comes, is shot to pieces, falls and sinks */
+void step_060A8C9C(Large *t)
+{
+    Course *m = (Course *)t->place;
+    Coming *from = t->from;
+    int i;
+
+    switch (t->step) {
+    case 0:
+        ram_06082940[0].shown++;
+        ram_0604AF20.on[1]++;
+        t->counted = 1;
+        m->at[0] = from->at[0];
+        m->at[1] = from->at[1];
+        m->at[2] = from->at[2];
+        t->angle[1] = from->angle[1];
+        new_bodies(7, t->part);
+        t->part[0]->place.group = 2;
+        add_child((void *)0, t->part[0]);
+        for (i = 1; i < 7; i++) add_child(t->part[0], t->part[i]);
+        t->life = 210;
+        t->orders = from->orders;
+        t->step++;
+    case 1:
+        if (ram_0607CF48.number == from->when) t->step = 4;
+        from->act(t);
+        if (t->part[0]->is_hit) {
+            long *hit;
+            Flash *s;
+            Puff *p;
+
+            for (i = 1; i < 7; i++) {
+                if (t->part[i]->is_hit) {
+                    hit = t->part[i]->touched;
+                    break;
+                }
+            }
+            switch (t->part[i]->hit.c) {
+            case 0:
+                t->life -= 6;
+                break;
+            case 6:
+                t->life -= 30;
+                break;
+            }
+            s = (Flash *)add_task(t, step_0601D070);
+            s->at[0] = hit[0];
+            s->at[1] = hit[1];
+            s->at[2] = hit[2];
+            p = (Puff *)add_task(t, step_0609CE48);
+            transform_0601F224(hit, p->at, ram_0607FCE0);
+            PLAY(18, 127)
+        }
+        step_060AAEEC(t);
+        push_matrix();
+        translate_top(m->at);
+        from->draw(t);
+        pop_matrix();
+        show_on_radar(m->at, 375);
+        if (++t->picture >= 30) t->picture = 0;
+        if (t->life <= 0) {
+            if (t->counted == 1) {
+                ram_06082940[0].gone++;
+                ram_0604AF20.on[1]--;
+                ram_0604AF20.on[2]++;
+                t->counted = 2;
+            }
+            if (ram_0607CF48.number >= from->until) t->step = 2;
+            if (++t->age >= 18) {
+                Puff *p = (Puff *)add_task(t, step_0609D0F4);
+
+                FROM_LARGE
+                t->age = 0;
+            }
+        }
+        if (t->is_torn == 1) t->torn_picture++;
+        break;
+    case 2: {
+        Parted *p = (Parted *)add_task(t, step_0609CDB0);
+
+        p->at[0] = m->at[0];
+        p->at[1] = m->at[1];
+        p->at[2] = m->at[2];
+        p->speed[0] = m->speed[0];
+        p->speed[1] = m->speed[1];
+        p->speed[2] = m->speed[2];
+        PLAY(19, 127)
+        m->pull[0] = 0;
+        m->pull[1] = -6;
+        m->pull[2] = 0;
+        t->age = 0;
+        for (i = 0; i < 7; i++) t->can_be_shot[i] |= 2;
+        t->step++;
+    }
+    case 3:
+        if (m->at[1] < 0) {
+            Puff *p = (Puff *)add_task(t, step_0609D3B6);
+
+            p->at[0] = m->at[0];
+            p->at[1] = 0;
+            p->at[2] = m->at[2];
+            PLAY(20, 127)
+            t->step = 4;
+        }
+        SPEED
+        GO
+        if (++t->age >= 6) {
+            Puff *p = (Puff *)add_task(t, step_0609D0F4);
+
+            FROM_LARGE
+            t->age = 0;
+        }
+        push_matrix();
+        translate_top(m->at);
+        rotate_top_y(t->angle[1]);
+        {
+            long *move = (long *)0x2c2bd8;
+            long parts = 0, places = 0, depths = 0;
+
+            draw_0602374C((void *)0x2c1668, &move, t->picture, &parts, &places, &depths);
+        }
+        pop_matrix();
+        break;
+    case 4:
+        switch (t->counted) {
+        case 1:
+            ram_0604AF20.on[1]--;
+            break;
+        case 2:
+            ram_0604AF20.on[2]--;
+            break;
+        }
+        free_bodies_of(7, t->part);
+        t->routine = 0;
+        break;
+    }
+}
+
+/* two ways to come, leg by leg */
+void go_060A91AA(Large *t)
+{
+    Course *m = (Course *)t->place;
+
+    switch (t->leg) {
+    case 0:
+        t->left = 146;
+        t->targets = 3;
+        m->speed[0] = -210;
+        m->speed[1] = 0;
+        m->speed[2] = -560;
+        t->leg++;
+    case 1:
+        if (--t->left <= 0) t->leg++;
+        GO
+        break;
+    LEG(2, 73, 0, LEVEL, -805)
+        GO
+        break;
+    LEG(4, 36, -419, LEVEL, -1399)
+        GO
+        break;
+    LEG(6, 36, -349, LEVEL, -699)
+        GO
+        break;
+    LEG(8, 73, 35, LEVEL, -350)
+        GO
+        break;
+    LEG(10, 73, 35, LEVEL, -490)
+        GO
+        break;
+    LEG(12, 36, -419, LEVEL, -1119)
+        GO
+        break;
+    LEG(14, 36, 559, LEVEL, -1259)
+        GO
+        break;
+    LEG(16, 73, 0, LEVEL, -770)
+        GO
+        break;
+    LEG(18, 36, -1259, LEVEL, -699)
+        SPEED
+        GO
+        t->angle[1] += 18;
+        break;
+    case 20:
+        t->left = 36;
+        m->speed[0] = -2449;
+        m->speed[1] = 0;
+        m->speed[2] = -1399;
+        t->leg++;
+    case 21:
+        GO
+        break;
+    }
+}
+
+void go_060A94E4(Large *t)
+{
+    Course *m = (Course *)t->place;
+    int i;
+
+    switch (t->leg) {
+    case 0:
+        t->targets = 2;
+        t->left = 36;
+        m->speed[0] = 139;
+        m->speed[1] = 0;
+        m->speed[2] = -1049;
+        t->leg++;
+    case 1:
+        if (--t->left <= 0) t->leg++;
+        GO
+        break;
+    LEG(2, 36, 349, , -699)
+        GO
+        break;
+    LEG(4, 36, -279, , -1679)
+        GO
+        break;
+    LEG(6, 36, -209, , -1469)
+        GO
+        break;
+    case 8:
+        t->targets = 4;
+        t->left = 26;
+        m->speed[0] = 142;
+        m->speed[2] = -972;
+        t->leg++;
+    case 9:
+        if (--t->left <= 0) t->leg++;
+        GO
+        break;
+    case 10:
+        t->is_torn = 1;
+        t->left = 84;
+        m->speed[0] = -437;
+        m->speed[2] = -1016;
+        t->leg++;
+    case 11:
+        if (--t->left <= 0) t->leg++;
+        GO
+        break;
+    LEG(12, 72, 170, , -1051)
+        GO
+        break;
+    case 14: {
+        Falling *s;
+
+        PLAY(20, 127)
+        s = (Falling *)add_task(t, step_060AB606);
+        s->course.at[0] = m->at[0];
+        s->course.at[1] = m->at[1];
+        s->course.at[2] = m->at[2];
+        s->course.speed[0] = m->speed[0] = 170;
+        s->course.speed[1] = m->speed[1] = -192;
+        s->course.speed[2] = m->speed[2] = 0;
+        s->course.pull[0] = m->pull[0] = 0;
+        s->course.pull[1] = m->pull[1] = -6;
+        s->course.pull[2] = m->pull[2] = 0;
+        t->step = 3;
+        for (i = 0; i < 7; i++) t->can_be_shot[i] |= 2;
+        t->leg++;
+    }
+    case 15:
+        break;
+    }
+}
+
 /* up and down */
 void sway_060A97CC(Large *t)
 {
-    t->unknown_134 = 4;
-    t->place[1] += ((long *)0x200000)[(t->turn += 113) & 4095] >> 8;
+    t->targets = 4;
+    t->place[1] += ((long *)0x200000)[(t->left += 113) & 4095] >> 8;
+}
+
+void draw_060A9804(Large *t)
+{
+    DRAW_LARGE(0x2c1668, ram_060C3000, ram_060C3070, ram_060C3098, ram_060C30A4)
+}
+
+/* the same, which is torn apart */
+void draw_060A9F30(Large *t)
+{
+    Course *c = (Course *)t->place;
+    Matrix *m;
+    long at[3];
+    long by[3];
+    int i;
+
+    by[0] = c->speed[0] - ram_0607FB7C[0];
+    by[1] = c->speed[1] - ram_0607FB7C[1];
+    by[2] = c->speed[2] - ram_0607FB7C[2];
+    if (t->is_torn == 1) {
+        TORN(0x2c4130, 0x2c3eb2, 0x2c3c34)
+        PIECE(0x2c1668, 0)
+    } else {
+        rotate_top_y(t->angle[1]);
+        PIECE(0x2c1668, 0)
+    }
+    HIT_PLACES(ram_060C30EC, ram_060C315C)
+    AHEAD(0x2c1668)
+    push_matrix();
+    translate_top_y(-1179);
+    translate_top_z(321);
+    if (t->is_torn == 1) {
+        TORN(0x2c323c, 0x2c2fbe, 0x2c2d40)
+        WHERE_SHOTS(ram_060C3184)
+        PIECE(0x2c1668, 12)
+    } else {
+        WHERE_SHOTS(ram_060C3184)
+        PIECE(0x2c1668, 12)
+    }
+    pop_matrix();
+    push_matrix();
+    translate_top_y(-3032);
+    translate_top_z(-375);
+    if (t->is_torn == 1) {
+        TORN(0x2c39b6, 0x2c3738, 0x2c34ba)
+        WHERE_MOUTH
+        PIECE(0x2c1668, 9)
+    } else {
+        WHERE_MOUTH
+        PIECE(0x2c1668, 9)
+    }
+    MOUTH(0x2c1668, ram_060C3190)
+    BEHIND(0x2c1668)
+}
+
+void draw_060AA804(Large *t)
+{
+    DRAW_LARGE(0x2c23e4, ram_060C31D8, ram_060C3248, ram_060C3270, ram_060C327C)
 }
 
 /* its orders: each is how long to wait, and what to shoot how many times how often; it ends where no more is to be shot */
@@ -210,8 +771,8 @@ void step_060AAEEC(Large *t)
             } else {
                 t->phase = 0;
             }
+            break;
         }
-        break;
     }
 }
 
@@ -321,11 +882,13 @@ void shoot_060AB458(Large *t)
 {
     Thrown *s;
     short angle;
+    int a;
 
     THROW(step_0601B890)
     angle = (10 - t->count) * 113 - 796;
-    s->by[1] = (short)((unsigned long)(SINES->sine[angle & 4095] * 2560) >> 16) + t->speed[1];
-    s->by[2] = (short)((unsigned long)(SINES->cosine[angle & 4095] * 2560) >> 16);
+    a = angle;
+    s->by[1] = (short)((unsigned long)(SINES->sine[a & 4095] * 2560) >> 16) + t->speed[1];
+    s->by[2] = (short)((unsigned long)(SINES->cosine[a & 4095] * 2560) >> 16);
     FROM_IT
     s->shape = (void *)0x2c45d8;
 }
