@@ -1,18 +1,6 @@
 /* 06007810, 060081E4, 06011330, 0601400E, 0602BC9C: odds and ends of a round. */
 #include "task.h"
 extern void (*steps_0603EF84[])(Task *t);
-typedef struct {
-    short number, next;                 /* 00 */
-    long unknown_04;
-    long time;                          /* 08 */
-    short angle[3], unknown_12;         /* 0C */
-    long at[3];                         /* 14 */
-    long unknown_20[4];
-    long speed[3];                      /* 30 */
-    long start[3];                      /* 3C */
-    short unknown_48;
-} Way;
-extern Way ram_0607CF48;
 typedef struct { long a[12]; } Twelve;
 extern struct Settings {
     short how, flags;
@@ -40,17 +28,6 @@ typedef struct {
     char unknown_00[13], step, unknown_0e[6];
     long time;                          /* 14 */
 } Stepped;
-typedef struct { TaskRoutine routine; long time; } Next;
-typedef struct {
-    long unknown_00;
-    short time, unknown_06;             /* 04 */
-    short angle[3], unknown_0e;         /* 08 */
-    long at[3];                         /* 10 */
-    long unknown_1c[4];
-    Next *next;                         /* 2C */
-} Following;
-extern Following *ram_0607CFA4, *parts;
-void add_following(Task *t, int n);
 typedef struct {
     char unknown_00[13], step, unknown_0e[6];
     short colour;                       /* 14 */
@@ -69,51 +46,6 @@ void ram_06015E10(Task *t);
 void move_by_orders(Task *t);
 void follow_orders(Task *t);
 void draw_shown(Task *t);
-
-/* 06006850: the next part of the way */
-void start_part(Task *t, short n)
-{
-    Way *g = &ram_0607CF48;
-    Following *p;
-
-    ram_0607CFA4 = parts;
-    p = ram_0607CFA4 + n;
-    g->number = n;
-    g->next = n + 1;
-    g->unknown_04 = 0;
-    g->time = p->time;
-    g->unknown_48 = 0;
-    g->start[0] = p->at[0];
-    g->start[1] = p->at[1];
-    g->start[2] = p->at[2];
-    g->at[0] = p->at[0];
-    g->at[1] = p->at[1];
-    g->at[2] = p->at[2];
-    g->angle[0] = p->angle[0];
-    g->angle[1] = p->angle[1];
-    g->angle[2] = p->angle[2];
-    p++;
-    g->speed[0] = (p->at[0] - g->at[0]) * p->time >> 8;
-    g->speed[1] = (p->at[1] - g->at[1]) * p->time >> 8;
-    g->speed[2] = (p->at[2] - g->at[2]) * p->time >> 8;
-    add_following(t, n);
-}
-
-/* 06006922: a task for each entry of a list */
-void add_following(Task *t, int n)
-{
-    Following *f = &ram_0607CFA4[n];
-    Next *p = f->next;
-    Task *u;
-
-    if (p != 0) {
-        while (p->routine != 0) {
-            u = add_task(t, p->routine);
-            *(long *)u->data = p->time;
-            p++;
-        }
-    }
-}
 
 void choose_06007810(Ship *s)
 {

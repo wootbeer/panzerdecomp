@@ -9,7 +9,7 @@ its own, **[saturn-shc](https://github.com/wootbeer/saturn-shc)**: how to set it
 `src/PROGRAM/*.c`, compared by `tools/match.py`: every routine is compiled at the game's address and compared instruction by instruction, with
 constants, addresses and where each jump goes. `python tools/match.py src/main/collide.c set_line` shows a routine side by side with the game's.
 
-592 routines of `main` so far: **435 have the game's code**, 321 of them also the constants in the same places. The other places depend on the
+593 routines of `main` so far: **435 have the game's code**, 323 of them also the constants in the same places. The other places depend on the
 routines before them in the file, and so does the order of a few instructions, so they can only be right once a file has all its routines.
 
 Many that aren't counted as the same are right between one jump and the next and differ only in where the constants landed, and by that in the order of a
@@ -37,7 +37,8 @@ few instructions. Their C is done: they come right by themselves when a rule of 
 | `files.c` | reading files, the queue of them, and the disc's music | 5 of 7 |
 | `state.c` | what something does, and what it does next | 10 of 11 |
 | `puff.c` | small tasks: moving pictures that go by themselves | 6 of 9 |
-| `round.c` | odds and ends of a round | 6 of 8 |
+| `round.c` | odds and ends of a round | 5 of 6 |
+| `way.c` | the way through an episode, place after place | 1 of 3 |
 | `area.c` | how large all that is drawn is, whole and on the screen: a shape cut off at the four sides, and its area | 0 of 4 |
 | `rider.c` | drawing the dragon and its rider, in each way of moving | 18 of 21 |
 | `burst.c` | what bursts | 4 of 7 |

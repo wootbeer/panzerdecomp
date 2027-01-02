@@ -110,6 +110,7 @@
 060114A0 place_eye
 06010246 place_last_eye
 06006850 start_part
+06006980 move_along            ; a step along the way, from place to place
 0607CFA8 parts
 0603010A sort_drawn
 06027D5E put_hex
