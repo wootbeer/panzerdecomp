@@ -144,7 +144,6 @@ void step_06093548(Dropper *t)
         break;
     case 2:
         t->routine = 0;
-        break;
     }
 }
 

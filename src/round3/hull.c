@@ -25,7 +25,7 @@ typedef struct { char unknown_00[64]; long at[3]; } Gun;
 typedef struct { TASK Task *parent; Moving moving; long unknown_28[3], at[3]; } Puff;
 typedef struct { char unknown_00[7]; signed char now; } Song;
 extern Song *song;
-typedef struct { long a[6]; short b[3], unknown_1e; long c[4]; } State;
+typedef struct { long at[3], speed[3]; short angle[3], unknown_1e; Model **models; long until, next, last; } State;
 extern short ram_060BC4A0[];            /* what is heard, for each part of the music; -1: nothing */
 extern long ram_0607CF4C;
 extern Moment ram_060BC4F4[], ram_060BC568[];
@@ -76,21 +76,72 @@ void step_0609E854(Scenery *t)
     }
 }
 
+/* one of a row that stands or moves beside the way: when the dragon has come so far it puts up the next */
+typedef struct { TASK Task *parent; State *from; State now; long start; } Row;
+void copy_0609EB0C(State *from, State *to);
+
+void step_0609E98C(Row *t)
+{
+    State *from = t->from, *s = &t->now;
+    Way *w = &ram_0607CF48;
+    long seen[3];
+    long far[5] = { 0xc800, 0x12c00, 0x15e00, 0x17c00, 0x7fffffff };       /* 060BC48C */
+    int i;
+
+    switch (t->step) {
+    case 0:
+        copy_0609EB0C(from, s);
+        t->step++;
+    case 1:
+        t->start = w->at[2];
+        t->step++;
+    case 2:
+        if (w->at[2] < t->start + s->next) {
+            Row *p = (Row *)add_task(t, step_0609E98C);
+
+            copy_0609EB0C(s, &p->now);
+            p->now.at[0] += s->speed[0];
+            p->now.at[1] += s->speed[1];
+            p->now.at[2] += s->speed[2];
+            p->step = 1;
+            t->step++;
+        }
+    case 3:
+        if (w->at[2] < t->start + s->last || w->number >= s->until) t->routine = 0;
+        push_matrix();
+        translate_top(s->at);
+        {
+            Matrix *m = top_matrix;
+
+            seen[0] = (*m)[9];
+            seen[1] = (*m)[10];
+            seen[2] = (*m)[11];
+        }
+        for (i = 0; seen[2] > far[i]; i++) ;
+        if (is_in_view(s->models[i]->width, s->models[i]->depth)) {
+            rotate_top_xyz(s->angle);
+            share_06023208(s->models[i]->shape);
+        }
+        pop_matrix();
+        break;
+    }
+}
+
 void copy_0609EB0C(State *from, State *to)
 {
-    to->a[0] = from->a[0];
-    to->a[1] = from->a[1];
-    to->a[2] = from->a[2];
-    to->a[3] = from->a[3];
-    to->a[4] = from->a[4];
-    to->a[5] = from->a[5];
-    to->b[0] = from->b[0];
-    to->b[1] = from->b[1];
-    to->b[2] = from->b[2];
-    to->c[0] = from->c[0];
-    to->c[1] = from->c[1];
-    to->c[2] = from->c[2];
-    to->c[3] = from->c[3];
+    to->at[0] = from->at[0];
+    to->at[1] = from->at[1];
+    to->at[2] = from->at[2];
+    to->speed[0] = from->speed[0];
+    to->speed[1] = from->speed[1];
+    to->speed[2] = from->speed[2];
+    to->angle[0] = from->angle[0];
+    to->angle[1] = from->angle[1];
+    to->angle[2] = from->angle[2];
+    to->models = from->models;
+    to->until = from->until;
+    to->next = from->next;
+    to->last = from->last;
 }
 
 void step_0609EB42(Hull *t)

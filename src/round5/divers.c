@@ -434,7 +434,6 @@ void step_0609D0CE(Diver *t)
             ram_06082940->gone++;
             t->routine = 0;
         }
-        break;
     }
 }
 
@@ -490,7 +489,6 @@ void step_0609D480(Diver *t)
             ram_06082940->gone++;
             t->routine = 0;
         }
-        break;
     }
 }
 

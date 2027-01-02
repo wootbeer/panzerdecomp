@@ -52,7 +52,6 @@ void go_060AB1AE(Goer *t)
         NEXT(36, 0, 0, -1539)
     case 8:
         GOES
-        break;
     }
 }
 

@@ -371,22 +371,23 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The third episode
 
-`ROUND3.PRG` has 350 routines, 46 of them the shared ones above. In C so far, 249 routines, 199 with the game's code and 147 with the same bytes:
+`ROUND3.PRG` has 350 routines, 46 of them the shared ones above. In C so far, 277 routines, 213 with the game's code and 159 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
 | `start.c` | the start of the episode, and the ground, a plane that turns with the view | 3 of 3 |
 | `puffs.c` | puffs that stay with something, fly, or fall into the water | 4 of 6 |
 | `fires.c` | what is thrown: how it is drawn, how it burns | 11 of 17 |
-| `hull.c` | what is drawn by how far away it is; a model whose every face can be hit | 5 of 7 |
-| `bursts.c` | pictures where something was hit | 3 of 4 |
+| `hull.c` | what is drawn by how far away it is; things in a row beside the way, each of which puts up the next; a model whose every face can be hit | 5 of 8 |
+| `bursts.c` | two sprays, pictures where something was hit, and a burst of fourteen that flies on | 3 of 7 |
+| `guards.c` | one to three foes that stand together, and the balls that they throw | 2 of 10 |
 | `body.c`, `parts.c` | the boss, drawn part by part as tables say, picture by picture | 57 of 65 |
 | `stages.c` | what the boss does, stage by stage: how it comes and jumps from one side of the way to the other | 26 of 33 |
 | `falls.c` | how the boss comes, how it loses its halves, and goes on without them | 10 of 12 |
 | `come.c` | what the boss throws up when it comes | 6 of 8 |
 | `hits.c` | where the boss can be hit, its eyes, and what flies off it | 20 of 26 |
 | `small.c` | a shot, a splash, and what stands along the way until it is hit | 7 of 10 |
-| `foes.c` | the first foes: one that goes around in a rectangle, ones that go past the dragon as their list says, ones that fly in, shoot and bend away, pairs that circle each other | 45 of 54 |
+| `foes.c` | the first foes: one that goes around in a rectangle, ones that go past the dragon as their list says, ones that fly in, shoot and bend away, pairs that circle each other | 57 of 68 |
 
 - The boss's routines show where files end: `falls.c` calls `go_06095352` by `jsr` though it is near, so it is a file of its own, while in `body.c`
   the calls are `bsr`.
@@ -402,6 +403,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 - A colour that is made of `t->age` three times reads the field three times in C; with the age in a local the sum is made in another order.
 - The foes of `foes.c` all share the same few pieces: wait, go on, speed up, and one move per leg. Written as macros, ten of the movers came right to the byte as soon as the last `break` stood where it should.
 - `if (a) { if (b) … }` and `if (a && b) …` aren't the same: with `&&` a pointer that both read is loaded once, nested it is loaded again (`step_060A3D44`).
+- A `break` in the middle of a routine can't be judged by the likeness alone: without it seven routines came out more alike, but their jumps showed that the game has it. Only the last one of a `switch` is free.
 - A last case that ends `if (--t->wait <= 0) { …; break; }`, with the `break` inside, jumps past the lone jump at the end; with it behind, to that jump.
 
 ## The fourth episode

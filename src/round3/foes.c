@@ -1,4 +1,4 @@
-/* 0609FA68: a foe that goes around in a rectangle, or past the dragon, as its list says, until it is shot or the way is at an end */
+/* 0609F038: a foe that stands and turns to the dragon; one that goes around in a rectangle, or past the dragon, as its list says, until it is shot or the way is at an end */
 #include "collide.h"
 #include "task.h"
 #include "enemy.h"
@@ -87,6 +87,355 @@ void draw_0609FC14(Foe *t);
         if (at[2] < 0x3200) share_06023208((void *)near); \
         else share_06023208((void *)far); \
     }
+
+/* the first kind: it stands where its list says, turns to the dragon with what it has on it, and that no faster than it can */
+typedef struct Turning {
+    TASK
+    Task *parent;
+    Start *from;                        /* 14 */
+    long leg, left;                     /* 18 */
+    long act, time;                     /* 20 */
+    Flight flight;                      /* 28 */
+    long unknown_5c, beside[3];         /* 5C */
+    short angle[3], unknown_72;         /* 6C */
+    long gun[3];                        /* 74 */
+    short turned, unknown_82;           /* 80 */
+    Body body;                          /* 84 */
+    short flags, life[1];               /* 104 */
+    long is_counted;                    /* 108 */
+} Turning;
+typedef struct { TASK Task *parent; long unknown_14[2], at[3], speed[3], unknown_34[12], fast; } Thrown;
+extern long ram_0607FD10[], ram_0607FC80[], ram_0607FBC0[];
+int angles_of(long *v, short *angles);
+void transform_0601F2BC(long *v, long *to, Matrix *m);
+int is_struck_0609F9DC(Turning *t);
+void draw_0609F374(Turning *t);
+void step_0601C352(Task *t);
+void step_0609D49C(Task *t);
+
+/* so far is it to the other side: a turn as a number from -2048 to 2047 */
+#define TURN_OF(a) ((n = (a) & 0xfff) >= 2048 ? n - 4096 : n)
+#define TURN_NO_FASTER(than) \
+    if (TURN_OF(angles[1] - t->turned) < 0) { \
+        if (TURN_OF(angles[1] - t->turned + than) >= 0) t->turned = angles[1]; \
+        else t->turned -= than; \
+    } else { \
+        if (TURN_OF(angles[1] - t->turned - than) <= 0) t->turned = angles[1]; \
+        else t->turned += than; \
+    }
+
+void step_0609F038(Turning *t)
+{
+    Flight *f = &t->flight;
+    Start *from = t->from;
+    long by[3];
+    short angles[4];
+    int n;
+
+    switch (t->step) {
+    case 0:
+        ram_06082940[0].shown++;
+        f->at[0] = from->at[0];
+        f->at[1] = from->at[1];
+        f->at[2] = from->at[2];
+        t->angle[0] = from->angle[0];
+        t->angle[1] = from->angle[1];
+        t->angle[2] = from->angle[2];
+        t->life[0] = 6;
+        t->body.place.group = 2;
+        add_child(0, &t->body);
+        t->step++;
+    case 1:
+        if (ram_0607CF48.number == from->until) t->step = 4;
+        if (is_struck_0609F9DC(t) == 1) t->step = 2;
+        from->go((Foe *)t);
+        by[0] = t->gun[0] - ram_0607FB70[0];
+        by[1] = t->gun[1] - ram_0607FB70[1];
+        by[2] = t->gun[2] - ram_0607FB70[2];
+        angles_of(by, angles);
+        TURN_NO_FASTER(34)
+        by[0] = ram_0607FB70[0] - f->at[0];
+        by[1] = ram_0607FB70[1] - f->at[1];
+        by[2] = ram_0607FB70[2] - f->at[2];
+        angles_of(by, angles);
+        angles[1] -= t->angle[1];
+        TURN_NO_FASTER(22)
+        push_matrix();
+        translate_top(f->at);
+        rotate_top_y(t->angle[1]);
+        draw_0609F374(t);
+        pop_matrix();
+        from->act((Foe *)t);
+        show_on_radar(f->at, 0x176);
+        break;
+    case 2:
+        BURST(f->at)
+        t->step = 4;
+        break;
+    case 3:
+        break;
+    case 4:
+        if (t->is_counted == 1) ram_0604AF24[0]--;
+        t->routine = 0;
+        break;
+    }
+}
+
+void draw_0609F374(Turning *t)
+{
+    Flight *f = &t->flight;
+    long at[3], seen[3];
+
+    WHERE(at)
+    transform_0601F2BC((long *)0x2a04bc, seen, top_matrix);
+    transform_0601F224(seen, t->gun, ram_0607FD10);
+    add_to_layer(&t->body, at);
+    HARMS(&t->body, 4, 30, (long *)0)
+    t->body.is_hit = 0;
+    t->body.tests = 1;
+    set_sphere(&t->body, at, 0x780);
+    add_target(t, f->at, &t->flags, 0, at);
+    if (is_in_view(*(long *)0x2a04a8, *(long *)0x2a04a4)) {
+        if (at[2] < 0x3200) {
+            share_06023208((void *)0x2a046c);
+            push_matrix();
+            translate_top((long *)0x2a04bc);
+            rotate_top_y(t->turned);
+            share_06023208((void *)0x2a047c);
+            pop_matrix();
+        } else share_06023208((void *)0x2a0748);
+    }
+}
+
+/* how each comes up */
+typedef struct { long unknown_00, count; } Foes;
+extern Foes ram_0604AF20;
+
+void go_0609F4B8(Turning *t)
+{
+    Flight *f = &t->flight;
+
+    switch (t->leg) {
+    case 0:
+        t->left = 50;
+        f->speed[0] = 0;
+        f->speed[1] = 0;
+        f->speed[2] = 512;
+        ram_0604AF20.count++;
+        t->is_counted = 1;
+        t->leg++;
+    case 1:
+        WAIT
+        GO
+        break;
+    case 2:
+        ram_0604AF20.count--;
+        t->is_counted = 0;
+        t->leg++;
+        break;
+    }
+}
+
+void stay_0609F53C(Turning *t)
+{
+}
+
+#define TRAIL_BEHIND(every) \
+    if (!(t->left & every)) { \
+        Puff *p = (Puff *)add_task(t, step_0609D49C); \
+ \
+        p->at[0] = f->at[0]; \
+        p->at[1] = f->at[1]; \
+        p->at[2] = f->at[2]; \
+    }
+void go_0609F540(Turning *t)
+{
+    Flight *f = &t->flight;
+
+    switch (t->leg) {
+    case 0:
+        t->left = 40;
+        f->speed[0] = 256;
+        f->speed[1] = 0;
+        f->speed[2] = -640;
+        ram_0604AF20.count++;
+        t->is_counted = 1;
+        t->leg++;
+    case 1:
+        WAIT
+        TRAIL_BEHIND(3)
+        GO
+        break;
+    case 2:
+        t->left = 20;
+        f->speed[0] = -704;
+        f->speed[1] = 0;
+        f->speed[2] = -128;
+        t->leg++;
+    case 3:
+        WAIT
+        TRAIL_BEHIND(3)
+        GO
+        break;
+    case 4:
+        t->left = 10;
+        f->speed[0] = -640;
+        f->speed[1] = 0;
+        f->speed[2] = -384;
+        t->leg++;
+    case 5:
+        WAIT
+        TRAIL_BEHIND(3)
+        GO
+        break;
+    case 6:
+        ram_0604AF20.count--;
+        t->is_counted = 0;
+        t->leg++;
+        break;
+    case 7:
+        break;
+    }
+}
+
+/* this one goes along with the dragon */
+void go_0609F6D2(Turning *t)
+{
+    Flight *f = &t->flight;
+
+    switch (t->leg) {
+    case 0:
+        t->left = 28;
+        t->leg++;
+    case 1:
+        WAIT
+        break;
+    case 2:
+        t->left = 104;
+        transform_0601F224(f->at, t->beside, ram_0607FC80);
+        ram_0604AF24[0]++;
+        t->is_counted = 1;
+        t->leg++;
+    case 3:
+        WAIT
+        TRAIL_BEHIND(3)
+        transform_0601F224(t->beside, f->at, ram_0607FBC0);
+        break;
+    case 4:
+        break;
+    }
+}
+
+void stay_0609F794(Turning *t)
+{
+}
+
+void stay_0609F798(Turning *t)
+{
+}
+
+void stay_0609F79C(Turning *t)
+{
+}
+
+/* and how it shoots: again and again, or three times */
+#define SHOOT_FAST(speed) \
+    { \
+        Thrown *p; \
+ \
+        PLAY(16, 127) \
+        p = (Thrown *)add_task(t, step_0601C352); \
+        p->at[0] = t->gun[0]; \
+        p->at[1] = t->gun[1]; \
+        p->at[2] = t->gun[2]; \
+        p->fast = speed; \
+    }
+void act_0609F7A0(Turning *t)
+{
+    switch (t->act) {
+    case 0:
+        t->time = 30;
+        t->act++;
+    case 1:
+        if (--t->time <= 0) t->act++;
+        break;
+    case 2:
+        SHOOT_FAST(640)
+        t->act = 0;
+        break;
+    }
+}
+
+void act_0609F830(Turning *t)
+{
+    switch (t->act) {
+    case 0:
+        t->time = 30;
+        t->act++;
+    case 1:
+        if (--t->time <= 0) {
+            SHOOT_FAST(576)
+            t->act++;
+        }
+        break;
+    case 2:
+        t->time = 20;
+        t->act++;
+    case 3:
+        if (--t->time <= 0) {
+            SHOOT_FAST(576)
+            t->act++;
+        }
+        break;
+    case 4:
+        t->time = 30;
+        t->act++;
+    case 5:
+        if (--t->time <= 0) {
+            SHOOT_FAST(576)
+            t->act++;
+        }
+        break;
+    }
+}
+
+void stay_0609F9D4(Turning *t)
+{
+}
+
+void stay_0609F9D8(Turning *t)
+{
+}
+
+/* whether it was shot down; if it was only hit, it flashes there */
+#define STRUCK \
+    if (t->body.is_hit) { \
+        switch (t->body.hit.c) { \
+        case 0: \
+            t->life[0] -= 6; \
+            break; \
+        case 6: \
+            t->life[0] -= 30; \
+            break; \
+        } \
+        if (t->life[0] > 0) { \
+            long *from = t->body.touched; \
+            Spark *p = (Spark *)add_task(t, step_0601D070); \
+ \
+            p->at[0] = from[0]; \
+            p->at[1] = from[1]; \
+            p->at[2] = from[2]; \
+        } else { \
+            ram_06082940[0].gone++; \
+            return 1; \
+        } \
+    } \
+    return 0;
+
+int is_struck_0609F9DC(Turning *t)
+{
+    STRUCK
+}
 
 void step_0609FA68(Foe *t)
 {
@@ -431,31 +780,6 @@ void act_060A0808(Foe *t)
 {
     ACT( - 38)
 }
-
-/* whether it was shot down; if it was only hit, it flashes there */
-#define STRUCK \
-    if (t->body.is_hit) { \
-        switch (t->body.hit.c) { \
-        case 0: \
-            t->life[0] -= 6; \
-            break; \
-        case 6: \
-            t->life[0] -= 30; \
-            break; \
-        } \
-        if (t->life[0] > 0) { \
-            long *from = t->body.touched; \
-            Spark *p = (Spark *)add_task(t, step_0601D070); \
- \
-            p->at[0] = from[0]; \
-            p->at[1] = from[1]; \
-            p->at[2] = from[2]; \
-        } else { \
-            ram_06082940[0].gone++; \
-            return 1; \
-        } \
-    } \
-    return 0;
 
 int is_struck_060A0A10(Foe *t)
 {

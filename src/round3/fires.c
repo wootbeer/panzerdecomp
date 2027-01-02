@@ -261,7 +261,6 @@ void step_0609C290(Beam *t)
         break;
     case 5:
         t->routine = 0;
-        break;
     }
     if (t->body.is_hit) {
         if (t->body.hit.group == 1) {
