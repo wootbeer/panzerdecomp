@@ -1088,7 +1088,9 @@ void step_060A27C4(Small *t)
         draw_060A2D10(t);
         pop_matrix();
         show_on_radar(t->seen, 0x176);
-        if (t->parent->routine && *(long *)((char *)t->parent + 0x128)) t->shown = 1;
+        if (t->parent->routine) {
+            if (((Leader *)t->parent)->f128) t->shown = 1;
+        }
         if (t->shown) shoot_060A2E0C(t);
         if (++t->angle >= 31) t->angle = 0;
         if (++t->n >= 100) t->n = 0;
@@ -1269,7 +1271,7 @@ void shoot_060A2E0C(Small *t)
         if (--t->pause <= 0) {
             if (t->times < 3) t->stage = 2;
             else t->stage++;
+            break;
         }
-        break;
     }
 }

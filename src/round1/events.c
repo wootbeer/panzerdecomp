@@ -168,9 +168,8 @@ void rush_060A7E2A(Task *t)
         if (--t->unknown_0c <= 0) {
             w->flags &= -5;
             t->routine = 0;
+            break;
         }
-    default:
-        break;
     }
 }
 

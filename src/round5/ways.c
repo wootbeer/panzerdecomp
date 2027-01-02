@@ -292,8 +292,8 @@ void shoot_0609A32A(Shooter *t)
         if (--t->wait <= 0) { \
             if (t->times < 3) t->part = again; \
             else t->part++; \
+            break; \
         } \
-        break; \
     }
 #define NEXT_IN(wait_) \
         t->wait = wait_; \

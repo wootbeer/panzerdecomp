@@ -255,7 +255,7 @@ So once one kind is right the next ones mostly are at the first try. What it too
 - `ram_0607CF48.flags |= 8;`, the global itself, loads its address before the parameter is moved to its register; `Way *w = &ram_0607CF48;` loads it after.
   In the main program 13 of 14 routines that were tried want the pointer, the other takes either;
 - the last `case` often ends without a `break`: `if (...) { ...; break; }` and then `}`. With another `break` behind it there is one jump too many
-  (the six movers in `flock.c`);
+  (the six movers in `flock.c`, the movers of `foes.c`, `shoot_0609A46C` in the fifth episode, `rush_060A7E2A` in the first). Where the game has the jump, the `break` is there;
 - `if (p->last) t->last = p->last; else t->last = ...;` instead of `?:`, and three ways to go in one structure, `typedef struct { Path a, b, c; } Paths;`.
 
 - what a body does to whoever it hits is set by an inlined routine, `harms(Body *b, int how, int power, long *from)`, with a test of `from` in it:
@@ -371,7 +371,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The third episode
 
-`ROUND3.PRG` has 350 routines, 46 of them the shared ones above. In C so far, 204 routines, 157 with the game's code and 110 with the same bytes:
+`ROUND3.PRG` has 350 routines, 46 of them the shared ones above. In C so far, 249 routines, 199 with the game's code and 147 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -386,7 +386,7 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 | `come.c` | what the boss throws up when it comes | 6 of 8 |
 | `hits.c` | where the boss can be hit, its eyes, and what flies off it | 20 of 26 |
 | `small.c` | a shot, a splash, and what stands along the way until it is hit | 7 of 10 |
-| `foes.c` | a foe that goes around in a rectangle, or past the dragon, as its list says | 3 of 9 |
+| `foes.c` | the first foes: one that goes around in a rectangle, ones that go past the dragon as their list says, ones that fly in, shoot and bend away, pairs that circle each other | 45 of 54 |
 
 - The boss's routines show where files end: `falls.c` calls `go_06095352` by `jsr` though it is near, so it is a file of its own, while in `body.c`
   the calls are `bsr`.
@@ -398,8 +398,10 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 - A struct of a single `short` is copied through its address, `mov r2,r3 / add #2,r3 / mov.w @r2,r1 / mov.w r1,@r3`; a plain `short` goes through r0.
 - The two longest routines, `step_06095430` and `step_06096EA8`, kept all their variables on the stack; they showed how the compiler counts for such routines where constants go.
 - `lose_0609BED2` is called by `bsr` from the beam `step_0609C290`, so the four routines that start the boss's lists are in `fires.c`. With them gone from `parts.c` its last routine came right to the byte.
-- `add_child((char)0, …)`: the 0 then isn't the one that the routine keeps in a register for its other zeros. So it probably was `NULL`.
+- `add_child((char)0, …)`: the 0 then isn't the one that the routine keeps in a register for its other zeros. Elsewhere it is a plain 0: with `NULL` everywhere 34 routines get worse and none better.
 - A colour that is made of `t->age` three times reads the field three times in C; with the age in a local the sum is made in another order.
+- The foes of `foes.c` all share the same few pieces: wait, go on, speed up, and one move per leg. Written as macros, ten of the movers came right to the byte as soon as the last `break` stood where it should.
+- `if (a) { if (b) … }` and `if (a && b) …` aren't the same: with `&&` a pointer that both read is loaded once, nested it is loaded again (`step_060A3D44`).
 - A last case that ends `if (--t->wait <= 0) { …; break; }`, with the `break` inside, jumps past the lone jump at the end; with it behind, to that jump.
 
 ## The fourth episode
