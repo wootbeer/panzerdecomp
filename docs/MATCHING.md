@@ -413,11 +413,11 @@ The enemies share `src/enemy.h`: the first 14Eh bytes are the same for each kind
 
 ## The fourth episode
 
-`ROUND4.PRG` has 215 routines, 30 of them the shared ones above. In C so far, 180 routines, 131 with the game's code and 86 with the same bytes:
+`ROUND4.PRG` has 215 routines, 30 of them the shared ones above. In C so far, 181 routines, 132 with the game's code and 88 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
-| `start.c` | the start of the episode, and the ground and the sea behind it | 3 of 4 |
+| `start.c` | the start of the episode, and its files, the ground and the sea behind it | 4 of 5 |
 | `memory.c` | memory for one with many parts | 2 of 2 |
 | `puffs.c` | puffs that stay with something, go along with the dragon, or fly | 3 of 5 |
 | `foe1.c` | the boss's parts: three behind it, two sides of five; how it falls apart | 22 of 23 |
@@ -478,7 +478,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 
 ## The fifth episode
 
-`ROUND5.PRG` has 209 routines, 33 of them the shared ones above. In C so far, 178 routines, 97 with the game's code and 59 with the same bytes:
+`ROUND5.PRG` has 209 routines, 33 of them the shared ones above. In C so far, 182 routines, 100 with the game's code and 59 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -496,9 +496,10 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `ways.c` | how the small flyers go, and when they shoot | 13 of 17 |
 | `aims.c` | two that fly round the dragon, one from either side, and send another; one that goes along before it from turn to turn; where the small flyers go next | 3 of 7 |
 | `pieces.c` | what falls off the large flyer's tail and comes at the dragon: a large piece that shoots back, and two that swing about their way | 1 of 3 |
-| `hull.c` | the flyer with the doors: how it is drawn and what can be hit | 0 of 1 |
+| `hull.c` | the flyer with the doors: what it does, how it is drawn and what can be hit | 0 of 2 |
+| `bombs.c` | a moving picture that flies straight on and can be shot (`src/bomb.inc`); two of the large ones have the same routine, each in its own file | 2 of 2 |
 | `smoke.c`, `sparks.c` | smoke, sparks | 7 of 7 |
-| `shade.c` | a shade by distance | 1 of 1 |
+| `shade.c` | a shade by distance, and a thing of many parts that is drawn in it: each part, what hangs from it, the next one beside it | 2 of 2 |
 | `raid.c` | what shoots twice and three times at the dragon as it goes by | 4 of 7 |
 | `drops.c` | something that comes down into the water; six shots, one every sixth picture, and what each of them does; the flyer they come from and how it is drawn | 4 of 6 |
 | `blasts.c` | the large explosion, a script of fifty steps | 1 of 1 |
@@ -630,6 +631,11 @@ About a third are near copies of routines of the second episode with other numbe
   (`go_060956C8`, 833 instructions, was 0.99 like the game's at the first try).
 - An array that nothing uses is left in some frames (`draw_06096D30`): `long unused[12]` explains their size.
 - `switch` has empty cases: `case 0: break; case 6: break;`. The old compiler leaves one comparison of them without a branch (`hit_0609A3A6`).
+
+## The Sega logo
+
+`SEGALOGO.PRG` has three logos and shows one of them. In C so far, 1 routine, to the byte: `start.c`, which picks the logo. The three logos and a
+short one are left.
 
 ## What the Xbox shows
 

@@ -3,6 +3,7 @@
 #include "drawing.h"
 #include "plane.h"
 extern TaskRoutine ram_060B2408[];
+extern char ram_060A7F78[], ram_060A7F84[], ram_060A8D90[], ram_060A8F90[];
 extern char ram_060B63E4[], ram_060ACF90[], ram_060ADFA8[], ram_060ACFA8[];
 extern long ram_060B2034[], ram_060B2070[], ram_060B2084[], ram_060B1FB4[], ram_060B1FF4[];
 extern void *ram_060B1FA8[];
@@ -68,6 +69,21 @@ void start_06090000(Task *t)
     add_task_list(t, ram_0603EF7C);
     add_task_list(t, ram_06046B30);
     add_task_list(t, ram_060B2408);
+}
+
+/* its files, and what is drawn over the picture */
+void step_06090134(Task *t)
+{
+    queue_file(ram_060A7F78, (void *)0x25a26e90);
+    queue_file(ram_060A7F84, (void *)0x25c40b60);
+    start_song(8, 0);
+    copy_later(ram_060A8F90, (void *)0x25c78000, 512);
+    copy_later(ram_060A8F90 + 0x20c0, (void *)0x25c7a0c0, 96);
+    copy_later(ram_060A8F90 + 0x5c0, (void *)0x25c785c0, 16);
+    copy_later(ram_060A8D90, (void *)0x25f00e00, 256);
+    copy_later(ram_060A8F90 + 0x2200, (void *)0x25c7a200, 576);
+    copy_later(ram_060A8F90 + 0xe40, (void *)0x25c78e40, 288);
+    t->routine = 0;
 }
 
 /* the ground is there from the start; behind 833 the picture fades to white, and the sea comes out of that */
