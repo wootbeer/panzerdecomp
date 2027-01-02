@@ -512,6 +512,8 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
   saturn-shc). It's in `DragonRay`, in every program, and in the long routines of the second, fourth and fifth episodes.
 - **A routine that keeps everything on the stack** wasn't optimised, as more than 250 uses were counted in it; what is used in several blocks counts once for each. Where the C is right but
   ours is optimised all the same, blocks are missing: `if (1) { COPY(a, b) }` around each copy of three longs took `shoot_06097370` from .25 to .89, with about 100 uses before and over 250 after.
+  It isn't a rule for every copy: put into `COPY`, `ADD` and `FROM` themselves it cost ten routines their match. Besides this one only `go_06090934` and its twin `go_060996CC`
+  (.58 to .65) and the second difference in `step_0601B890` (.96 to .98) want it.
 - A loop that ends at `table + 0xF4`, above where it starts, and so never runs: `for (i = 13; i > -1; i--)` over `extern Spot t[14]`. The limit is the address of `t[-1]`, and the offset
   -12 of a table of up to 255 bytes is an unsigned char: 244. The game's third row in `step_060ADDCA` is never drawn because of it.
 - A sine whose table lies in a register or on the stack while the cosine's address is loaded anew is `*(long *)((char *)((Table *)0x200000)->at + ((a & 0xfff) << 2))` beside

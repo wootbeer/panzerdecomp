@@ -203,7 +203,7 @@ void go_060996CC(Path *p, Spot *table, short *angle)
     long v[3], m[12];
     int i;
 
-    COPY(wave, p->wave)
+    if (1) { COPY(wave, p->wave) }
     for (i = 0; i < p->n + 1; i++) {
         v[0] = fixed_mul(table[i][0], SINE(wave[0]));
         v[1] = NOT_BELOW(0, fixed_mul(table[i][1], SINE(wave[1])));

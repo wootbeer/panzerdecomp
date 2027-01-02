@@ -183,7 +183,7 @@ void step_0601B890(Shot *t)
                     set_sphere(&t->body, seen[0], k->radius);
                     draw_0601D34A(seen[0], picture, 4096, mode, colour, 0);
                 } else {
-                    FROM(v, f->step, ram_0607FB7C)
+                    if (1) { FROM(v, f->step, ram_0607FB7C) }
                     m = top_matrix;
                     transform_0601F2BC(t->before, seen[0], m);
                     transform_0601F2BC(f->at, seen[0] + 3, m);
