@@ -3,7 +3,8 @@
 #include "task.h"
 #include "enemy.h"
 typedef struct { TASK Task *parent; long at[3], speed[3], unknown_2c[14], from[3]; } Mover;
-#define SINES ((struct { long sine[1024], cosine[4096]; } *)0x200000)
+#define SINE(a) (*(long *)((((a) & 0xfff) << 2) + 0x200000))
+#define COSINE(a) (*(long *)((((a) & 0xfff) << 2) + 0x201000))
 extern long ram_0607FB84[];
 void step_0609BB64(Mover *t);
 
@@ -338,9 +339,9 @@ void step_0609B410(Circler *t)
 
 void aim_0609BA48(Motion *m, long far, short a, short by)
 {
-    m->speed[0] = far * (SINES->sine[(a + by) & 0xfff] - SINES->sine[a & 0xfff]) / 0x10000;
+    m->speed[0] = far * (SINE(a + by) - SINE(a)) / 0x10000;
     m->speed[1] = 0;
-    m->speed[2] = far * (SINES->cosine[(a + by) & 0xfff] - SINES->cosine[a & 0xfff]) / 0x10000;
+    m->speed[2] = far * (COSINE(a + by) - COSINE(a)) / 0x10000;
     m->speed[2] += ram_0607FB84[0];
 }
 
@@ -367,9 +368,9 @@ void step_0609E0B0(Mover *t);
 void aim_0609DF8C(Motion *m, long far, short a, short by)
 {
     a += 0x400;
-    m->speed[0] = -(far * (SINES->sine[(a + by) & 0xfff] - SINES->sine[a & 0xfff])) / 0x10000;
+    m->speed[0] = -(far * (SINE(a + by) - SINE(a))) / 0x10000;
     m->speed[1] = 0;
-    m->speed[2] = -(far * (SINES->cosine[(a + by) & 0xfff] - SINES->cosine[a & 0xfff])) / 0x10000;
+    m->speed[2] = -(far * (COSINE(a + by) - COSINE(a))) / 0x10000;
     m->speed[2] += ram_0607FB84[0];
 }
 

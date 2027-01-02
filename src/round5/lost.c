@@ -194,6 +194,7 @@ void set_06011412(short how, void *a, long b, char *from);
 void step_06096988(Task *t), step_06093548(Dropper *t), step_06093868(Task *t), step_06093A26(Task *t), step_0609262C(Task *t), step_060927C0(Task *t);
 void step_0609BE30(Smoke *t);
 void draw_0609690C(Carrier *t);
+typedef struct { char unknown_00[0x1b3]; signed char flash; } Ending;
 #define PLACES(a) ((long *)(a))[t->picture]
 #define TURNS(a) ((short *)(a))[t->picture]
 #define ON_THE_CURVE \
@@ -219,7 +220,7 @@ void step_06095E68(Carrier *t)
         f->speed[1] = (ram_0607CF48.at[1] - f->at[1]) / (75 - t->picture);
         f->speed[2] = (ram_0607CF48.at[2] - f->at[2] - 0x10e00) / (75 - t->picture) + ram_0607FB84[0];
         ADD(f->at, f->speed)
-        if (t->hit[3]) t->hit[3] = (t->hit[3] + 1) & 1;
+        if (((Ending *)t)->flash) ((Ending *)t)->flash = (((Ending *)t)->flash + 1) & 1;
         push_matrix();
         translate_top_by(f->at[0], f->at[1], f->at[2]);
         rotate_top_z(TURNS(0x28a0fc));
@@ -227,7 +228,7 @@ void step_06095E68(Carrier *t)
         rotate_top_x(TURNS(0x289fd0));
         draw_060967BC(t);
         pop_matrix();
-        if (++t->picture == 75) t->part++;
+        if (++*(short *)((char *)t + 0x13e) == 75) t->part++;
         break;
     case 3: {
         Dropper *p;

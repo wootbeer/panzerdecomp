@@ -505,6 +505,10 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 - A helper also shows in `mov #4,r5 / exts.b r5,r0` where a 4 is put into a char, as in both divers (.92 to .96).
 - **Three copies of an address before a call**, `mov r13,r6 / mov r13,r5 / mov r13,r4 / mov.l r13,@r15`, are an inlined helper that takes a place as a struct `{ long x, y, z; }` and hands
   on its three parts. With `long at[3]` there's one copy. `step_0609AE06` and `step_0609B410`, the same flight from either side, came from .89 to all but the same and the same.
+- **Sounds without a register for the counter**: `mov.l =last_sound,r4 / mov.w @r4,r4 / add #1,r4 / mov.l =last_sound,r3 / mov.w r4,@r3` was the compiler too (`GEN_OLD_POST` in
+  saturn-shc). It's in `DragonRay`, in every program, and in the long routines of the second, fourth and fifth episodes.
+- Open: a 0 put into a bit field is `and #239,r0 / or #0,r0` in `swing_06092B04` and `init_06096CA8` although a register holds 0, and comes from the register, by way of
+  `_bfslu`, in `hit_060986B8`, `step_06094014` and ten others. Writing it out everywhere makes those worse.
 - `step_0609A804` keeps 85 and 32 in registers through its `switch` and not 16 and -5, which are used as often: ours takes the other two. Without them it's .97, so that choice is all that's open.
 - A loop to 9 written as `i < last`, with `last` a local, isn't the same as `i < PARTS - 1`: the old compiler steps nothing in a loop whose limit it doesn't know
   (`MDL_OLD_IV` 262144). `place_0609438E` went from .80 to .98 with the number.

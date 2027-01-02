@@ -8,7 +8,7 @@ typedef struct { long at[3], speed[3]; } Flight;
 typedef struct { TASK Task *parent; Flight flight; } Smoke;
 typedef struct { TASK Task *parent; long at[3]; } Puff;
 typedef struct { Body *body[1]; } HungPart;
-typedef struct { TASK Task *parent; Flight flight; char unknown_2c[32]; short angle[3]; short unknown_52; HungPart parts[7]; long unknown_70, time; long unknown_78[3], aims[7][3]; short flags[7], unknown_e6; long age; short now, life; char unknown_f0, is_open, open; } Falling;
+typedef struct { TASK Task *parent; Flight flight; char unknown_2c[32]; short angle[3]; short unknown_52; HungPart parts[7]; long unknown_70, time; long unknown_78[3], aims[7][3]; short flags[7], unknown_e6; long age; short now, life[1]; char unknown_f0, is_open, open; } Falling;
 typedef struct { TASK Task *parent; char unknown_14[232]; short wait; } Gunner;
 typedef struct { TASK Task *parent; Flight flight; long unknown_2c[8], from[3], path[6]; long unknown_70[2]; Body body; long age; } Bomb;
 typedef struct { TASK Task *parent; long shape, unknown_18, at[3], speed[3]; } Left;
@@ -56,7 +56,7 @@ void step_060AC340(Falling *t)
     case 0:
         ram_06082940->shown++;
         PLAY(16, 127)
-        t->life = 240;
+        t->life[0] = 240;
         new_bodies(7, t->parts);
         t->parts[0].body[0]->place.group = 2;
         add_child(0, t->parts[0].body[0]);
@@ -117,14 +117,14 @@ void step_060AC340(Falling *t)
         }
         switch (t->parts[i].body[0]->hit.c) {
         case 0:
-            t->life -= 6;
+            t->life[0] -= 6;
             break;
         case 6:
-            t->life -= 30;
+            t->life[0] -= 30;
             break;
         }
-        if (t->life <= 0) {
-            t->life = 0;
+        if (t->life[0] <= 0) {
+            t->life[0] = 0;
             t->routine = step_060AC700;
             free_bodies_of(7, t->parts);
             t->step = 0;
