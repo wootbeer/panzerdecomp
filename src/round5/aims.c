@@ -3,7 +3,8 @@
 #include "task.h"
 #include "enemy.h"
 typedef struct { TASK Task *parent; long at[3], speed[3], unknown_2c[14], from[3]; } Mover;
-#define SINE(a) (*(long *)((((a) & 0xfff) << 2) + 0x200000))
+typedef struct { long at[1024]; } Table;
+#define SINE(a) (*(long *)((char *)((Table *)0x200000)->at + (((a) & 0xfff) << 2)))
 #define COSINE(a) (*(long *)((((a) & 0xfff) << 2) + 0x201000))
 extern long ram_0607FB84[];
 void step_0609BB64(Mover *t);

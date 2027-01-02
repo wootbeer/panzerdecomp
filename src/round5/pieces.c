@@ -152,7 +152,11 @@ void step_06091634(Piece *t)
         by[2] = t->speed[2];
         if (by[2] < 0) by[2] = -by[2];
         angles_of(by, angle);
-        angle[0] = -angle[0];
+        {
+            short *up = &angle[0];
+
+            *up = -*up;
+        }
         COMES_ON
     case 4:
         t->time = 40;

@@ -509,6 +509,10 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
   on its three parts. With `long at[3]` there's one copy. `step_0609AE06` and `step_0609B410`, the same flight from either side, came from .89 to all but the same and the same.
 - **Sounds without a register for the counter**: `mov.l =last_sound,r4 / mov.w @r4,r4 / add #1,r4 / mov.l =last_sound,r3 / mov.w r4,@r3` was the compiler too (`GEN_OLD_POST` in
   saturn-shc). It's in `DragonRay`, in every program, and in the long routines of the second, fourth and fifth episodes.
+- A sine whose table lies in a register or on the stack while the cosine's address is loaded anew is `*(long *)((char *)((Table *)0x200000)->at + ((a & 0xfff) << 2))` beside
+  `*(long *)(((a & 0xfff) << 2) + 0x201000)`: `aim_0609BA48` and `aim_0609DF8C` went from .71 to .88 with it. It makes `step_0609E37C` worse, which loads both each time.
+- `{ short *up = &angle[0]; *up = -*up; }` is `mov r11,r2 / mov.l r2,@r15 / mov r2,r1 / mov.w @r2,r3 / neg r3,r3 / mov.w r3,@r1`; `angle[0] = -angle[0]` is three instructions shorter
+  (`step_06091634`, whose other differences are the order of instructions after two of its pools).
 - Open: a 0 put into a bit field is `and #239,r0 / or #0,r0` in `swing_06092B04` and `init_06096CA8` although a register holds 0, and comes from the register, by way of
   `_bfslu`, in `hit_060986B8`, `step_06094014` and ten others. Writing it out everywhere makes those worse.
 - `step_0609A804` keeps 85 and 32 in registers through its `switch` and not 16 and -5, which are used as often: ours takes the other two. Without them it's .97, so that choice is all that's open.
