@@ -464,7 +464,7 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 
 ## The fifth episode
 
-`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 164 routines, 94 with the game's code and 56 with the same bytes:
+`ROUND5.PRG` has 222 routines, 33 of them the shared ones above. In C so far, 168 routines, 95 with the game's code and 57 with the same bytes:
 
 | File | What | Same code |
 |---|---|---|
@@ -487,10 +487,11 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
 | `many.c`, `shade.c` | a large one with ten bodies, and small ones that fly in a row; a shade by distance | 11 of 18 |
 | `raid.c` | what shoots twice and three times at the dragon as it goes by | 4 of 7 |
 | `drops.c` | something that comes down into the water; six shots, one every sixth picture, and what each of them does; the flyer they come from and how it is drawn | 4 of 6 |
-| `limbs.c` | a large one and everything on it: how it goes, its body, three pairs, two arms and two guns, how they swing and shoot, and what is drawn of each from far off | 14 of 26 |
+| `limbs.c` | a large one and everything on it, and the four rows it is drawn with: how it goes, its body, three pairs, two arms and two guns, how they swing and shoot, and what is drawn of each from far off | 14 of 27 |
 | `legs.c` | two ways to go, in straight legs | 1 of 2 |
 | `lost.c` | the large flyer turns round and loses a part; how it ends; another way to go | 2 of 4 |
-| `beast.c` | how the large one of four parts is hit | 0 of 1 |
+| `beast.c` | the large one of four parts and six limbs: what it does and how it is hit | 0 of 2 |
+| `turner.c` | one that turns towards the dragon by three speeds, and its six shots at a time | 1 of 2 |
 | `tail.c`, `breaks.c` | something falls off a tail; what breaks one after the other | 0 of 2 |
 | `shades.c` | another shade by distance; nine shots of the dragon | 2 of 2 |
 
@@ -509,6 +510,10 @@ added by `@(r0,rN)`. With both, three of the twelve are the game's byte for byte
   on its three parts. With `long at[3]` there's one copy. `step_0609AE06` and `step_0609B410`, the same flight from either side, came from .89 to all but the same and the same.
 - **Sounds without a register for the counter**: `mov.l =last_sound,r4 / mov.w @r4,r4 / add #1,r4 / mov.l =last_sound,r3 / mov.w r4,@r3` was the compiler too (`GEN_OLD_POST` in
   saturn-shc). It's in `DragonRay`, in every program, and in the long routines of the second, fourth and fifth episodes.
+- **A routine that keeps everything on the stack** wasn't optimised, as more than 250 uses were counted in it; what is used in several blocks counts once for each. Where the C is right but
+  ours is optimised all the same, blocks are missing: `if (1) { COPY(a, b) }` around each copy of three longs took `shoot_06097370` from .25 to .89, with about 100 uses before and over 250 after.
+- A loop that ends at `table + 0xF4`, above where it starts, and so never runs: `for (i = 13; i > -1; i--)` over `extern Spot t[14]`. The limit is the address of `t[-1]`, and the offset
+  -12 of a table of up to 255 bytes is an unsigned char: 244. The game's third row in `step_060ADDCA` is never drawn because of it.
 - A sine whose table lies in a register or on the stack while the cosine's address is loaded anew is `*(long *)((char *)((Table *)0x200000)->at + ((a & 0xfff) << 2))` beside
   `*(long *)(((a & 0xfff) << 2) + 0x201000)`: `aim_0609BA48` and `aim_0609DF8C` went from .71 to .88 with it. It makes `step_0609E37C` worse, which loads both each time.
 - `{ short *up = &angle[0]; *up = -*up; }` is `mov r11,r2 / mov.l r2,@r15 / mov r2,r1 / mov.w @r2,r3 / neg r3,r3 / mov.w r3,@r1`; `angle[0] = -angle[0]` is three instructions shorter

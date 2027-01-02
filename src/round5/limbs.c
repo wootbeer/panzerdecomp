@@ -1,8 +1,9 @@
-/* 060AE5C4: a large one and its parts: itself and its body, three pairs that move along with it, two arms and two guns, each of three bodies; how the whole goes; what is
+/* 060ADDCA: rows of things that stand upright on the ground; a large one and its parts: itself and its body, three pairs that move along with it, two arms and two guns, each of three bodies; how the whole goes; what is
    drawn of each from far off; how arms and guns swing, and when the guns shoot (one file in the game) */
 #include "collide.h"
 #include "task.h"
 #include "enemy.h"
+#include "drawing.h"
 typedef struct { Body *body[1]; } HungPart;
 typedef struct { long at[3], size; } Round;
 typedef struct { long at[3], speed[3], pace; short way[3], turn[3]; } Flight;
@@ -112,6 +113,146 @@ void step_060B0394(Part *t);
 #define SINE(a) ((Sines *)0x200000)->sine[(a) & 4095]
 #define COSINE(a) ((Sines *)0x200000)->cosine[(a) & 4095]
 #define IS_OFF(c) ((c)[0] < -512 || (c)[0] > 512 || (c)[1] < -512 || (c)[1] > 512)
+
+int find_corners_060AE5C4(long *m, long *at, short *size, short (*out)[2]);
+typedef struct { TASK Task *parent; Start *start; long at[3], until; } Rows;
+typedef struct { long by[3]; } Spot;
+typedef struct { short unknown_00[2], size[2]; unsigned short picture; } Sign;
+extern Spot ram_060C33B8[11], ram_060C343C[27], ram_060C3580[14], ram_060C3628[55];
+extern Sign ram_060C38BC[11], ram_060C392A[27], ram_060C3A38[14], ram_060C3AC4[55];
+/* a row of them: the further off it is the darker they are */
+#define FIRST_ROW(spots, signs, many, further) { \
+    short colour; \
+    Sign *s; \
+\
+    seen[2] = ram_0607FB70[2] - t->at[2] + further; \
+    if (seen[2] < 0) seen[2] = -seen[2]; \
+    if (seen[2] > 0x25800) colour = 0x300; \
+    else if (seen[2] > 0x19000) colour = 0x200; \
+    else if (seen[2] > 0x12c00) colour = 0x100; \
+    else colour = 0; \
+    for (i = many - 1, s = &signs[many - 1]; i > -1; s--, i--) { \
+        at[0] = t->at[0] + spots[i].by[0]; \
+        at[1] = t->at[1] + spots[i].by[1]; \
+        at[2] = t->at[2] + spots[i].by[2]; \
+        if (find_corners_060AE5C4(m, at, signs[i].size, corner)) { \
+            Drawn *d = &drawn; \
+            Command *c = d->command++; \
+            Picture *p; \
+            short *v = corner[0]; \
+\
+            c->control = 0x1002; \
+            c->mode = 0xa0; \
+            p = &pictures[s->picture]; \
+            c->address = p->address; \
+            c->size = p->size; \
+            c->colour = colour; \
+            c->xa = v[0]; \
+            c->ya = -v[1]; \
+            c->xb = v[2]; \
+            c->yb = -v[3]; \
+            c->xc = v[4]; \
+            c->yc = -v[5]; \
+            c->xd = v[6]; \
+            c->yd = -v[7]; \
+            d->last = ((long)c - COMMANDS) >> 3; \
+            d->commands++; \
+            { \
+                Entry *e = d->next; \
+\
+                e->depth = (seen[2] + 0x6400) >> 4; \
+                e->first = d->last; \
+                e->last = d->last; \
+                d->next++; \
+                d->count++; \
+            } \
+        } \
+    } \
+}
+#define ROW(spots, signs, many, further) { \
+    short colour; \
+\
+    seen[2] = ram_0607FB70[2] - t->at[2] + further; \
+    if (seen[2] < 0) seen[2] = -seen[2]; \
+    if (seen[2] > 0x25800) colour = 0x300; \
+    else if (seen[2] > 0x19000) colour = 0x200; \
+    else if (seen[2] > 0x12c00) colour = 0x100; \
+    else colour = 0; \
+    for (i = many - 1; i > -1; i--) { \
+        at[0] = t->at[0] + spots[i].by[0]; \
+        at[1] = t->at[1] + spots[i].by[1]; \
+        at[2] = t->at[2] + spots[i].by[2]; \
+        if (find_corners_060AE5C4(m, at, signs[i].size, corner)) { \
+            Drawn *d = &drawn; \
+            Command *c = d->command++; \
+            Picture *p; \
+            short *v = corner[0]; \
+\
+            c->control = 0x1002; \
+            c->mode = 0xa0; \
+            p = &pictures[signs[i].picture]; \
+            c->address = p->address; \
+            c->size = p->size; \
+            c->colour = colour; \
+            c->xa = v[0]; \
+            c->ya = -v[1]; \
+            c->xb = v[2]; \
+            c->yb = -v[3]; \
+            c->xc = v[4]; \
+            c->yc = -v[5]; \
+            c->xd = v[6]; \
+            c->yd = -v[7]; \
+            d->last = ((long)c - COMMANDS) >> 3; \
+            d->commands++; \
+            { \
+                Entry *e = d->next; \
+\
+                e->depth = (seen[2] + 0x6400) >> 4; \
+                e->first = d->last; \
+                e->last = d->last; \
+                d->next++; \
+                d->count++; \
+            } \
+        } \
+    } \
+}
+
+void step_060ADDCA(Rows *t)
+{
+    long *m = top_matrix;
+    Start *start = t->start;
+    int i;
+    long unused[17], at[3], seen[3];
+    short corner[4][2];
+
+    switch (t->step) {
+    case 0:
+        COPY(t->at, start->at)
+        t->until = start->until;
+        t->step++;
+    case 1:
+        if (ram_0607CF48.number == t->until) t->routine = 0;
+        at[0] = -0x20000;
+        at[1] = 0;
+        at[2] = t->at[2] + -0x20000;
+        if (!transform_near(at, seen, m)) {
+            at[0] = 0x20000;
+            at[2] = t->at[2] + -0x20000;
+            if (!transform_near(at, seen, m)) {
+                at[2] = t->at[2];
+                if (!transform_near(at, seen, m)) {
+                    at[0] = -0x20000;
+                    if (!transform_near(at, seen, m)) return;
+                }
+            }
+        }
+        FIRST_ROW(ram_060C33B8, ram_060C38BC, 11, 0x1c000)
+        ROW(ram_060C343C, ram_060C392A, 27, 0x14800)
+        ROW(ram_060C3580, ram_060C3A38, 14, 0xc000)
+        ROW(ram_060C3628, ram_060C3AC4, 55, 0x4000)
+        break;
+    }
+}
 
 /* where the four corners of something that stands upright are on the screen; no if one is too far off it */
 int find_corners_060AE5C4(long *m, long *at, short *size, short (*out)[2])
